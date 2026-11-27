@@ -64,5 +64,12 @@
     "menu.pages": "Pages",
     "data_mode_invalid": "Le mode de gestion des données de default/labo_settings.json n'est pas valide. Prenez contact avec l'administrateur.",
     "data_mode_mismatch": "Le mode de gestion des données de default/labo_settings.json est différent de celui choisi à l'installation. Prenez contact avec l'administrateur.",
-    "data_mode_not_installed": "Ce LABO a été installé en mode single_generator_per_page : page_with_modules demande la migration décrite dans readme.txt. Prenez contact avec l'administrateur."
+    "data_mode_not_installed": "Ce LABO a été installé en mode single_generator_per_page : page_with_modules demande la migration décrite dans readme.txt. Prenez contact avec l'administrateur.",
+    "ms_connection.button": "Se connecter avec Microsoft",
+    "ms_connection.or": "ou",
+    "ms_connection.not_available": "La connexion avec Microsoft n'est pas disponible. Veuillez contacter l'administrateur.",
+    "ms_connection.failed": "La connexion avec Microsoft a échoué. Veuillez réessayer.",
+    "ms_connection.expired": "La connexion avec Microsoft a pris trop de temps. Veuillez réessayer.",
+    "ms_connection.cancelled": "La connexion avec Microsoft a été annulée.",
+    "ms_connection.no_account": "Aucun compte LABO ne correspond à ce compte Microsoft. Veuillez contacter l'administrateur."
 }

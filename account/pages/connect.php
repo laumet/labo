@@ -1,3 +1,7 @@
+<?php
+// plugins adding content above the login form (e.g. MicrosoftConnection button)
+runPlugins('connect_top.php');
+?>
 <form id="connection">
 	<div>
 		<input type="hidden" name="domain" value="account">

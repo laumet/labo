@@ -329,5 +329,42 @@ check('empty include => nothing', generatorIncludeContent(null, 'js') === '' && 
 chdir($cwd);
 
 // ---------------------------------------------------------------------------
+section('MicrosoftConnection plugin: configuration and id token checks');
+require_once __DIR__ . '/../plugins/MicrosoftConnection/ms_functions.php';
+
+$ms_tenant = '11111111-2222-3333-4444-555555555555';
+$ms_client = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+$ms_raw = array('tenant_id' => $ms_tenant, 'client_id' => $ms_client, 'client_secret' => 's3cret', 'redirect_uri' => 'https://labo.example/', 'domain_hint' => false);
+$ms_config = labo_ms_config_from($ms_raw);
+check('complete configuration accepted', is_array($ms_config) && $ms_config['issuer'] === 'https://login.microsoftonline.com/' . $ms_tenant . '/v2.0');
+check('missing secret => no configuration (button hidden)', labo_ms_config_from(array_merge($ms_raw, array('client_secret' => false))) === null);
+check('tenant "common" refused (any tenant could sign in)', labo_ms_config_from(array_merge($ms_raw, array('tenant_id' => 'common'))) === null);
+check('tenant GUID in uppercase accepted', is_array(labo_ms_config_from(array_merge($ms_raw, array('tenant_id' => strtoupper($ms_tenant))))));
+
+$ms_flow = null;
+$ms_url = labo_ms_authorize_url($ms_config, 'https://labo.example/', $ms_flow);
+parse_str((string) parse_url($ms_url, PHP_URL_QUERY), $ms_params);
+check('authorize url on the tenant authority', strpos($ms_url, 'https://login.microsoftonline.com/' . $ms_tenant . '/oauth2/v2.0/authorize?') === 0);
+check('authorize url carries state, nonce and PKCE S256 challenge', $ms_params['state'] === $ms_flow['state'] && $ms_params['nonce'] === $ms_flow['nonce'] &&
+	$ms_params['code_challenge'] === labo_ms_base64url(hash('sha256', $ms_flow['verifier'], true)) && $ms_params['code_challenge_method'] === 'S256');
+check('no prompt parameter (silent sign-in when already signed in to Microsoft)', !isset($ms_params['prompt']));
+check('client secret never in the authorize url', strpos($ms_url, 's3cret') === false);
+
+$ms_now = 1800000000;
+$ms_claims = array('iss' => $ms_config['issuer'], 'tid' => $ms_tenant, 'aud' => $ms_client, 'nonce' => 'N1', 'exp' => $ms_now + 3600, 'nbf' => $ms_now - 10, 'preferred_username' => 'Jane.Doe@Example.org');
+check('valid claims accepted', labo_ms_check_claims($ms_claims, $ms_config, 'N1', $ms_now) === null);
+check('other tenant refused', labo_ms_check_claims(array_merge($ms_claims, array('tid' => '99999999-2222-3333-4444-555555555555')), $ms_config, 'N1', $ms_now) === 'wrong_tenant');
+check('other issuer refused', labo_ms_check_claims(array_merge($ms_claims, array('iss' => 'https://login.microsoftonline.com/common/v2.0')), $ms_config, 'N1', $ms_now) === 'wrong_issuer');
+check('other app refused', labo_ms_check_claims(array_merge($ms_claims, array('aud' => '00000000-0000-0000-0000-000000000000')), $ms_config, 'N1', $ms_now) === 'wrong_audience');
+check('wrong nonce refused', labo_ms_check_claims($ms_claims, $ms_config, 'N2', $ms_now) === 'wrong_nonce');
+check('expired token refused', labo_ms_check_claims($ms_claims, $ms_config, 'N1', $ms_now + 3600 + 301) === 'expired');
+$ms_token = 'x.' . labo_ms_base64url(json_encode($ms_claims)) . '.y';
+check('id token payload decoded', labo_ms_id_token_claims($ms_token) === $ms_claims);
+check('malformed id token => null', labo_ms_id_token_claims('abc') === null && labo_ms_id_token_claims(null) === null);
+check('e-mail from preferred_username, lowercase', labo_ms_claims_email($ms_claims) === 'jane.doe@example.org');
+check('email claim preferred', labo_ms_claims_email(array_merge($ms_claims, array('email' => 'j@example.org'))) === 'j@example.org');
+check('no e-mail claim => null', labo_ms_claims_email(array('preferred_username' => 'not-an-email')) === null);
+
+// ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

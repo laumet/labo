@@ -181,6 +181,50 @@ user in LABO copies the value of its roles to the user. Editing your account
 in LABO therefore switches two-factor authentication on: check that mail
 sending works before doing so.
 
+Microsoft sign-in (plugin MicrosoftConnection)
+----------------------------------------------
+
+plugins/MicrosoftConnection adds a "Sign in with Microsoft" button above the
+login form. The button sends the user to the sign-in page of your Microsoft
+Entra ID (Azure AD) tenant; a user already signed in to Microsoft on this
+computer comes back without typing anything and is directly in LABO.
+
+The Microsoft account only opens an EXISTING LABO account: its e-mail address
+(claim email, otherwise preferred_username / UPN) must be the username of a
+line of the users table. No account is created. The LABO e-mail code
+(two_factors_authentication) is not asked: Microsoft does the authentication,
+use its multi-factor authentication / conditional access in the tenant.
+
+1. Entra admin center > App registrations > New registration:
+   - supported account types: accounts in this organizational directory only;
+   - redirect URI, platform Web: the root url of LABO, exactly, e.g.
+     https://labo.example.org/   (with the final slash)
+   Then Certificates & secrets > New client secret: copy its Value.
+   API permissions: Microsoft Graph delegated openid, profile, email (default).
+
+2. Tenant parameters are server variables, like the database ones (never in
+   the project files). In the Apache virtual host:
+
+	SetEnv MS_TENANT_ID "directory-tenant-id-guid"
+	SetEnv MS_CLIENT_ID "application-client-id-guid"
+	SetEnv MS_CLIENT_SECRET "client-secret-value"
+	# optional:
+	SetEnv MS_REDIRECT_URI "https://labo.example.org/"
+	SetEnv MS_DOMAIN_HINT "example.org"
+
+   MS_TENANT_ID must be the GUID of the tenant ("common" / "organizations"
+   are refused: they would accept accounts of any tenant). MS_REDIRECT_URI is
+   recommended in production; without it the url is built from the request.
+   MS_DOMAIN_HINT skips Microsoft's account picker for that domain.
+   For PHP-FPM use env[MS_TENANT_ID] = ... in the pool. Reload Apache.
+
+3. The button appears only when the three required variables are valid. To
+   switch the plugin off, remove the variables or the plugin folder.
+
+Client secrets expire (at most 24 months): renew the secret in Entra ID and
+update MS_CLIENT_SECRET before the date. Sign-in events and refusals are
+written to logs/auth.log (never the tokens).
+
 Data management mode
 --------------------
 

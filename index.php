@@ -12,6 +12,9 @@ if (isset($_GET['page']) && $_GET['page'] === 'deconnexion') {
 	exit;
 }
 
+// plugins handling their own requests before the page is chosen (e.g. MicrosoftConnection sign-in)
+runPlugins('index_request.php');
+
 if (labo_is_connected()) {
 	require __DIR__ . '/modules/labo_page.php';
 } else {
