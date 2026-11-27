@@ -64,12 +64,5 @@
     "menu.pages": "Seiten",
     "data_mode_invalid": "Der Datenverwaltungsmodus in default/labo_settings.json ist ungültig. Wenden Sie sich an den Administrator.",
     "data_mode_mismatch": "Der Datenverwaltungsmodus in default/labo_settings.json weicht von dem bei der Installation gewählten ab. Wenden Sie sich an den Administrator.",
-    "data_mode_not_installed": "Dieses LABO wurde im Modus single_generator_per_page installiert: page_with_modules erfordert die in readme.txt beschriebene Migration. Wenden Sie sich an den Administrator.",
-    "ms_connection.button": "Mit Microsoft anmelden",
-    "ms_connection.or": "oder",
-    "ms_connection.not_available": "Die Anmeldung mit Microsoft ist nicht verfügbar. Bitte wenden Sie sich an den Administrator.",
-    "ms_connection.failed": "Die Anmeldung mit Microsoft ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
-    "ms_connection.expired": "Die Anmeldung mit Microsoft hat zu lange gedauert. Bitte versuchen Sie es erneut.",
-    "ms_connection.cancelled": "Die Anmeldung mit Microsoft wurde abgebrochen.",
-    "ms_connection.no_account": "Zu diesem Microsoft-Konto gibt es kein LABO-Konto. Bitte wenden Sie sich an den Administrator."
+    "data_mode_not_installed": "Dieses LABO wurde im Modus single_generator_per_page installiert: page_with_modules erfordert die in readme.txt beschriebene Migration. Wenden Sie sich an den Administrator."
 }

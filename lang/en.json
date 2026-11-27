@@ -64,12 +64,5 @@
     "menu.pages": "Pages",
     "data_mode_invalid": "The data management mode in default/labo_settings.json is not valid. Contact the administrator.",
     "data_mode_mismatch": "The data management mode in default/labo_settings.json differs from the one chosen at installation. Contact the administrator.",
-    "data_mode_not_installed": "This LABO was installed in single_generator_per_page mode: page_with_modules requires the migration described in readme.txt. Contact the administrator.",
-    "ms_connection.button": "Sign in with Microsoft",
-    "ms_connection.or": "or",
-    "ms_connection.not_available": "Sign-in with Microsoft is not available. Please contact the administrator.",
-    "ms_connection.failed": "Sign-in with Microsoft failed. Please try again.",
-    "ms_connection.expired": "The sign-in with Microsoft took too long. Please try again.",
-    "ms_connection.cancelled": "Sign-in with Microsoft was cancelled.",
-    "ms_connection.no_account": "No LABO account matches this Microsoft account. Please contact the administrator."
+    "data_mode_not_installed": "This LABO was installed in single_generator_per_page mode: page_with_modules requires the migration described in readme.txt. Contact the administrator."
 }

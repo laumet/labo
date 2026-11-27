@@ -199,6 +199,30 @@ function labo_ms_claims_email ($claims) {
 	return null;
 }
 
+// texts of the plugin: plugins/MicrosoftConnection/lang/xx.json (not in the shared lang/ folder, so that
+// copying the plugin folder is enough); english for missing languages
+function labo_ms_texts ($lang) {
+	static $texts = array();
+
+	if (!isset($texts[$lang])) {
+		$texts[$lang] = array();
+		$file = __DIR__ . '/lang/' . $lang . '.json';
+		if (preg_match('/^[a-z]{2}$/', $lang) && is_file($file)) {
+			$content = json_decode(file_get_contents($file), true);
+			if (is_array($content)) {
+				$texts[$lang] = $content;
+			}
+		}
+	}
+	return $texts[$lang];
+}
+
+// text of a key in the page language (escaped for html); keys not of the plugin come from the shared lang/ files
+function labo_ms_t ($key) {
+	$texts = array_merge(labo_ms_texts('en'), labo_ms_texts(labo_lang()));
+	return isset($texts[$key]) ? htmlspecialchars($texts[$key], ENT_QUOTES, 'UTF-8') : labo_t($key);
+}
+
 function labo_ms_log ($message, $context = array()) {
 	if (!function_exists('labo_log')) {
 		require_once __DIR__ . '/../../core/logger.php';

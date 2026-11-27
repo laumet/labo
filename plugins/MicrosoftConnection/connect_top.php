@@ -11,12 +11,12 @@ if (labo_ms_config() !== null) {
 <div class="ms_connection">
 	<a class="ms_connection_button" href="<?php echo htmlspecialchars(labo_url('?microsoft_connection=start'), ENT_QUOTES, 'UTF-8'); ?>">
 		<svg width="21" height="21" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/><rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/></svg>
-		<span data-i18n="ms_connection.button"><?php echo labo_t('ms_connection.button'); ?></span>
+		<span data-i18n="ms_connection.button"><?php echo labo_ms_t('ms_connection.button'); ?></span>
 	</a>
 <?php if ($ms_error !== null) { ?>
-	<p class="ms_connection_error" role="alert" data-i18n="<?php echo htmlspecialchars($ms_error, ENT_QUOTES, 'UTF-8'); ?>"><?php echo labo_t($ms_error); ?></p>
+	<p class="ms_connection_error" role="alert" data-i18n="<?php echo htmlspecialchars($ms_error, ENT_QUOTES, 'UTF-8'); ?>"><?php echo labo_ms_t($ms_error); ?></p>
 <?php } ?>
-	<p class="ms_connection_or" data-i18n="ms_connection.or"><?php echo labo_t('ms_connection.or'); ?></p>
+	<p class="ms_connection_or" data-i18n="ms_connection.or"><?php echo labo_ms_t('ms_connection.or'); ?></p>
 </div>
 <style>
 	.ms_connection {display: flex; flex-direction: column; align-items: stretch; gap: 0.75em; margin-bottom: 1em;}
@@ -31,6 +31,27 @@ if (labo_ms_config() !== null) {
 } else if ($ms_error !== null) {
 	// sign-in tried while the configuration was removed: still explain why
 ?>
-<p class="ms_connection_error" role="alert" style="color: #b00020;" data-i18n="<?php echo htmlspecialchars($ms_error, ENT_QUOTES, 'UTF-8'); ?>"><?php echo labo_t($ms_error); ?></p>
+<p class="ms_connection_error" role="alert" style="color: #b00020;" data-i18n="<?php echo htmlspecialchars($ms_error, ENT_QUOTES, 'UTF-8'); ?>"><?php echo labo_ms_t($ms_error); ?></p>
 <?php
 }
+
+// texts of the plugin for the language switcher (js/labo_basis.js reloads only the shared lang/xx.json files,
+// and the plugin folder is closed to the web): all languages written in the page, added after each reload
+$ms_js_texts = array();
+foreach (LABO_LANGS as $ms_l) {
+	$ms_js_texts[$ms_l] = labo_ms_texts($ms_l);
+}
+?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+	const msTexts = <?php echo json_encode($ms_js_texts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE); ?>;
+	if (typeof labLoadLang !== 'function') { return; }
+	const labLoadLangShared = labLoadLang;
+	labLoadLang = function (l) {
+		return labLoadLangShared(l).then(function () {
+			Object.assign(koTexts, msTexts.en || {}, msTexts[l] || {});
+		});
+	};
+	Object.assign(koTexts, msTexts.en || {}, msTexts[labLang] || {});
+});
+</script>

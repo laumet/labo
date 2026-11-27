@@ -365,6 +365,25 @@ check('e-mail from preferred_username, lowercase', labo_ms_claims_email($ms_clai
 check('email claim preferred', labo_ms_claims_email(array_merge($ms_claims, array('email' => 'j@example.org'))) === 'j@example.org');
 check('no e-mail claim => null', labo_ms_claims_email(array('preferred_username' => 'not-an-email')) === null);
 
+$ms_keys_en = array_keys(labo_ms_texts('en'));
+sort($ms_keys_en);
+$ms_same_keys = count($ms_keys_en) > 0;
+foreach (LABO_LANGS as $ms_l) {
+	$ms_keys = array_keys(labo_ms_texts($ms_l));
+	sort($ms_keys);
+	$ms_same_keys = $ms_same_keys && $ms_keys === $ms_keys_en;
+}
+check('plugin texts: same keys in every LABO language', $ms_same_keys);
+$ms_shared_has_keys = false;
+foreach (LABO_LANGS as $ms_l) {
+	$ms_shared_has_keys = $ms_shared_has_keys || count(array_intersect($ms_keys_en, array_keys(labo_texts($ms_l)))) > 0;
+}
+check('plugin texts only in the plugin folder (not in lang/)', !$ms_shared_has_keys);
+$_SESSION['lang'] = 'fr';
+check('plugin text in the page language', labo_ms_t('ms_connection.button') === 'Se connecter avec Microsoft');
+check('shared key falls back to lang/', labo_ms_t('first_setup_required') === labo_t('first_setup_required') && labo_ms_t('first_setup_required') !== 'first_setup_required');
+unset($_SESSION['lang']);
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);
