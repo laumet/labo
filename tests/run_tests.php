@@ -461,6 +461,15 @@ $br_root = __DIR__ . '/../branding/';
 check('branding: every file is there', array_filter(array('branding.json', labo_brand('logo'), labo_brand('logo_login'), 'colors_login.css', 'colors_labo.css', 'icons/favicon.ico',
 	'icons/favicon-16x16.png', 'icons/favicon-32x32.png', 'icons/apple-touch-icon.png', 'icons/android-chrome-192x192.png', 'icons/android-chrome-512x512.png'),
 	function ($f) use ($br_root) { return !is_file($br_root . $f); }) === array());
+$br_fixed = array();
+foreach (LABO_LANGS as $br_l) {
+	foreach (array('/../lang/', '/../plugins/MicrosoftConnection/lang/') as $br_dir) {
+		$br_fixed = array_merge($br_fixed, preg_grep('/\\bLABO\\b/', json_decode(file_get_contents(__DIR__ . $br_dir . $br_l . '.json'), true)));
+	}
+}
+check('branding: no fixed name in the texts', $br_fixed === array());
+check('branding: {name} replaced in the texts', strpos(labo_texts('en')['plugins.back'], labo_brand('name')) !== false
+	&& strpos(implode('', labo_texts('fr')) . implode('', labo_ms_texts('de')), '{name}') === false);
 check('branding: missing file => default values', labo_brand_settings($br_root . 'missing.json') === LABO_BRAND_DEFAULT);
 $br_tmp = tempnam(sys_get_temp_dir(), 'labo_brand_');
 file_put_contents($br_tmp, json_encode(array('name' => "My\r\nBcc: x", 'logo' => '../core/x.php', 'logo_login' => 'my-logo.png')));

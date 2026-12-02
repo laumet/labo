@@ -5,6 +5,6 @@
     "ms_connection.failed": "La connexion avec Microsoft a échoué. Veuillez réessayer.",
     "ms_connection.expired": "La connexion avec Microsoft a pris trop de temps. Veuillez réessayer.",
     "ms_connection.cancelled": "La connexion avec Microsoft a été annulée.",
-    "ms_connection.no_account": "Aucun compte LABO ne correspond à ce compte Microsoft. Veuillez contacter l'administrateur.",
-    "ms_connection.no_access": "Votre compte LABO n'a pas encore d'accès. Veuillez contacter l'administrateur."
+    "ms_connection.no_account": "Aucun compte {name} ne correspond à ce compte Microsoft. Veuillez contacter l'administrateur.",
+    "ms_connection.no_access": "Votre compte {name} n'a pas encore d'accès. Veuillez contacter l'administrateur."
 }

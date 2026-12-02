@@ -86,6 +86,12 @@ function labLoadLang (l) {
         all.forEach(function (texts) {
             Object.assign(koTexts, texts);
         });
+        // {name}: name of the project (branding/branding.json, written in the head by PHP)
+        let nameMeta = document.querySelector('meta[name="application-name"]');
+        let name = nameMeta != null ? nameMeta.content : 'LABO';
+        Object.keys(koTexts).forEach(function (k) {
+            if (typeof koTexts[k] == 'string') { koTexts[k] = koTexts[k].split('{name}').join(name); }
+        });
     });
 }
 

@@ -1,1 +1,1 @@
-<script src="../js/labo_basis.js"></script>
+<script src="../js/labo_basis.js?a=1"></script>

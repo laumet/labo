@@ -18,4 +18,6 @@ Branding: everything to change for a new project
 
 To use a PNG logo: put it in this folder and write its name in branding.json.
 
+Texts: {name} in lang/*.json is replaced by the name of branding.json.
+
 To reuse a brand: copy this whole folder into the other project.

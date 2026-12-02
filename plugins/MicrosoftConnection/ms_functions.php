@@ -210,7 +210,8 @@ function labo_ms_texts ($lang) {
 		if (preg_match('/^[a-z]{2}$/', $lang) && is_file($file)) {
 			$content = json_decode(file_get_contents($file), true);
 			if (is_array($content)) {
-				$texts[$lang] = $content;
+				// {name}: name of the project (branding/branding.json)
+				$texts[$lang] = str_replace('{name}', function_exists('labo_brand') ? labo_brand('name') : 'LABO', $content);
 			}
 		}
 	}

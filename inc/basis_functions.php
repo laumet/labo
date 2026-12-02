@@ -171,7 +171,8 @@ function labo_texts ($lang) {
         if (in_array($lang, LABO_LANGS) && is_file($file)) {
             $content = json_decode(file_get_contents($file), true);
             if (is_array($content)) {
-                $texts[$lang] = $content;
+                // {name}: name of the project (branding/branding.json)
+                $texts[$lang] = str_replace('{name}', labo_brand('name'), $content);
             }
         }
     }
@@ -280,7 +281,9 @@ function labo_brand_url ($file) {
 
 // icons and manifest, for the head of every page
 function labo_brand_head () {
-    $h = '<link rel="icon" type="image/x-icon" href="' . labo_brand_url('icons/favicon.ico') . '">' . "\n";
+    // project name, also read by js/labo_basis.js for the texts
+    $h = '<meta name="application-name" content="' . labo_brand_html('name') . '">' . "\n";
+    $h .= '<link rel="icon" type="image/x-icon" href="' . labo_brand_url('icons/favicon.ico') . '">' . "\n";
     $h .= '<link rel="apple-touch-icon" sizes="180x180" href="' . labo_brand_url('icons/apple-touch-icon.png') . '">' . "\n";
     $h .= '<link rel="icon" type="image/png" sizes="32x32" href="' . labo_brand_url('icons/favicon-32x32.png') . '">' . "\n";
     $h .= '<link rel="icon" type="image/png" sizes="16x16" href="' . labo_brand_url('icons/favicon-16x16.png') . '">' . "\n";
