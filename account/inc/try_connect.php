@@ -16,7 +16,7 @@ if (!$user || !password_verify($_POST['password'], $user['password'])) {
 	exit('ko-connect_not_possible');
 }
 
-// account without any existing role (e.g. "me" of the old RMR self-registration): no access, before any code is sent
+// account without any existing role (e.g. "me" of the self-registration): no access, before any code is sent
 if (count(labo_user_known_roles($user)) === 0) {
 	labo_reset_session();
 	exit('ko-no_access');

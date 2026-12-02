@@ -93,11 +93,9 @@ included by an entry point and are never called from the web. Rules:
   have their own .htaccess with "Require all denied" (Apache 2.4 syntax).
 
 Account pages live in account/, the LABO application in modules/, and shared
-site helpers and assets copied from RMR/Site live in inc/, css/, default/,
-img/, and js/. The module database include at modules/inc/connect_db.php
-loads core/connect_db.php; do not copy the old RMR database connection file,
-because it contains production credentials. The LABO plugins already in
-plugins/ are retained; the RMR-specific plugin was not copied.
+site helpers and assets live in inc/, css/, default/, branding/ and js/. The
+module database include at modules/inc/connect_db.php loads
+core/connect_db.php; never write database credentials in a project file.
 
 3. Edit the active Apache virtual host:
 
@@ -253,7 +251,7 @@ Sign-in rules
 
 - A sign-in (password or Microsoft) opens LABO only for a line of the users
   table with at least one role that exists in the roles table. An account
-  whose roles are all unknown (e.g. "me", given by the old RMR
+  whose roles are all unknown (e.g. "me", given by the
   self-registration) or "none" (all roles unchecked) is refused: "no access".
 - Every failed attempt (unknown user, wrong password or code, no access)
   empties the session and gives a new session id: nothing is kept from it.

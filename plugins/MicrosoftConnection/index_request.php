@@ -107,7 +107,7 @@ function labo_ms_handle_request () {
 		labo_ms_log('No LABO account for this Microsoft account.', array('oid' => isset($claims['oid']) ? $claims['oid'] : null));
 		labo_ms_go_home('ms_connection.no_account');
 	}
-	// account without any existing role (e.g. "me" of the old RMR self-registration, "none"): no access
+	// account without any existing role (e.g. "me" of the self-registration, "none"): no access
 	if (count(labo_user_known_roles($user)) === 0) {
 		labo_ms_log('LABO account without any existing role.', array('user_id' => (int) $user['id']));
 		labo_ms_go_home('ms_connection.no_access');

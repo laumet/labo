@@ -54,7 +54,7 @@ function labo_reset_session()
 }
 
 // roles of the user that exist in the roles table
-// none (e.g. "me" given by the old RMR self-registration, "none" when all roles are unchecked) => no access to LABO
+// none (e.g. "me" given by the self-registration, "none" when all roles are unchecked) => no access to LABO
 function labo_user_known_roles($user)
 {
 	global $db;
