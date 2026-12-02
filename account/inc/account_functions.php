@@ -43,6 +43,38 @@ function update_password($pw, $reset = false) {
 	return false;
 }
 
+// failed sign-in (unknown user, wrong password or code, no access): nothing is kept from the attempt
+// empty session and new session id (the old id can't be reused)
+function labo_reset_session()
+{
+	$_SESSION = array();
+	if (session_status() === PHP_SESSION_ACTIVE) {
+		session_regenerate_id(true);
+	}
+}
+
+// roles of the user that exist in the roles table
+// none (e.g. "me" given by the old RMR self-registration, "none" when all roles are unchecked) => no access to LABO
+function labo_user_known_roles($user)
+{
+	global $db;
+
+	$roles = array();
+	foreach (explode(',', isset($user['roles']) ? (string) $user['roles'] : '') as $r) {
+		$r = trim($r);
+		if ($r !== '' && !in_array($r, $roles, true)) {
+			$roles[] = $r;
+		}
+	}
+	if (count($roles) === 0) {
+		return array();
+	}
+
+	$d_roles = $db->prepare('SELECT role_short_name FROM roles WHERE logical_delete = 0 AND role_short_name IN (' . implode(', ', array_fill(0, count($roles), '?')) . ')');
+	$d_roles->execute($roles);
+	return $d_roles->fetchAll(PDO::FETCH_COLUMN);
+}
+
 function connect_user($user)
 {
 	global $site_default;
@@ -131,8 +163,8 @@ function send_auth_mail($type, $code, $username) {
 	// send mail to check
 	return mail(
 		$username,
-		'RMR - ' . $subject,
-		"Bonjour,\r\nVoici " . $code_text . " pour votre connexion au site du rallye mathématique romand : " . $code . "\r\nÀ bientôt.\r\n\r\nNote: Si vous n'êtes pas à l'origine de cette requête, vous pouvez simplement oublier cette information.
+		labo_brand('name') . ' - ' . $subject,
+		"Bonjour,\r\nVoici " . $code_text . " pour votre connexion à " . labo_brand('name') . " : " . $code . "\r\nÀ bientôt.\r\n\r\nNote: Si vous n'êtes pas à l'origine de cette requête, vous pouvez simplement oublier cette information.
 		"
 	);
 }

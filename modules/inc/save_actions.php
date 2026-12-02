@@ -1,0 +1,22 @@
+<?php
+// column save_include of the generator: a name, never a path
+//   users              => modules/generator_table_actions/save_users.php
+//   my_project:orders  => plugins/my_project/save_orders.php (prefix save_: never mixed up with a hook file)
+// returns the file to include, or null if the name is not valid or the file is missing
+function labo_save_action_file ($name, $root = null) {
+	if (!is_string($name) || !preg_match('/^(?:([A-Za-z0-9_-]+):)?([A-Za-z0-9_-]+)$/D', $name, $m)) {
+		return null;
+	}
+	$root = $root === null ? __DIR__ . '/../..' : $root;
+	$folder = $m[1] === '' ? $root . '/modules/generator_table_actions' : $root . '/plugins/' . $m[1];
+	$file = realpath($folder . '/' . 'save_' . $m[2] . '.php');
+	$folder = realpath($folder);
+	// realpath: a link can't lead out of the folder
+	return $file !== false && $folder !== false && is_file($file) && strpos($file, $folder . DIRECTORY_SEPARATOR) === 0 ? $file : null;
+}
+
+// old value (path) => new name; null: nothing to change
+function labo_save_action_upgrade ($value) {
+	$old = array('generator/inc/users_save.php' => 'users', 'users_save' => 'users', 'generator/inc/save_file.php' => 'file', 'save_file' => 'file');
+	return is_string($value) && isset($old[$value]) ? $old[$value] : null;
+}

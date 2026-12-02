@@ -193,6 +193,83 @@ Each folder of plugins/ is a plugin; LABO includes its files at fixed hooks
 Microsoft sign-in: plugins/MicrosoftConnection, see its own readme.txt
 (plugins/MicrosoftConnection/readme.txt) for installation.
 
+Branding (name, logo, icons, colors)
+------------------------------------
+
+Everything to change for a new project is in branding/, see
+branding/readme.txt.
+
+Plugins with generator rows
+---------------------------
+
+A plugin can bring its own tables and generator rows in the file
+plugins/my_project/generator_rows.json:
+
+	{
+	  "tables": {
+	    "orders": { "title": "VARCHAR(255) NULL", "amount": "DECIMAL(10,2) DEFAULT 0" }
+	  },
+	  "rows": {
+	    "orders_list": {
+	      "title": "Orders", "table_name": "orders", "user_type": "sa",
+	      "can_edit": 1, "can_add": 1,
+	      "display": { "1": { "column_name": "title", "label": "Title", "input": { "type": "text" } } }
+	    }
+	  }
+	}
+
+Nothing is installed automatically. A super-admin (sa) opens the link
+"Plugins", checks the plan and clicks Install:
+- missing tables are created (with the base columns); existing tables are
+  never changed or deleted;
+- "orders_list" is the fixed id of the row: don't change it later;
+- a row you edited in LABO is replaced only if you tick its box;
+- Uninstall hides the rows; nothing is deleted. Install shows them again;
+- in page_with_modules, choose the page and the rights of the new rows.
+
+Column types: INT, BIGINT, DOUBLE, DATE, DATETIME, TIME, TEXT, LONGTEXT,
+VARCHAR(n), DECIMAL(n,n), with NULL / NOT NULL and DEFAULT. The code is in
+modules/inc/plugin_install.php.
+
+Save actions
+------------
+
+The column save_include of the generator names the code to run before a row
+is saved. It is a name, never a path:
+
+	users              modules/generator_table_actions/save_users.php (LABO)
+	my_project:orders  plugins/my_project/save_orders.php
+
+Only files whose name starts with save_ can be run this way. Close plugins/my_project to the web
+with a .htaccess "Require all denied". An installation made before this rule:
+
+	php maintenance/upgrade_save_include.php --dry-run
+	php maintenance/upgrade_save_include.php
+
+(with the DB_* variables, see the top of the script)
+
+Sign-in rules
+-------------
+
+- A sign-in (password or Microsoft) opens LABO only for a line of the users
+  table with at least one role that exists in the roles table. An account
+  whose roles are all unknown (e.g. "me", given by the old RMR
+  self-registration) or "none" (all roles unchecked) is refused: "no access".
+- Every failed attempt (unknown user, wrong password or code, no access)
+  empties the session and gives a new session id: nothing is kept from it.
+  An unknown user and a wrong password get the same message.
+- New accounts get the role "none" by default. Installations made before this
+  change still have the old default "me"; change it with:
+
+	ALTER TABLE users ALTER roles SET DEFAULT 'none';
+
+  and find the accounts without any existing role with:
+
+	SELECT id, username, roles FROM users
+	WHERE roles NOT IN (SELECT role_short_name FROM roles);
+
+  (accounts with several roles, e.g. "sa,pa", are listed too: check them.)
+
 Data management mode
 --------------------
 

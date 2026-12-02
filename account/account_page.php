@@ -28,9 +28,7 @@ include 'inc/account_functions.php';
 ?>
 <header class= horizontal>
 	<a href="/">
-<?php
-	echo $site_default['html_content_for_site_name'];
-?>
+		<img class="brand_logo" src="<?php echo labo_brand_url(labo_brand('logo_login')); ?>" alt="<?php echo labo_brand_html('name'); ?>">
 	</a>
 <?php include __DIR__ . '/../inc/lang_switcher.php'; ?>
 </header>

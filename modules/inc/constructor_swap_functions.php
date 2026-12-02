@@ -807,12 +807,7 @@ function defineHomePageUser ($user_type) {
     global $content, $db;
 
     // first get content
-    // we need or a page linked to rmr_status, or basis page !
-    $d_content_tab = array(
-        'id' => isset($_SESSION['rmr_status']['id']) ? $_SESSION['rmr_status']['id'] : null,
-        'status_id' => isset($_SESSION['rmr_status']['status_id']) ? $_SESSION['rmr_status']['status_id'] : null
-    );
-    $d_content_tab['role_short_name'] = $user_type;
+    $d_content_tab = array('role_short_name' => $user_type);
     // the homepage tables can be missing (new installation): the default homepage is used
     try {
         $d_content_user_homepage = $db->prepare('
@@ -821,14 +816,8 @@ function defineHomePageUser ($user_type) {
             ON po.page_id = pa.id
             LEFT JOIN roles AS r
             ON pa.user_type_id = r.id
-            WHERE ( r.role_short_name = :role_short_name)
-                AND
-                ( pa.rmr_id IS NULL  OR pa.rmr_id = "" OR  pa.rmr_id = :id)
-                AND
-                ( pa.status_id IS NULL OR pa.status_id = "" OR pa.status_id = :status_id)
-            ORDER BY
-                po.id DESC,
-                pa.status_id DESC
+            WHERE r.role_short_name = :role_short_name
+            ORDER BY po.id DESC
             LIMIT 1
         ');
         $d_content_user_homepage->execute($d_content_tab);
@@ -1647,8 +1636,9 @@ function defineEmptyRow ($generator_index, $generator_content = false)
 
     if (!$generator_content) {
         // first get content selector
-        $d_selector = $db->prepare('SELECT * FROM generator WHERE id = :id OR text_id = :id');
-        $d_selector->execute(array('id' => $generator_index));
+        // one name per placeholder: native prepares (connect_db.php) refuse a name used twice (SQLSTATE HY093)
+        $d_selector = $db->prepare('SELECT * FROM generator WHERE id = :id OR text_id = :text_id');
+        $d_selector->execute(array('id' => $generator_index, 'text_id' => $generator_index));
         $selector = $d_selector->fetch(PDO::FETCH_ASSOC);
         $d_selector->closeCursor();
 

@@ -157,7 +157,8 @@ if (
 				unset($_SESSION['first_setup']);
 				labo_log('audit', 'First administrator created.', array('user_id' => $idNewUser));
 			} else {
-				mail($site_default['contact_mail_address'], "RMR - Nouvelle inscription", "Salut,\n\rUn nouvel utilisateur vient de s'enregistrer (" . $_SESSION['user']['name'] . ' ' . $_SESSION['user']['lastname'] . ").");
+				// no contact_email in branding/branding.json: no mail
+				if (labo_brand('contact_email') !== '') mail(labo_brand('contact_email'), labo_brand('name') . " - Nouvelle inscription", "Salut,\n\rUn nouvel utilisateur vient de s'enregistrer (" . $_SESSION['user']['name'] . ' ' . $_SESSION['user']['lastname'] . ").");
 			}
 			exit('ok-labo_open');
 		} else {

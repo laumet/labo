@@ -5,5 +5,6 @@
     "ms_connection.failed": "Sign-in with Microsoft failed. Please try again.",
     "ms_connection.expired": "The sign-in with Microsoft took too long. Please try again.",
     "ms_connection.cancelled": "Sign-in with Microsoft was cancelled.",
-    "ms_connection.no_account": "No LABO account matches this Microsoft account. Please contact the administrator."
+    "ms_connection.no_account": "No LABO account matches this Microsoft account. Please contact the administrator.",
+    "ms_connection.no_access": "Your LABO account has no access yet. Please contact the administrator."
 }

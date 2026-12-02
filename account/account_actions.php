@@ -67,7 +67,11 @@ if (isset($_POST['to_do'])) {
 	switch ($_POST['to_do']) {
 		case 'connect':
 			$user = get_user();
-			if (!$user || $user == null || !is_countable($user) || count($user) == 0) { exit ('ko-request_not_valid'); };
+			if (!$user || $user == null || !is_countable($user) || count($user) == 0) {
+				// unknown user: nothing kept from the attempt, same answer as a wrong password (doesn't tell if the account exists)
+				labo_reset_session();
+				exit('ko-connect_not_possible');
+			}
 			include 'inc/try_connect.php';
 			break;
 		case 'create_account' :
@@ -89,7 +93,7 @@ if (isset($_POST['to_do'])) {
 			break;
 		case 'disconnect' :
 			session_destroy();
-			header('Location: https://rallye-mathematique-romand.ch');
+			header('Location: ' . labo_url('index.php'));
 			break;
 		default:
 			exit('ko-unknow_action');

@@ -83,15 +83,15 @@ if (strpos($_POST['row_id'], 'new_row') === false) {
 // save all inputs from display !!!
 $inputs = json_decode($generator['display'], true);
 
-// include if necessary file defined in generator
+// run if necessary the save action named in the generator (a name, never a path)
 if ($generator['save_include'] != null &&
 	$generator['save_include'] != '') {
-	if (is_file($generator['save_include'])
-	) {
-		include $generator['save_include'];
-	} else {
+	require_once __DIR__ . '/save_actions.php';
+	$save_action_file = labo_save_action_file($generator['save_include']);
+	if ($save_action_file === null) {
 		exit('ko-save_include_file_not_found');
 	}
+	include $save_action_file;
 }
 
 if (is_countable($inputs) && count($inputs) > 0) {
@@ -136,34 +136,18 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		}
 	}
 
+	// the row id has its own placeholder name: a column "id" in the display would otherwise use :id twice,
+	// which native prepares (connect_db.php) refuse (SQLSTATE HY093)
 	$db_request .= $update ? 
-		$db_fields_1 . ' WHERE id = :id' :
+		$db_fields_1 . ' WHERE id = :labo_row_id' :
 		$db_fields_1 . ') VALUES (' . $db_fields_2 . ' )';
 	if ($update) {
-		$db_values['id'] = $_POST['row_id'];
+		$db_values['labo_row_id'] = $_POST['row_id'];
 	}
 	
 	$db_exec = $db->prepare($db_request);
 	if (!$db_exec->execute($db_values)) {
 		exit('ko-fail_writing_in_db');
-	}
-
-	if (isset($class_confirmation_email)) {
-		$mail_content = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.2;color:#06f;">'
-			. '<p>Bonjour,</p>'
-			. '<p>Vous avez inscrit avec succès une classe pour le <strong>' . $class_confirmation_email['number'] . 'e</strong> Rallye Mathématique Romand<br>'
-			. '<strong>Classe :</strong> ' . $class_confirmation_email['class_name'] . '<br>'
-			. '<strong>Code RMR :</strong> ' . $class_confirmation_email['class_code'] . '<br>'
-			. '<strong>Catégorie :</strong> ' . $class_confirmation_email['category'] . '</p>'
-			. '<p>Vous retrouvez sur le site votre code RMR et les informations de votre classe dans l&apos;onglet <strong>Mes classes</strong>.</p>'
-			. '<p>Merci d&apos;inscrire le(s) code(s) RMR dans la case <em>Communications</em> lors du paiement de l&apos;inscription.</p>'
-			. '<p>Votre code RMR devra être écrit sur chaque résolution de problème envoyée.<br>'
-			. 'Aucun point ne sera attribué à une résolution sans code RMR.</p>'
-			. '<p>Bonne journée et meilleures salutations,<br>Le comité</p>'
-			. '</div>';
-		$mail_headers = "MIME-Version: 1.0\r\n";
-		$mail_headers .= "Content-Type: text/html; charset=UTF-8\r\n";
-		mail($class_confirmation_email['to'], $class_confirmation_email['subject'], $mail_content, $mail_headers);
 	}
 
 	if (!empty($generator['reset_session']) && isset($_SESSION[$generator['reset_session']])) {

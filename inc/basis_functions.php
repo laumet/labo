@@ -225,6 +225,80 @@ function labo_url ($path = '') {
     return rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/') . '/' . $path;
 }
 
+// branding of the project: folder branding/ (see branding/readme.txt)
+// values used when the file or a value is missing
+const LABO_BRAND_DEFAULT = array(
+    'name' => 'LABO',
+    'description' => '',
+    'contact_email' => '',
+    'logo' => 'logo.svg',
+    'logo_login' => 'logo_login.svg',
+    'theme_color' => '#ffffff',
+    'background_color' => '#ffffff'
+);
+
+function labo_brand_settings ($file) {
+    $brand = LABO_BRAND_DEFAULT;
+    $content = is_file($file) ? json_decode(file_get_contents($file), true) : null;
+    foreach ($brand as $k => $default) {
+        if (is_array($content) && isset($content[$k]) && is_string($content[$k])) {
+            // no line breaks: the name is also used in mail subjects
+            $brand[$k] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $content[$k]));
+        }
+    }
+    foreach (array('logo', 'logo_login') as $k) {
+        // a file name, never a path
+        if (!preg_match('/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/D', $brand[$k])) {
+            $brand[$k] = LABO_BRAND_DEFAULT[$k];
+        }
+    }
+    if ($brand['name'] === '') {
+        $brand['name'] = LABO_BRAND_DEFAULT['name'];
+    }
+    return $brand;
+}
+
+// value of branding.json, not escaped
+function labo_brand ($key) {
+    static $brand = null;
+    if ($brand === null) {
+        $brand = labo_brand_settings(__DIR__ . '/../branding/branding.json');
+    }
+    return $brand[$key];
+}
+
+// value of branding.json, escaped for html
+function labo_brand_html ($key) {
+    return htmlspecialchars(labo_brand($key), ENT_QUOTES, 'UTF-8');
+}
+
+// url of a file of branding/, with its date: a changed file is loaded at once
+function labo_brand_url ($file) {
+    $path = __DIR__ . '/../branding/' . $file;
+    return labo_url('branding/' . $file) . (is_file($path) ? '?v=' . filemtime($path) : '');
+}
+
+// icons and manifest, for the head of every page
+function labo_brand_head () {
+    $h = '<link rel="icon" type="image/x-icon" href="' . labo_brand_url('icons/favicon.ico') . '">' . "\n";
+    $h .= '<link rel="apple-touch-icon" sizes="180x180" href="' . labo_brand_url('icons/apple-touch-icon.png') . '">' . "\n";
+    $h .= '<link rel="icon" type="image/png" sizes="32x32" href="' . labo_brand_url('icons/favicon-32x32.png') . '">' . "\n";
+    $h .= '<link rel="icon" type="image/png" sizes="16x16" href="' . labo_brand_url('icons/favicon-16x16.png') . '">' . "\n";
+    return $h . '<link rel="manifest" href="' . labo_url('index.php?page=manifest') . '">' . "\n";
+}
+
+// web app manifest (name and icons of the installed app)
+function labo_brand_manifest () {
+    $icons = array();
+    foreach (array('192x192', '512x512') as $size) {
+        $icons[] = array('src' => labo_brand_url('icons/android-chrome-' . $size . '.png'), 'sizes' => $size, 'type' => 'image/png');
+    }
+    return array(
+        'name' => labo_brand('name'), 'short_name' => labo_brand('name'), 'icons' => $icons, 'start_url' => labo_url(), 'scope' => labo_url(),
+        'theme_color' => labo_brand('theme_color'), 'background_color' => labo_brand('background_color'), 'display' => 'standalone'
+    );
+}
+
 // true when a user is logged in (same check for pages, ajax actions and files)
 function labo_is_connected () {
     return isset($_SESSION['user']) &&

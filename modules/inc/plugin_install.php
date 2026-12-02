@@ -1,0 +1,278 @@
+<?php
+// plugins that bring their own tables and generator rows: plugins/<name>/generator_rows.json (see readme.txt)
+// nothing is installed automatically: the page ?page=plugins (modules/plugins_page.php) shows the plan, sa installs it
+require_once __DIR__ . '/save_actions.php';
+require_once __DIR__ . '/../../account/inc/first_setup.php';
+
+// columns a plugin can set, with their default values
+const LABO_PLUGIN_ROW_DEFAULTS = array(
+	'text_id' => '', 'title' => '', 'table_name' => '', 'user_type' => 'sa', 'generator_see_as' => '',
+	'page' => 'labo', 'form' => 'table', 'section' => 1, 'position_in_section' => 1,
+	'request_select' => '*', 'request_from' => '', 'request_where' => '', 'request_order' => '', 'request_values' => '',
+	'display' => '{}', 'css_include' => '', 'js_include' => '', 'save_include' => '',
+	'container_start' => '', 'after_start_include' => '', 'before_end_include' => '', 'container_end' => '',
+	'counter_rows' => 0, 'can_edit' => 0, 'can_add' => 0, 'can_delete' => 0, 'can_filter' => 0, 'can_refresh' => 0, 'edit_by_row_mode' => 0,
+	'conditional_display' => 'null', 'in_case_of_null' => '', 'reset_session' => '',
+	'plugin_pdf_button' => 0, 'plugin_pdf_params' => 'null', 'plugin_table_export' => 0
+);
+// columns that can be written as JSON objects in the file
+const LABO_PLUGIN_ROW_JSON = array('display', 'conditional_display', 'plugin_pdf_params', 'request_values');
+// columns of the generator that remember where a row comes from
+const LABO_PLUGIN_SOURCE_COLUMNS = array(
+	'source_plugin' => 'VARCHAR(100) NULL DEFAULT NULL',
+	'source_row' => 'VARCHAR(100) NULL DEFAULT NULL',
+	'source_hash' => 'CHAR(64) NULL DEFAULT NULL'
+);
+// allowed column types of plugin tables (never free SQL)
+const LABO_PLUGIN_COLUMN_TYPE = '/^(?:INT|BIGINT|DOUBLE|DATE|DATETIME|TIME|TEXT|LONGTEXT|VARCHAR\(\d{1,4}\)|DECIMAL\(\d{1,2}, ?\d{1,2}\))(?: NOT NULL| NULL)?(?: DEFAULT (?:NULL|CURRENT_TIMESTAMP|-?\d+(?:\.\d+)?|"[A-Za-z0-9 _.-]*"))?$/D';
+
+function labo_plugin_names ($root) {
+	$names = array();
+	foreach (scandir($root . '/plugins') ?: array() as $name) {
+		if (preg_match('/^[A-Za-z0-9_-]+$/D', $name) && is_file($root . '/plugins/' . $name . '/generator_rows.json')) {
+			$names[] = $name;
+		}
+	}
+	return $names;
+}
+
+// fingerprint of a row (null and empty are the same, as in the forms)
+function labo_plugin_row_hash ($row) {
+	$values = array();
+	foreach (array_keys(LABO_PLUGIN_ROW_DEFAULTS) as $c) {
+		$values[$c] = isset($row[$c]) ? str_replace("\r\n", "\n", (string) $row[$c]) : '';
+	}
+	return hash('sha256', json_encode($values));
+}
+
+// content of generator_rows.json, checked: array('tables' => , 'rows' => , 'errors' => )
+function labo_plugin_definition ($name, $root) {
+	$def = array('tables' => array(), 'rows' => array(), 'errors' => array());
+	$file = $root . '/plugins/' . $name . '/generator_rows.json';
+	$content = is_file($file) ? json_decode(file_get_contents($file), true) : null;
+	if (!is_array($content)) {
+		$def['errors'][] = 'generator_rows.json: not valid JSON';
+		return $def;
+	}
+	foreach (array('tables', 'rows') as $part) {
+		if (isset($content[$part]) && !is_array($content[$part])) {
+			$def['errors'][] = $part . ': must be an object';
+			return $def;
+		}
+	}
+
+	$identifier = '/^[a-z][a-z0-9_]{0,62}$/D';
+	$base_columns = array('id', 'creation_date', 'modification_date', 'logical_delete', 'can_not_be_deleted');
+	foreach (isset($content['tables']) ? $content['tables'] : array() as $table => $columns) {
+		if (!preg_match($identifier, (string) $table) || !is_array($columns)) {
+			$def['errors'][] = 'table ' . $table . ': name or columns not valid';
+			continue;
+		}
+		foreach ($columns as $column => $type) {
+			if (!preg_match($identifier, (string) $column) || in_array($column, $base_columns, true) || !is_string($type) || !preg_match(LABO_PLUGIN_COLUMN_TYPE, $type)) {
+				$def['errors'][] = 'table ' . $table . ', column ' . $column . ': name or type not allowed';
+			}
+		}
+		$def['tables'][$table] = $columns;
+	}
+
+	foreach (isset($content['rows']) ? $content['rows'] : array() as $id => $values) {
+		if (!preg_match('/^[a-z0-9_-]{1,100}$/D', (string) $id) || !is_array($values)) {
+			$def['errors'][] = 'row ' . $id . ': id or content not valid';
+			continue;
+		}
+		$row = LABO_PLUGIN_ROW_DEFAULTS;
+		foreach ($values as $column => $value) {
+			if (!array_key_exists($column, $row)) {
+				$def['errors'][] = 'row ' . $id . ': unknown column ' . $column;
+				continue;
+			}
+			if (is_array($value)) {
+				if (!in_array($column, LABO_PLUGIN_ROW_JSON, true)) {
+					$def['errors'][] = 'row ' . $id . ': ' . $column . ' must be a simple value';
+					continue;
+				}
+				$value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+			}
+			$row[$column] = is_bool($value) ? (int) $value : $value;
+		}
+		foreach (array('title', 'table_name', 'user_type') as $required) {
+			if ((string) $row[$required] === '') {
+				$def['errors'][] = 'row ' . $id . ': ' . $required . ' is missing';
+			}
+		}
+		if (!is_array(json_decode((string) $row['display'], true))) {
+			$def['errors'][] = 'row ' . $id . ': display is not valid JSON';
+		}
+		if ((string) $row['save_include'] !== '' && labo_save_action_file($row['save_include'], $root) === null) {
+			$def['errors'][] = 'row ' . $id . ': save action not found (' . $row['save_include'] . ')';
+		}
+		$def['rows'][(string) $id] = $row;
+	}
+	return $def;
+}
+
+// what to do with a row
+//   new       not installed                          => added
+//   same      nothing to do
+//   update    new version, not edited by you         => replaced
+//   edited    edited by you, no new version          => kept
+//   conflict  edited by you and new version          => kept, replaced only if you ask
+function labo_plugin_row_state ($new_row, $db_row) {
+	if ($db_row === null) { return 'new'; }
+	$new = labo_plugin_row_hash($new_row);
+	$current = labo_plugin_row_hash($db_row);
+	if ($new === $current) { return 'same'; }
+	if ($current === $db_row['source_hash']) { return 'update'; }
+	return $new === $db_row['source_hash'] ? 'edited' : 'conflict';
+}
+
+// names of the columns of a table (empty: the table doesn't exist)
+function labo_plugin_table_columns ($db, $table) {
+	$d_columns = $db->prepare('SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :t');
+	$d_columns->execute(array('t' => $table));
+	return $d_columns->fetchAll(PDO::FETCH_COLUMN);
+}
+
+// generator rows installed by a plugin, by row id
+function labo_plugin_installed_rows ($db, $name) {
+	if (count(array_diff(array_keys(LABO_PLUGIN_SOURCE_COLUMNS), labo_plugin_table_columns($db, 'generator'))) > 0) {
+		return array();
+	}
+	$d_rows = $db->prepare('SELECT * FROM generator WHERE source_plugin = :p ORDER BY id');
+	$d_rows->execute(array('p' => $name));
+	$rows = array();
+	foreach ($d_rows->fetchAll(PDO::FETCH_ASSOC) as $row) {
+		$rows[$row['source_row']] = $row;
+	}
+	return $rows;
+}
+
+// plan shown before the installation; token: changes if anything in the plan changes
+function labo_plugin_plan ($db, $name, $root) {
+	$has_file = is_file($root . '/plugins/' . $name . '/generator_rows.json');
+	$def = $has_file ? labo_plugin_definition($name, $root) : array('tables' => array(), 'rows' => array(), 'errors' => array());
+	$plan = array('name' => $name, 'has_file' => $has_file, 'errors' => $def['errors'], 'tables' => array(), 'rows' => array(), 'visible' => 0, 'todo' => 0);
+
+	foreach ($def['tables'] as $table => $columns) {
+		$existing = labo_plugin_table_columns($db, $table);
+		$missing = count($existing) === 0 ? array() : array_values(array_diff(array_keys($columns), $existing));
+		$plan['tables'][$table] = array('state' => count($existing) === 0 ? 'new' : 'kept', 'missing' => $missing);
+		$plan['todo'] += count($existing) === 0 ? 1 : 0;
+	}
+	$installed = labo_plugin_installed_rows($db, $name);
+	foreach ($def['rows'] as $id => $row) {
+		$db_row = isset($installed[$id]) ? $installed[$id] : null;
+		$state = labo_plugin_row_state($row, $db_row);
+		$hidden = $db_row !== null && (int) $db_row['logical_delete'] !== 0;
+		$plan['rows'][$id] = array('title' => (string) $row['title'], 'table' => (string) $row['table_name'], 'role' => (string) $row['user_type'],
+			'state' => $state, 'hidden' => $hidden);
+		$plan['todo'] += in_array($state, array('new', 'update', 'conflict'), true) || $hidden ? 1 : 0;
+	}
+	foreach ($installed as $id => $db_row) {
+		$hidden = (int) $db_row['logical_delete'] !== 0;
+		$plan['visible'] += $hidden ? 0 : 1;
+		if (!isset($def['rows'][$id])) {
+			$plan['rows'][$id] = array('title' => (string) $db_row['title'], 'table' => (string) $db_row['table_name'], 'role' => (string) $db_row['user_type'],
+				'state' => 'removed', 'hidden' => $hidden);
+		}
+	}
+	$plan['token'] = hash('sha256', json_encode(array($plan, $def, array_map('labo_plugin_row_hash', $installed))));
+	return $plan;
+}
+
+// columns source_* of installations made before this feature
+function labo_plugin_add_source_columns ($db) {
+	$existing = labo_plugin_table_columns($db, 'generator');
+	foreach (LABO_PLUGIN_SOURCE_COLUMNS as $column => $type) {
+		if (!in_array($column, $existing, true)) {
+			$db->exec('ALTER TABLE generator ADD COLUMN ' . $column . ' ' . $type);
+		}
+	}
+	$d_key = $db->query('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = "generator" AND index_name = "plugin_row"');
+	if ((int) $d_key->fetchColumn() === 0) {
+		$db->exec('ALTER TABLE generator ADD UNIQUE KEY plugin_row (source_plugin, source_row)');
+	}
+}
+
+function labo_plugin_table_sql ($table, $columns) {
+	$sql = 'CREATE TABLE IF NOT EXISTS `' . $table . '` (' . LABO_BASE_COLUMNS;
+	foreach ($columns as $column => $type) {
+		$sql .= "\n\t`" . $column . '` ' . $type . ',';
+	}
+	return $sql . "\n\tPRIMARY KEY (id)\n)" . LABO_TABLE_OPTIONS;
+}
+
+// install or update; $replace: ids of the edited rows that you accept to lose
+function labo_plugin_install ($db, $name, $root, $token, $replace = array()) {
+	$plan = labo_plugin_plan($db, $name, $root);
+	if (!$plan['has_file'] || count($plan['errors']) > 0) {
+		throw new RuntimeException('plugins.invalid');
+	}
+	if (!is_string($token) || !hash_equals($plan['token'], $token)) {
+		throw new RuntimeException('plugins.changed');
+	}
+	$def = labo_plugin_definition($name, $root);
+
+	// tables first: CREATE and ALTER can't be undone by a transaction
+	labo_plugin_add_source_columns($db);
+	foreach ($def['tables'] as $table => $columns) {
+		$db->exec(labo_plugin_table_sql($table, $columns));
+	}
+
+	$db->beginTransaction();
+	try {
+		$installed = labo_plugin_installed_rows($db, $name);
+		foreach ($def['rows'] as $id => $row) {
+			$db_row = isset($installed[$id]) ? $installed[$id] : null;
+			$state = labo_plugin_row_state($row, $db_row);
+			$values = $row;
+			$values['source_hash'] = labo_plugin_row_hash($row);
+			if ($state === 'new') {
+				$values['source_plugin'] = $name;
+				$values['source_row'] = (string) $id;
+				$columns = array_keys($values);
+				$i_row = $db->prepare('INSERT INTO generator (' . implode(', ', $columns) . ') VALUES (:' . implode(', :', $columns) . ')');
+				$i_row->execute($values);
+				continue;
+			}
+			if ($state === 'update' || ($state === 'conflict' && in_array((string) $id, $replace, true))) {
+				$set = array();
+				foreach (array_keys($values) as $column) {
+					$set[] = $column . ' = :' . $column;
+				}
+				$values['labo_row_id'] = $db_row['id'];
+				$u_row = $db->prepare('UPDATE generator SET ' . implode(', ', $set) . ' WHERE id = :labo_row_id');
+				$u_row->execute($values);
+			} else if ($state === 'same') {
+				$u_hash = $db->prepare('UPDATE generator SET source_hash = :h WHERE id = :id');
+				$u_hash->execute(array('h' => $values['source_hash'], 'id' => $db_row['id']));
+			}
+			$u_visible = $db->prepare('UPDATE generator SET logical_delete = 0 WHERE id = :id');
+			$u_visible->execute(array('id' => $db_row['id']));
+		}
+		$db->commit();
+	} catch (Throwable $e) {
+		if ($db->inTransaction()) { $db->rollBack(); }
+		throw $e;
+	}
+}
+
+// uninstall: the rows are hidden; no row, table or data is deleted
+function labo_plugin_uninstall ($db, $name) {
+	if (count(labo_plugin_installed_rows($db, $name)) > 0) {
+		$u_rows = $db->prepare('UPDATE generator SET logical_delete = 1 WHERE source_plugin = :p');
+		$u_rows->execute(array('p' => $name));
+	}
+}
+
+// plugins of the page: folders with generator_rows.json, and removed folders whose rows are still there
+function labo_plugin_list ($db, $root) {
+	$names = labo_plugin_names($root);
+	if (in_array('source_plugin', labo_plugin_table_columns($db, 'generator'), true)) {
+		$names = array_merge($names, $db->query('SELECT DISTINCT source_plugin FROM generator WHERE source_plugin IS NOT NULL')->fetchAll(PDO::FETCH_COLUMN));
+	}
+	$names = array_values(array_unique($names));
+	sort($names);
+	return $names;
+}

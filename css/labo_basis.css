@@ -96,3 +96,6 @@ header .lang_switcher {
 	align-self: center;
 	padding: 0 1em;
 }
+
+/* logo of the login page (branding/) */
+.brand_logo { height: 4rem; max-width: 100%; margin: 1rem; display: block; }

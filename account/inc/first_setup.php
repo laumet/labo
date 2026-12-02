@@ -101,7 +101,7 @@ JSON,
 			'counter_rows' => 0, 'can_edit' => 1, 'can_add' => 1, 'can_delete' => 0, 'can_filter' => 1, 'can_refresh' => 0, 'edit_by_row_mode' => 0,
 			'conditional_display' => 'null', 'in_case_of_null' => null, 'reset_session' => null
 		),
-		// Utilisateurs: list of the users, roles saved by generator/inc/users_save.php
+		// Utilisateurs: list of the users, roles saved by modules/generator_table_actions/save_users.php
 		array(
 			'text_id' => '', 'logical_delete' => 0, 'can_not_be_deleted' => 0,
 			'title' => 'Utilisateurs', 'table_name' => 'users', 'user_type' => 'sa', 'generator_see_as' => '',
@@ -110,7 +110,7 @@ JSON,
 			'display' => <<<'JSON'
 {"1":{"column_name":"name","label":"Prénom","input":{"type":"display"}},"2":{"column_name":"lastname","label":"Nom","input":{"type":"display"}},"3":{"column_name":"username","label":"E-mail","input":{"type":"mailto"}},"4":{"column_name":"roles","label":"Statut·s","input":{"type":"db_checkboxes","table":"roles","where":"level <= :level","order":"level ASC","values_on":"role_short_name","text_on":"role_name","request_values":{"level":"SESSION=>roles|max_level"},"attributes":{"disabled":""},"save_method":{"type":"implode","attribute":","}}}}
 JSON,
-			'css_include' => '', 'save_include' => 'generator/inc/users_save.php',
+			'css_include' => '', 'save_include' => 'users',
 			'container_start' => '<div class="users">', 'after_start_include' => '', 'before_end_include' => '', 'container_end' => '</div>',
 			'counter_rows' => 0, 'can_edit' => 1, 'can_add' => 1, 'can_delete' => 1, 'can_filter' => 1, 'can_refresh' => 0, 'edit_by_row_mode' => 0,
 			'conditional_display' => 'null', 'in_case_of_null' => null, 'reset_session' => null,
@@ -220,7 +220,11 @@ function labo_basis_tables_sql ($mode) {
 		plugin_pdf_button INT(4) DEFAULT 0,
 		plugin_pdf_params TEXT NULL,
 		plugin_table_export INT(4) DEFAULT 0,
-		PRIMARY KEY (id)
+		source_plugin VARCHAR(100) NULL DEFAULT NULL,
+		source_row VARCHAR(100) NULL DEFAULT NULL,
+		source_hash CHAR(64) NULL DEFAULT NULL,
+		PRIMARY KEY (id),
+		UNIQUE KEY plugin_row (source_plugin, source_row)
 	)' . LABO_TABLE_OPTIONS;
 
 	// roles of the users
@@ -286,7 +290,7 @@ function labo_basis_tables_sql ($mode) {
 		username VARCHAR(255) NOT NULL,
 		password VARCHAR(255) NOT NULL,
 		must_be_validated INT(4) DEFAULT 0,
-		roles VARCHAR(255) NOT NULL DEFAULT "me",
+		roles VARCHAR(255) NOT NULL DEFAULT "none",
 		max_level INT(11) DEFAULT 10,
 		two_factors_authentication INT(4) DEFAULT 0,
 		lang CHAR(2) NULL DEFAULT NULL,

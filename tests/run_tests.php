@@ -215,7 +215,16 @@ $display_roles = array('me');
 check('page read with get_content', labo_check_page_index('page_1', 'get_content', $authorized, $authorized_pages, $display_roles)['type'] === 'page');
 check('page index refused for writes (save_row)', labo_check_page_index('page_1', 'save_row', $authorized, $authorized_pages, $display_roles) === null);
 check('page not authorized', labo_check_page_index('page_3', 'get_content', $authorized, $authorized_pages, $display_roles) === null);
-check('authorized module => its rights', labo_check_page_index('11', 'save_row', $authorized, $authorized_pages, $display_roles)['authorisation']['can_add'] === 0);
+check('authorized module with its page => its rights', labo_check_page_index('11', 'save_row', $authorized, $authorized_pages, $display_roles, '1')['authorisation']['can_add'] === 0);
+check('module and page ids returned', labo_check_page_index('11', 'get_empty_row', $authorized, $authorized_pages, $display_roles, '1')['page_id'] === 1);
+foreach (LABO_PAGE_ROW_ACTIONS as $row_action) {
+	check("row action $row_action without page refused", labo_check_page_index('10', $row_action, $authorized, $authorized_pages, $display_roles) === null);
+}
+check('module of another page refused (module 20 is not on page 1)', labo_check_page_index('20', 'get_empty_row', $authorized, $authorized_pages, $display_roles, '1') === null);
+check('module on its own page accepted (module 20 on page 2)', labo_check_page_index('20', 'get_empty_row', $authorized, $authorized_pages, $display_roles, '2') !== null);
+check('page not authorized refused for a module', labo_check_page_index('10', 'save_row', $authorized, $authorized_pages, $display_roles, '3') === null);
+check('malformed page refused', labo_check_page_index('10', 'save_row', $authorized, $authorized_pages, $display_roles, '1 OR 1=1') === null);
+check('module read (get_content) still allowed without page', labo_check_page_index('10', 'get_content', $authorized, $authorized_pages, $display_roles) !== null);
 check('module not viewable (12) refused, even for reading', labo_check_page_index('12', 'get_content', $authorized, $authorized_pages, $display_roles) === null);
 check('injected index refused', labo_check_page_index('10 OR 1=1', 'get_content', $authorized, $authorized_pages, $display_roles) === null);
 check('malformed page index refused', labo_check_page_index('page_1x', 'get_content', $authorized, $authorized_pages, $display_roles) === null);
@@ -323,7 +332,7 @@ check('css file:name => content of generator/css/name', generatorIncludeContent(
 check('css code => the code itself', generatorIncludeContent('h1 { color: red; }', 'css', true) === 'h1 { color: red; }');
 check('js code => the code itself', generatorIncludeContent('console.log(1);', 'js') === 'console.log(1);');
 check('js missing file => nothing (not the name as code)', generatorIncludeContent('file:missing.js', 'js') === '');
-check('js file out of generator/js refused', generatorIncludeContent('file:../inc/users_save.php', 'js') === '' &&
+check('js file out of generator/js refused', generatorIncludeContent('file:../../generator_table_actions/save_users.php', 'js') === '' &&
 	generatorIncludeContent('file:../../../core/connect_db.php', 'js') === '');
 check('empty include => nothing', generatorIncludeContent(null, 'js') === '' && generatorIncludeContent('', 'css', true) === '');
 chdir($cwd);
@@ -383,6 +392,108 @@ $_SESSION['lang'] = 'fr';
 check('plugin text in the page language', labo_ms_t('ms_connection.button') === 'Se connecter avec Microsoft');
 check('shared key falls back to lang/', labo_ms_t('first_setup_required') === labo_t('first_setup_required') && labo_ms_t('first_setup_required') !== 'first_setup_required');
 unset($_SESSION['lang']);
+
+// ---------------------------------------------------------------------------
+section('Save actions (save_include of the generator)');
+require_once __DIR__ . '/../modules/inc/save_actions.php';
+$sa_root = realpath(__DIR__ . '/..');
+check('save action: LABO files found', labo_save_action_file('users') === $sa_root . '/modules/generator_table_actions/save_users.php'
+	&& labo_save_action_file('file') === $sa_root . '/modules/generator_table_actions/save_file.php');
+$sa_refused = true;
+foreach (array('generator/inc/users_save.php', '../inc/save_row', '/etc/passwd', 'users.php', "users\n", '..:users', 'a:b:c', ':users', '', null, array('users'), 'missing', 'mail:missing', 'mail:scripts', 'mail:send_mails') as $sa_name) {
+	$sa_refused = $sa_refused && labo_save_action_file($sa_name) === null;
+}
+check('save action: paths, missing files and invalid names refused', $sa_refused);
+$sa_tmp = sys_get_temp_dir() . '/labo_sa_' . getmypid();
+mkdir($sa_tmp . '/plugins/my_project', 0700, true);
+touch($sa_tmp . '/plugins/my_project/save_orders.php');
+symlink(__FILE__, $sa_tmp . '/plugins/my_project/save_link.php');
+check('save action: plugin file found', labo_save_action_file('my_project:orders', $sa_tmp) === realpath($sa_tmp . '/plugins/my_project/save_orders.php'));
+check('save action: link out of the folder refused', labo_save_action_file('my_project:link', $sa_tmp) === null);
+array_map('unlink', glob($sa_tmp . '/plugins/my_project/*'));
+foreach (array('/plugins/my_project', '/plugins', '') as $sa_dir) { rmdir($sa_tmp . $sa_dir); }
+check('save action: old paths upgraded, other values not changed', labo_save_action_upgrade('generator/inc/users_save.php') === 'users' && labo_save_action_upgrade('users_save') === 'users'
+	&& labo_save_action_upgrade('generator/inc/save_file.php') === 'file' && labo_save_action_upgrade('other') === null);
+$sa_setup = true;
+foreach (array('single_generator_per_page', 'page_with_modules') as $sa_mode) {
+	foreach (labo_first_setup_generator_lines($sa_mode) as $sa_line) {
+		$sa_setup = $sa_setup && ($sa_line['save_include'] === '' || labo_save_action_file($sa_line['save_include']) !== null);
+	}
+}
+check('save action: first setup uses existing save actions', $sa_setup);
+
+// ---------------------------------------------------------------------------
+section('Plugins with generator rows');
+require_once __DIR__ . '/../modules/inc/plugin_install.php';
+$pi_root = sys_get_temp_dir() . '/labo_pi_' . getmypid();
+mkdir($pi_root . '/plugins/shop', 0700, true);
+$pi_read = function ($content) use ($pi_root) {
+	file_put_contents($pi_root . '/plugins/shop/generator_rows.json', is_string($content) ? $content : json_encode($content));
+	return labo_plugin_definition('shop', $pi_root);
+};
+$pi_row = array('title' => 'Orders', 'table_name' => 'orders', 'display' => array('1' => array('column_name' => 'title')));
+$pi_ok = $pi_read(array('tables' => array('orders' => array('title' => 'VARCHAR(255) NULL', 'amount' => 'DECIMAL(10,2) DEFAULT 0')), 'rows' => array('list' => $pi_row)));
+check('plugin rows: valid file accepted, display saved as JSON', $pi_ok['errors'] === array() && $pi_ok['rows']['list']['display'] === '{"1":{"column_name":"title"}}');
+check('plugin rows: broken JSON refused', count($pi_read('{oops')['errors']) === 1);
+$pi_refused = true;
+foreach (array('INT, DROP TABLE users', 'INT); DROP TABLE users; --', 'FOO', "INT\n", 'VARCHAR(10) DEFAULT "a\'b"') as $pi_type) {
+	$pi_refused = $pi_refused && count($pi_read(array('tables' => array('orders' => array('x' => $pi_type))))['errors']) > 0;
+}
+check('plugin rows: free SQL in a column type refused', $pi_refused);
+check('plugin rows: bad table name, base column, unknown column, missing title, missing save action refused',
+	count($pi_read(array('tables' => array('a`b' => array('x' => 'INT'))))['errors']) > 0
+	&& count($pi_read(array('tables' => array('orders' => array('id' => 'INT'))))['errors']) > 0
+	&& count($pi_read(array('rows' => array('l' => $pi_row + array('source_hash' => 'x'))))['errors']) > 0
+	&& count($pi_read(array('rows' => array('l' => array('table_name' => 'orders'))))['errors']) > 0
+	&& count($pi_read(array('rows' => array('l' => $pi_row + array('save_include' => 'shop:none'))))['errors']) > 0);
+$pi_a = $pi_ok['rows']['list'];
+$pi_db = $pi_a + array('source_hash' => labo_plugin_row_hash($pi_a));
+$pi_new = array_merge($pi_a, array('title' => 'New'));
+$pi_mine = array_merge($pi_db, array('title' => 'Mine'));
+check('plugin rows: states new, same, update, edited, conflict', labo_plugin_row_state($pi_a, null) === 'new' && labo_plugin_row_state($pi_a, $pi_db) === 'same'
+	&& labo_plugin_row_state($pi_new, $pi_db) === 'update' && labo_plugin_row_state($pi_a, $pi_mine) === 'edited' && labo_plugin_row_state($pi_new, $pi_mine) === 'conflict');
+unlink($pi_root . '/plugins/shop/generator_rows.json');
+rmdir($pi_root . '/plugins/shop'); rmdir($pi_root . '/plugins'); rmdir($pi_root);
+
+// ---------------------------------------------------------------------------
+section('Branding');
+$br_root = __DIR__ . '/../branding/';
+check('branding: every file is there', array_filter(array('branding.json', labo_brand('logo'), labo_brand('logo_login'), 'colors_login.css', 'colors_labo.css', 'icons/favicon.ico',
+	'icons/favicon-16x16.png', 'icons/favicon-32x32.png', 'icons/apple-touch-icon.png', 'icons/android-chrome-192x192.png', 'icons/android-chrome-512x512.png'),
+	function ($f) use ($br_root) { return !is_file($br_root . $f); }) === array());
+check('branding: missing file => default values', labo_brand_settings($br_root . 'missing.json') === LABO_BRAND_DEFAULT);
+$br_tmp = tempnam(sys_get_temp_dir(), 'labo_brand_');
+file_put_contents($br_tmp, json_encode(array('name' => "My\r\nBcc: x", 'logo' => '../core/x.php', 'logo_login' => 'my-logo.png')));
+$br = labo_brand_settings($br_tmp);
+check('branding: no line breaks, no path, own file name accepted', $br['name'] === 'My Bcc: x' && $br['logo'] === 'logo.svg' && $br['logo_login'] === 'my-logo.png');
+unlink($br_tmp);
+
+// ---------------------------------------------------------------------------
+section('Plugins mail and pdf');
+// a plugin can be removed: its tests are skipped
+if (is_file(__DIR__ . '/../plugins/mail/mail_functions.php')) {
+require_once __DIR__ . '/../plugins/mail/mail_functions.php';
+check('mail: reply_to without line breaks', plugin_mail_header_value("a@b.ch\r\nBcc: x@y.ch") === 'a@b.chBcc: x@y.ch');
+check('mail: addresses cleaned', plugin_mail_addresses(" a@b.ch,\r\nc@d.ch, ,") === array('a@b.ch', 'c@d.ch'));
+check('mail: level below minimum or missing refused', !plugin_mail_allowed(19) && !plugin_mail_allowed(null));
+check('mail: minimum level accepted', plugin_mail_allowed(20));
+}
+if (is_file(__DIR__ . '/../plugins/pdf/pdf_functions.php')) {
+require_once __DIR__ . '/../plugins/pdf/pdf_functions.php';
+$pdf_own = '0_1_2_' . str_repeat('a', 32) . '.pdf';
+check('pdf: own file accepted', plugin_pdf_owned($pdf_own, array('plugin_pdf_files' => array($pdf_own))));
+check('pdf: other file, path, array refused', !plugin_pdf_owned($pdf_own, array())
+	&& !plugin_pdf_owned('../a.pdf', array('plugin_pdf_files' => array('../a.pdf'))) && !plugin_pdf_owned(array($pdf_own), array('plugin_pdf_files' => array($pdf_own))));
+$pdf_dir = sys_get_temp_dir() . '/labo_pdf_' . getmypid();
+mkdir($pdf_dir);
+foreach (array($pdf_own => 400, '0_1_3.pdf' => 400, '0_1_4.pdf' => 10, 'att_1.pdf' => 400, '.htaccess' => 400) as $pdf_f => $pdf_age) {
+	touch($pdf_dir . '/' . $pdf_f, time() - $pdf_age);
+}
+plugin_pdf_clean($pdf_dir);
+check('pdf: only old generated files removed', array_values(array_diff(scandir($pdf_dir), array('.', '..'))) === array('.htaccess', '0_1_4.pdf', 'att_1.pdf'));
+array_map('unlink', array($pdf_dir . '/.htaccess', $pdf_dir . '/0_1_4.pdf', $pdf_dir . '/att_1.pdf'));
+rmdir($pdf_dir);
+}
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";

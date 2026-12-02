@@ -183,6 +183,10 @@ form.addEventListener('submit', function (e) {
 				console.log(r);
 				if (r.substr(0, 2) == 'ko') {
 					alert(labT(r.substr(3)));
+					// failed attempt at the code step: the server emptied the session, start again from a clean form
+					if (!secretCodeDiv.classList.contains('hidden')) {
+						window.location.href = labRootUrl;
+					}
 					return;
 				} else {
 					if (r.indexOf('|') != -1) {

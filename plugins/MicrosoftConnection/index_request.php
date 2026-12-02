@@ -7,8 +7,12 @@ require_once __DIR__ . '/ms_functions.php';
 
 labo_ms_handle_request();
 
+// $error_key: failed sign-in => nothing is kept from the attempt (empty session, new session id),
+// the new session only carries the message shown once on the login panel
 function labo_ms_go_home ($error_key = null) {
 	if ($error_key !== null) {
+		$_SESSION = array();
+		session_regenerate_id(true);
 		$_SESSION[LABO_MS_SESSION_ERROR] = $error_key;
 	}
 	header('Location: ' . labo_url());
@@ -102,6 +106,11 @@ function labo_ms_handle_request () {
 	if (!is_array($user) || count($user) === 0 || (int) $user['must_be_validated'] === 2) {
 		labo_ms_log('No LABO account for this Microsoft account.', array('oid' => isset($claims['oid']) ? $claims['oid'] : null));
 		labo_ms_go_home('ms_connection.no_account');
+	}
+	// account without any existing role (e.g. "me" of the old RMR self-registration, "none"): no access
+	if (count(labo_user_known_roles($user)) === 0) {
+		labo_ms_log('LABO account without any existing role.', array('user_id' => (int) $user['id']));
+		labo_ms_go_home('ms_connection.no_access');
 	}
 
 	// new session id for the new identity

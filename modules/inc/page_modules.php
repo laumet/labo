@@ -88,10 +88,15 @@ function labo_page_authorizations ($pages) {
 	return array($authorized, $authorized_pages);
 }
 
+// actions on the rows of a module: sent from a module shown in a page, so they carry the page id too
+const LABO_PAGE_ROW_ACTIONS = array('get_empty_row', 'get_row', 'save_row', 'delete_row', 'restore_row');
+
 // access check of a request index (used by check_hability.php for every read and write)
 // returns array('type' => 'homepage' | 'page' | 'module', ...) or null if not authorized
 //   page: only to read the page (to_do get_content); module: the authorization of the module
-function labo_check_page_index ($index, $to_do, $authorized, $authorized_pages, $display_roles) {
+//   $page: id of the page the module is shown in (POST labo_page); required for LABO_PAGE_ROW_ACTIONS, and when given
+//   the module must be one of the modules of this page the user can view
+function labo_check_page_index ($index, $to_do, $authorized, $authorized_pages, $display_roles, $page = null) {
 	$index = (string) $index;
 	if ($index === '') {
 		return null;
@@ -107,7 +112,19 @@ function labo_check_page_index ($index, $to_do, $authorized, $authorized_pages, 
 		return array('type' => 'page', 'page_id' => (int) $pid, 'modules' => $authorized_pages[(int) $pid]);
 	}
 	if (ctype_digit($index) && isset($authorized[(int) $index])) {
-		return array('type' => 'module', 'authorisation' => $authorized[(int) $index]);
+		$page = $page === null ? '' : (string) $page;
+		if ($page === '') {
+			if (in_array($to_do, LABO_PAGE_ROW_ACTIONS, true)) {
+				return null;
+			}
+			return array('type' => 'module', 'authorisation' => $authorized[(int) $index], 'page_id' => null);
+		}
+		if (!ctype_digit($page) || !isset($authorized_pages[(int) $page]) ||
+			!in_array((int) $index, array_map('intval', array_column($authorized_pages[(int) $page], 'generator_id')), true)
+		) {
+			return null;
+		}
+		return array('type' => 'module', 'authorisation' => $authorized[(int) $index], 'page_id' => (int) $page);
 	}
 	return null;
 }

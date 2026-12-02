@@ -101,6 +101,11 @@ Troubleshooting
 - "No LABO account matches this Microsoft account": the e-mail address is not
   a username of the users table, or the account is refused
   (must_be_validated = 2).
+- "Your LABO account has no access yet": the account exists but none of its
+  roles exists in the roles table (e.g. the old default "me"): give it a role
+  in Utilisateurs.
+- Every failed sign-in empties the session (nothing is kept from it); only
+  the message is shown once on the login panel.
 - "Sign-in with Microsoft failed": the reason is in logs/auth.log (Microsoft
   error code, never the tokens).
 

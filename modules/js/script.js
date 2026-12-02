@@ -20,6 +20,30 @@ let splash = document.querySelector('splashanchor');
 let splashContainer = document.querySelector('splashcontainer');
 let splashCloser = document.querySelector('splashcloser');
 
+// page_with_modules: a page shows several modules (<module index="module id" page="page id">, modules/inc/get_content.php)
+// row ids are unique only in one table: rows, inputs and buttons are looked for in the module of the element,
+// never in the whole editor (single_generator_per_page: no <module>, the scope is the editor as before)
+function labScope (el) {
+    if (el && el.closest) {
+        let s = el.closest('module') || el.closest('splashcontainer');
+        if (s != null) { return s; }
+    }
+    return editor;
+}
+
+// page id sent with the row actions; the server checks that the module (index) is one of the modules of this page
+// sent as labo_page, not page: saveRow() sends every input under its column name, and tables can have a column
+// "page" (the generator table has one), which would replace the page id
+function labAppendPage (f, el) {
+    let m = el && el.closest ? el.closest('module') : null;
+    let p = m != null ? m.getAttribute('page') : null;
+    if (p == null && typeof generator == 'string' && generator.indexOf('page_') == 0) {
+        // element out of a module (splash): page open in the editor
+        p = generator.substr(5);
+    }
+    if (p != null && p !== '') { f.append('labo_page', p); }
+}
+
 function setup() {
     tabList.forEach(t => {
         t.addEventListener('click', () => {
@@ -68,8 +92,8 @@ function setup() {
     })
 }
 
-function getAllInputs(r) {
-    let row = editor.querySelector('row[id="row_' + r + '"]');
+function getAllInputs(r, el = null) {
+    let row = labScope(el).querySelector('row[id="row_' + r + '"]');
     if (row == null) {
         // check in splash
         row = document.querySelector('splashcontainer row[id="row_' + r + '"]')
@@ -88,7 +112,7 @@ function getStringFromCheckboxes(c) {
     if (c.tagName == 'CHECKBOXES') {
         allCBs = c.querySelectorAll('input[type="checkbox"]:checked');
     } else {
-        allCBs = editor.querySelectorAll('#row_' + c.getAttribute('row') + ' [checkbox_in_table="' + c.id + '"]:checked');
+        allCBs = labScope(c).querySelectorAll('#row_' + c.getAttribute('row') + ' [checkbox_in_table="' + c.id + '"]:checked');
     }
     if (allCBs.length == 0) {
         return '';
@@ -121,7 +145,7 @@ function getTabFormCheckboxes(c) {
     if (c.tagName == 'CHECKBOXES') {
         allCBs = c.querySelectorAll('input[type="checkbox"]');
     } else {
-        allCBs = editor.querySelectorAll('#row_' + c.getAttribute('row') + ' [checkbox_in_table="' + c.id + '"]');
+        allCBs = labScope(c).querySelectorAll('#row_' + c.getAttribute('row') + ' [checkbox_in_table="' + c.id + '"]');
     }
     if (allCBs.length == 0) {
         return [];
@@ -142,6 +166,7 @@ function addRow (toAddButton) {
     let f = new FormData();
     f.append('to_do', 'get_empty_row');
     f.append('index', t);
+    labAppendPage(f, toAddButton);
     if ( sp != null) {
         f.append('splash', true)
     }
@@ -149,26 +174,25 @@ function addRow (toAddButton) {
         if (r == 'ko-not_logged') {
             window.location.href = ''
         } else if (r.substr(0, 2) == 'ok' && sp == null) {
+            // the new row goes after the last row of the module of the button (its visible table if it has headertabs)
+            let scope = labScope(toAddButton);
+            let rows = [...scope.querySelectorAll('row')];
+            let visibleRows = rows.filter(row => row.closest('contentcontainer.hidden') == null);
+            let lastRow = visibleRows.length > 0 ? visibleRows[visibleRows.length - 1] : (rows.length > 0 ? rows[rows.length - 1] : null);
+            let html = r.substr(3);
             let d = document.createElement('div');
-            let lastRow = editor.querySelector('row:last-of-type');
             if (lastRow != null) {
                 lastRow.parentElement.insertBefore(d, lastRow.nextSibling)
             } else {
                 toAddButton.parentElement.parentElement.insertBefore(d, toAddButton.parentElement);
             }
-            d.outerHTML = r.substr(3);
-            let newRow = editor.querySelector('row:last-of-type');
+            d.outerHTML = html;
+            let newRowId = html.match(/<row id="([^"]+)"/);
+            let newRow = newRowId != null ? scope.querySelector('row[id="' + newRowId[1] + '"]') : null;
             if (newRow != null) {
-                setEditor();
-                // scroll to new row
-                let height = editor.scrollHeight;
-                if (editor.querySelector('contentcontainer') != null) {
-                    height = editor.querySelector('contentcontainer').scrollHeight;
-                    editor.querySelector('contentcontainer').scroll({'left':0,'top':height,'behavior':'smooth'})
-                } else {
-                    editor.scroll({'left':0,'top':height,'behavior':'smooth'})
-                }
-               
+                // only the new row: setEditor() would add the click events again to the buttons already set
+                setEditor(newRow);
+                newRow.scrollIntoView({'behavior': 'smooth', 'block': 'nearest'});
             }
 
             toAddButton.setAttribute('not', '');
@@ -196,14 +220,16 @@ function refreshRow (toRefreshButton) {
     f.append('to_do', 'get_row');
     f.append('index', t);
     f.append('row', ri);
+    labAppendPage(f, toRefreshButton);
+    let scope = labScope(toRefreshButton);
     ajaxPost(labSwapUrl, f, function (r) {
         if (r == 'ko-not_logged') {
             window.location.href = ''
         } else if (r.substr(0, 2) == 'ok') {
-            let row = document.getElementById('row_' + ri);
+            let row = scope.querySelector('row[id="row_' + ri + '"]');
             if (row == null) { console.log( 'row not found'); return;}
             row.outerHTML = r.substr(3);
-            row = document.getElementById('row_' + ri);
+            row = scope.querySelector('row[id="row_' + ri + '"]');
             setEditor(row);
         } else {
             throwMessage(r.substr(3));
@@ -510,7 +536,7 @@ function filterAdapt () {
                 allI = rowInput.querySelectorAll('input');
                 allL = rowInput.querySelectorAll('label');
             } else {
-                allI = editor.querySelectorAll('#row_' + rowInput.getAttribute('row') + ' [checkbox_in_table="' + rowInput.id + '"]');
+                allI = labScope(rowInput).querySelectorAll('#row_' + rowInput.getAttribute('row') + ' [checkbox_in_table="' + rowInput.id + '"]');
                 allL = editor.querySelectorAll('headerrow [name="' + rowInput.getAttribute('name') + '"]');
             }
 
@@ -655,12 +681,14 @@ function restoreRow (toRestoreButton) {
     f.append('to_do', 'restore_row');
     f.append('index', ta);
     f.append('row', ro);
+    labAppendPage(f, toRestoreButton);
+    let scope = labScope(toRestoreButton);
     ajaxPost(labSwapUrl, f, function (r) {
         if (r == 'ko-not_logged') {
             window.location.href = ''
         } else if (r.substr(0, 2) == 'ok') {
             // restore row
-            let toRest = document.getElementById('row_' + ro);
+            let toRest = scope.querySelector('row[id="row_' + ro + '"]');
             if (toRest != null) {
                 toRest.removeAttribute('logical_deleted');
                 // remove restore button
@@ -689,6 +717,8 @@ function deleteRow (toDeleteButton) {
     f.append('to_do', 'delete_row');
     f.append('index', ta);
     f.append('row', ro);
+    labAppendPage(f, toDeleteButton);
+    let scope = labScope(toDeleteButton);
     ajaxPost(labSwapUrl, f, function (r) {
         if (r == 'ko-not_logged') {
             window.location.href = ''
@@ -711,7 +741,7 @@ function deleteRow (toDeleteButton) {
                     }
                 }
             }
-            let toDel = document.getElementById('row_' + ro);
+            let toDel = scope.querySelector('row[id="row_' + ro + '"]');
             if (toDel != null) {
                 toDel.parentElement.removeChild(toDel);
             } else {
@@ -752,7 +782,7 @@ function saveRow (toSaveButton) {
         }
 
         // check required
-        let required = editor.querySelectorAll('#row_' + row + ' [required]');
+        let required = labScope(toSaveButton).querySelectorAll('#row_' + row + ' [required]');
         if (required.length > 0) {
             let ok = true;
             console.log('required: ', required);
@@ -768,12 +798,13 @@ function saveRow (toSaveButton) {
                 return;
             }
         }
-        let s = getAllInputs(row);
+        let s = getAllInputs(row, toSaveButton);
         if (s) {
             let f = new FormData();
             f.append('to_do', 'save_row');
             f.append('row_id', row);
             f.append('index', index);
+            labAppendPage(f, toSaveButton);
             s.forEach(i => {
                 if (i.tagName == 'CHECKBOXES' || i.tagName == 'CHECKBOXES_IN_TABLE') {
                     if (i.getAttribute('save_method') !== null) {
@@ -932,14 +963,16 @@ async function saveAll() {
     }
 }
 
-function defineToSave (r) {
+// el: the changed input, its module is where the save button of the row is looked for
+function defineToSave (r, el = null) {
     if (r == null) { return;}
     console.log('define to save function r -> ', r);
+    let scope = el != null ? labScope(el) : document;
     let s;
     if (r.indexOf('new_row') == -1) {
-        s = document.querySelector('save[id$="_' + r + '"]:not([id*="new_row_"]');
+        s = scope.querySelector('save[id$="_' + r + '"]:not([id*="new_row_"]');
     } else {
-        s = document.querySelector('save[id$="_' + r + '"]');
+        s = scope.querySelector('save[id$="_' + r + '"]');
     }
     let change = true;
     if (s != null && s.getAttribute('not') !== null) {
@@ -952,7 +985,7 @@ function defineToSave (r) {
         }
         if (change) {
             s.removeAttribute('not');
-            let as = document.querySelector('save[all]');
+            let as = scope.querySelector('save[all]') || document.querySelector('save[all]');
             if (as != null && as.getAttribute('not') !== null){
                 as.removeAttribute('not');
             }
@@ -1028,7 +1061,7 @@ function setEditor(row = false) {
                 window['quill_editor_' + i.id].on('text-change', (d,o) => {
                     console.log("quill event !", elt, d,o, o.ops[0].insert);
                     if ( o.ops[0].insert != "\n") {
-                        defineToSave(elt.parentElement.getAttribute('row'));
+                        defineToSave(elt.parentElement.getAttribute('row'), elt);
                     }
                 });
             }
@@ -1042,10 +1075,10 @@ function setEditor(row = false) {
             }
             if (i.closest('.generator-display-editor')) { return; }
             i.addEventListener('input', () => {
-                defineToSave(i.getAttribute('row'));
+                defineToSave(i.getAttribute('row'), i);
             });
             i.addEventListener('keyup', () => {
-                defineToSave(i.getAttribute('row'));
+                defineToSave(i.getAttribute('row'), i);
             })
             i.addEventListener('change', () => {
                 if (i.type == 'number') {
@@ -1059,7 +1092,7 @@ function setEditor(row = false) {
                         i. value = parseInt(i.value / i.getAttribute('step')) * i.getAttribute('step');
                     } 
                 } 
-                defineToSave(i.getAttribute('row'));
+                defineToSave(i.getAttribute('row'), i);
             })
         })
     }
@@ -1074,13 +1107,13 @@ function setEditor(row = false) {
             if (cbxs.tagName == 'CHECKBOXES') {
                 allCBs = cbxs.querySelectorAll('input[type="checkbox"]');
             } else {
-                allCBs = editor.querySelectorAll('#row_' + cbxs.getAttribute('row') + ' [checkbox_in_table="' + cbxs.id + '"]');
+                allCBs = labScope(cbxs).querySelectorAll('#row_' + cbxs.getAttribute('row') + ' [checkbox_in_table="' + cbxs.id + '"]');
             }
 
             if (allCBs.length > 0) {
                 allCBs.forEach((cb) => {
                     cb.addEventListener('change', () => {
-                        defineToSave(cbxsRow);
+                        defineToSave(cbxsRow, cbxs);
                     })
                 })
             }
@@ -1407,7 +1440,8 @@ function setTotalisers () {
             let c = t.getAttribute('column');
             if (c != null) {
                 let w = t.getAttribute('where');
-                let values = editor.querySelectorAll('row:not(.hidden) [name="' + c + '"]' );
+                let scope = labScope(t);
+                let values = scope.querySelectorAll('row:not(.hidden) [name="' + c + '"]' );
                 let total = 0;
                 if (w != null && w != '') { w = w.split('|') };
                 if (values.length > 0) {
@@ -1416,7 +1450,7 @@ function setTotalisers () {
                             total += v.value != '' && v.value != null ? parseInt(v.value) : 0;
                         } else {
                             // check where value
-                            let cond = editor.querySelector('#row_' + v.getAttribute('row') + ' [name="' + w[0] + '"]');
+                            let cond = scope.querySelector('#row_' + v.getAttribute('row') + ' [name="' + w[0] + '"]');
                             if (cond != null) {
                                 switch (w[1]) {
                                     case 'checked' :
@@ -1439,7 +1473,7 @@ function setTotalisers () {
     let counters = editor.querySelectorAll('totaliser[totalrows]');
     if (counters.length > 0) {
         counters.forEach(c => {
-            c.textContent = editor.querySelectorAll('row:not(.hidden)').length;
+            c.textContent = labScope(c).querySelectorAll('row:not(.hidden)').length;
         })
     }
 }

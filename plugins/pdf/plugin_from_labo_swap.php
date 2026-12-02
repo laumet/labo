@@ -8,6 +8,7 @@ if (!array_key_exists($_POST['generator'], $_SESSION['authorized'])) {
 }
 
 require_once(__DIR__ . '/fpdf/fpdf.php');
+require_once(__DIR__ . '/pdf_functions.php');
 
 if (is_file(__DIR__ . '/extends.php')) {
 	require_once(__DIR__ . '/extends.php');
@@ -74,14 +75,14 @@ if (!$spec_display) {
 }
 
 //$pdf->SetXY(0, 50);
-//$pdf->Cell(100,30,'Hello World RMR 11 !', 1,0,'C');
 
 
 
 
 
-// save the pdf on server
-$pdf_name = str_replace(['.', ' '], '_', microtime());
+// remove the old PDFs, then save the new one on server
+plugin_pdf_clean(__DIR__ . '/tmp');
+$pdf_name = str_replace(['.', ' '], '_', microtime()) . '_' . bin2hex(random_bytes(16));
 if (isset($file_name) && $file_name != null && $file_name != '') {
 	$pdf_name_on_load = $file_name;
 } else {
@@ -91,8 +92,11 @@ $pdf_name_on_load =  preg_replace( '/[^a-z0-9]+/', '-', strtolower($pdf_name_on_
 
 $pdf->Output('F', __DIR__ . '/tmp/' . $pdf_name . '.pdf');
 
+// only this session can download it (get_file_before.php); the last 50 are enough
+$_SESSION['plugin_pdf_files'][] = $pdf_name . '.pdf';
+$_SESSION['plugin_pdf_files'] = array_slice($_SESSION['plugin_pdf_files'], -50);
+
 
 // open in a new tab
 exit ('ok-' . $pdf_name . '.pdf->' . $pdf_name_on_load);
-// to be done, before exiting: remove all tmp created 5 min and more before.
 

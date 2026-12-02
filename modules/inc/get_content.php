@@ -34,7 +34,8 @@ switch ($_POST['to_do']) {
 				$content .= '</headertabs>';
 			}
 			foreach ($page_access['modules'] as $i_module => $module) {
-				$content .= '<module index="' . (int) $module['generator_id'] . '" key="module_' . (int) $module['generator_id'] . '"';
+				// page id on each module: the row actions send it with the module id (js/script.js labAppendPage)
+				$content .= '<module index="' . (int) $module['generator_id'] . '" page="' . (int) $page_access['page_id'] . '" key="module_' . (int) $module['generator_id'] . '"';
 				$content .= ($module_tabs && $i_module > 0) ? ' class="hidden">' : '>';
 				if (!$module_tabs) {
 					$content .= '<h2 class="module_title">' . htmlspecialchars((string) $module['title'], ENT_QUOTES, 'UTF-8') . '</h2>';

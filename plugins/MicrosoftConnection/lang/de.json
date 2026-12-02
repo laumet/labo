@@ -5,5 +5,6 @@
     "ms_connection.failed": "Die Anmeldung mit Microsoft ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "ms_connection.expired": "Die Anmeldung mit Microsoft hat zu lange gedauert. Bitte versuchen Sie es erneut.",
     "ms_connection.cancelled": "Die Anmeldung mit Microsoft wurde abgebrochen.",
-    "ms_connection.no_account": "Zu diesem Microsoft-Konto gibt es kein LABO-Konto. Bitte wenden Sie sich an den Administrator."
+    "ms_connection.no_account": "Zu diesem Microsoft-Konto gibt es kein LABO-Konto. Bitte wenden Sie sich an den Administrator.",
+    "ms_connection.no_access": "Ihr LABO-Konto hat noch keinen Zugang. Bitte wenden Sie sich an den Administrator."
 }

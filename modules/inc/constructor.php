@@ -132,7 +132,7 @@ function defineBlocs()
         FROM generator  AS g
         INNER JOIN roles AS r
         ON r.role_short_name = g.user_type
-        WHERE g.user_type IN (' . $search_roles . ') AND g.page = "labo"
+        WHERE g.user_type IN (' . $search_roles . ') AND g.page = "labo" AND COALESCE(g.logical_delete, 0) = 0
         ORDER BY r.tab_order, g.user_type, g.section, g.position_in_section ASC
     ');
     $d_blocs->execute();

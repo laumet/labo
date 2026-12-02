@@ -1,0 +1,41 @@
+/* colors of the login page: same green and gold as LABO (colors_labo.css) */
+body {
+	--main: #D9C294;    /* gold: header and main button */
+	--second: #67AEAA;  /* green: page background */
+	--dark: var(--second);
+	--darker: #1F1F3D;  /* dark blue: text on gold and white */
+	--light: #FFF;      /* login box */
+	--bg: #EBEBEB;
+}
+
+header {
+	background-color: var(--main);
+	border-radius: 1em;
+}
+
+.account, .account a {
+	color: var(--darker) !important;
+}
+
+.account input[type="submit"]:not(.link_button) {
+	background-color: var(--main);
+	color: var(--darker);
+	border: none;
+	border-radius: 0.4em;
+	padding: 0.3em 1em;
+	cursor: pointer;
+}
+.account input[type="submit"]:not(.link_button):disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+/* languages, on gold */
+.lang_switcher .lang_box {
+	border-color: var(--darker);
+	color: var(--darker);
+}
+.lang_switcher .lang_box.active {
+	background-color: var(--darker);
+	color: var(--light);
+}

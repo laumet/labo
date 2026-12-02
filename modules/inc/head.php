@@ -1,13 +1,11 @@
 <!DOCTYPE html>
 <html>
 	<head>
-		<title>rmr - labo</title>
+		<title>LABO</title>
 		<base href="../modules/"> 
 		
 		<meta charset="UTF-8">
-		<meta name="description" content="Rallye mathématique romand - concours mathématique pour les classes de la scolarité obligatoire">
-		<meta name="keywords" content="math, mathématiques, concours">
-		<meta name="author" content="Association du rallye mathématique romand">
+		<meta name="description" content="LABO">
 
 		<link rel="stylesheet" href="css/main.css">
 

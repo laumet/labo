@@ -164,7 +164,7 @@ function throwMessage (m) {
     if (koTexts[m] != undefined) {
         alert(koTexts[m]);
         if (m == 'ko-site_in_maintenance') {
-            window.location.href = 'rallye-mathematique-romand.ch';
+            window.location.href = labRootUrl;
         }
     } else {
         alert(m);

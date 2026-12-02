@@ -1,0 +1,4 @@
+# settings are read by PHP only
+<FilesMatch "\.json$">
+	Require all denied
+</FilesMatch>

@@ -2,7 +2,7 @@
   /***************************************************
    * Only these origins are allowed to upload images *
    ***************************************************/
-  $accepted_origins = array("http://localhost", "https://rallye-mathematique-romand.ch");
+  $accepted_origins = array("http://localhost");
 
   /*********************************************
    * Change this line to set the upload folder *

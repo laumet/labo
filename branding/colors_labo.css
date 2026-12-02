@@ -1,0 +1,8 @@
+/* colors of LABO, once logged in */
+body {
+	--main: #D9C294;    /* behind the menu logo */
+	--second: #67AEAA;  /* selected items */
+	--bg: #EBEBEB;      /* page background */
+	--dark: #1F1F3D;
+	--light: #FFF;
+}
