@@ -1,5 +1,5 @@
 <?php
-// AI plugin: gives the assist service "translate" of LABO (modules/inc/assist_functions.php)
+// AI plugin: gives the assist services "translate" and "generate" (input ai) of LABO (modules/inc/assist_functions.php)
 // with any OpenAI-compatible chat completions API (Infomaniak AI Tools, ...), see plugins/ai/readme.txt
 // loaded by labo_assist_providers(); configured by environment variables of the server, never in the project files:
 //   AI_API_URL    full URL of the chat completions endpoint
@@ -12,6 +12,7 @@ if (!labo_ai_config() || !function_exists('curl_init')) {
 	return;
 }
 labo_assist_register('translate', 'labo_ai_translate', 'AI ' . parse_url(labo_ai_config()['url'], PHP_URL_HOST));
+labo_assist_register('generate', 'labo_ai_generate', 'AI ' . parse_url(labo_ai_config()['url'], PHP_URL_HOST));
 
 // configuration from the environment, null when incomplete or the URL is not https
 function labo_ai_config () {
@@ -50,13 +51,30 @@ function labo_ai_translate ($text, $from, $to) {
 	return $texts;
 }
 
+// generate: value of a field (input ai) from the prompt of the user / of the display, in $lang
+// $format: text (one line), textarea (several lines), number
+function labo_ai_generate ($prompt, $format, $lang) {
+	$formats = array(
+		'text' => array('Answer with a single short line.', 300),
+		'textarea' => array('Answer with plain text; several paragraphs are allowed, separated by an empty line. No markdown.', 1500),
+		'number' => array('Answer only with a number: digits, an optional minus sign and an optional decimal point, nothing else.', 30)
+	);
+	$messages = array(
+		array('role' => 'system', 'content' => 'You fill a field of a form of a web application. '
+			. 'Answer only with the content of the field: no introduction, no explanation, no quotes around it, no markdown. '
+			. 'Write in ' . labo_ai_lang_name($lang) . ' unless the request asks for another language. ' . $formats[$format][0]),
+		array('role' => 'user', 'content' => $prompt)
+	);
+	return labo_ai_chat($messages, $formats[$format][1], $format === 'number' ? 0.1 : 0.5);
+}
+
 // one call of the chat completions API, returns the text of the answer
-function labo_ai_chat ($messages, $max_tokens) {
+function labo_ai_chat ($messages, $max_tokens, $temperature = 0.2) {
 	$config = labo_ai_config();
 	$body = json_encode(array(
 		'model' => $config['model'],
 		'messages' => $messages,
-		'temperature' => 0.2,
+		'temperature' => $temperature,
 		'max_tokens' => (int) min($max_tokens, 4000)
 	), JSON_UNESCAPED_UNICODE);
 

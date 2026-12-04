@@ -599,6 +599,22 @@ $limit = labo_assist_settings()['limit'];
 for ($i = 0; $i < $limit; $i++) { labo_assist_take_call(1000); }
 check('assist: limit of calls in the period', labo_assist_take_call(1000) === false && labo_assist_take_call(1000 + labo_assist_settings()['period']) === true);
 $_SESSION = $saved_session;
+check('generate: trimmed, quotes and code block removed', labo_assist_clean_generated("  \"Une belle lampe\"  ", 'textarea') === 'Une belle lampe' && labo_assist_clean_generated("```\nTexte\n```", 'textarea') === 'Texte');
+check('generate: text on one line, textarea keeps the lines', labo_assist_clean_generated("Ligne 1\nLigne 2", 'text') === 'Ligne 1 Ligne 2' && labo_assist_clean_generated("A\n\nB", 'textarea') === "A\n\nB");
+check('generate: number = first number, decimal comma, else refused', labo_assist_clean_generated('Environ 12,5 kg', 'number') === '12.5' && labo_assist_clean_generated("1'250", 'number') === '1250' && labo_assist_clean_generated('aucun', 'number') === null);
+check('generate: empty or not a text refused', labo_assist_clean_generated('  ', 'text') === null && labo_assist_clean_generated(array('x'), 'text') === null);
+
+section('Input ai');
+$ai = labo_ai_input_format(array('type' => 'ai', 'as' => 'textarea', 'prompt' => 'Décris {name}'), true);
+$ai_data = json_decode(html_entity_decode($ai['attributes']['data-ai'], ENT_QUOTES, 'UTF-8'), true);
+check('input ai shown as its "as" type, prompt fixed => not editable by default', $ai['type'] === 'textarea' && $ai_data === array('format' => 'textarea', 'prompt' => 'Décris {name}', 'edit' => false));
+$ai = labo_ai_input_format(array('type' => 'ai', 'as' => 'select', 'attributes' => array('maxlength' => '80')), true);
+$ai_data = json_decode(html_entity_decode($ai['attributes']['data-ai'], ENT_QUOTES, 'UTF-8'), true);
+check('input ai: unknown "as" => text, no prompt => prompt written by the user, attributes kept', $ai['type'] === 'text' && $ai_data['edit'] === true && $ai['attributes']['maxlength'] === '80');
+$ai = labo_ai_input_format(array('type' => 'ai', 'prompt' => array('fr' => 'Décris', 'en' => 'Describe'), 'edit_prompt' => 'true'), true);
+check('input ai: prompt per language and edit_prompt "true" accepted', strpos($ai['attributes']['data-ai'], '&quot;edit&quot;:true') !== false && strpos($ai['attributes']['data-ai'], 'Describe') !== false);
+$ai = labo_ai_input_format(array('type' => 'ai', 'as' => 'number'), false);
+check('input ai not editable: no AI data, no button', $ai['type'] === 'number' && !isset($ai['attributes']));
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";

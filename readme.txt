@@ -450,7 +450,32 @@ Assist services (translation by a plugin)
 -----------------------------------------
 
 LABO defines the services, the rights, the limits and the buttons; a plugin
-gives the work (an AI API or anything else). Service known: translate.
+gives the work (an AI API or anything else). Services known: translate,
+generate (input ai).
+
+Input ai: a field filled by the AI, shown as text, textarea or number, with
+the button "generate with AI" (modules/icons/ai.svg) next to it:
+
+	"input": {"type": "ai", "as": "textarea",
+	          "prompt": {"fr": "Décris {name} en deux phrases.", "en": "Describe {name} in two sentences."},
+	          "edit_prompt": true}
+
+- as: text (default, one line), textarea, number (the first number of the
+  answer is kept);
+- prompt: optional, plain text or one per language; {column} is replaced by
+  the CURRENT value of that column in the row (even not saved yet): the text
+  of the option chosen for a select, the text in the page language for a
+  translated field;
+- edit_prompt: true => a splash shows the prompt before generating, the user
+  can change it and insert the fields of the row ({column}) by clicking them;
+  without prompt the splash is always shown (the user writes the prompt);
+  with a prompt and no edit_prompt, the click generates directly (a value
+  already there is replaced after a confirmation).
+The answer is written in the language of the page and replaces the value;
+the row is marked to be saved (nothing is saved automatically). No button
+when the field can't be edited or when the service is not available.
+The prompt is built in the page and sent to the server: it is limited like
+the other services (roles, max_length, number of calls).
 
 Button: the translate icon (modules/icons/translate.svg) appears only when a
 plugin gives the service AND the user is allowed:
@@ -475,6 +500,10 @@ Another provider plugin: plugins/my_plugin/assist_provider.php
 		// $text: the text, $from: 'fr', $to: array('en', 'de')
 		// return array('en' => '...', 'de' => '...'); throw an exception on failure
 	}
+	// service generate (input ai):
+	// labo_assist_register('generate', 'my_plugin_generate', 'My provider');
+	// function my_plugin_generate ($prompt, $format, $lang) { return 'value'; }
+	//   $format: text, textarea or number; $lang: language of the answer (page)
 
 The first plugin registering a service is used. Keep the API key out of the
 project files (environment variable of the server, like the database).

@@ -11,7 +11,11 @@
 
 // services known by LABO and the arguments given to the provider
 //   translate: callable(string $text, string $from, array $to) => array(lang => text)
-const LABO_ASSIST_SERVICES = array('translate');
+//   generate:  callable(string $prompt, string $format, string $lang) => string (value of a field, input ai)
+//              format: text (one line), textarea (several lines), number; lang: language of the answer
+const LABO_ASSIST_SERVICES = array('translate', 'generate');
+const LABO_ASSIST_FORMATS = array('text', 'textarea', 'number');
+const LABO_ASSIST_MAX_ANSWER = 10000;
 
 const LABO_ASSIST_DEFAULTS = array('roles' => array('sa', 'ad'), 'limit' => 30, 'period' => 600, 'max_length' => 2000);
 
@@ -89,6 +93,34 @@ function labo_assist_take_call ($now = null) {
 	$calls[] = $now;
 	$_SESSION['assist_calls'] = $calls;
 	return true;
+}
+
+// value generated for a field (service generate): trimmed, one line for text, a number for number; null if not usable
+function labo_assist_clean_generated ($result, $format) {
+	if (!is_string($result) && !is_int($result) && !is_float($result)) {
+		return null;
+	}
+	$value = trim((string) $result);
+	// quotes or a code block around the whole answer
+	$value = trim(preg_replace('/^```[a-z]*\s*|\s*```$/i', '', $value));
+	if (strlen($value) > 1 && in_array($value[0], array('"', "'", '«'), true) && in_array(substr($value, -1), array('"', "'", '»'), true)) {
+		$value = trim(substr($value, 1, -1));
+		$value = trim($value, '«» ');
+	}
+	if ($format === 'number') {
+		// first number of the answer, decimal comma accepted
+		if (!preg_match('/-?\d+(?:[.,]\d+)?/', str_replace("'", '', $value), $m)) {
+			return null;
+		}
+		return str_replace(',', '.', $m[0]);
+	}
+	if ($format === 'text') {
+		$value = trim(preg_replace('/\s+/u', ' ', $value));
+	}
+	if ($value === '') {
+		return null;
+	}
+	return function_exists('mb_substr') ? mb_substr($value, 0, LABO_ASSIST_MAX_ANSWER) : substr($value, 0, LABO_ASSIST_MAX_ANSWER);
 }
 
 // keeps only the texts asked to the provider: array(lang => trimmed text), languages of $to only

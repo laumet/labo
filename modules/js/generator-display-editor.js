@@ -1,6 +1,6 @@
 const generatorDisplayInputTypes = [
     'text', 'tel', 'number', 'text_empty', 'select', 'checkbox', 'radio',
-    'textarea', 'text_editor', 'db_selector', 'db_checkboxes', 'json', 'lang_text',
+    'textarea', 'text_editor', 'db_selector', 'db_checkboxes', 'json', 'lang_text', 'ai',
     'display', 'mailto', 'display_on_db', 'hidden', 'file', 'thumb', 'file_list'
 ];
 
@@ -418,6 +418,11 @@ function setupGeneratorDisplayEditors(container) {
             } else if (type === 'text' || type === 'tel' || type === 'text_empty' || type === 'textarea' || type === 'text_editor') {
                 addSetting('placeholder', 'Texte indicatif', { langs: true });
                 addSetting('function', 'Fonction personnalisée');
+            } else if (type === 'ai') {
+                // input ai (labo_ai_input_format): field shown as text / textarea / number + button "generate with AI"
+                addSetting('as', 'Affiché comme (text, textarea, number)');
+                addSetting('prompt', 'Consigne pour l\'IA ({colonne} = valeur de la ligne, vide = écrite par l\'utilisateur)', { multiline: true });
+                addSetting('edit_prompt', 'Consigne modifiable avant de générer (true / false)');
             } else if (type === 'json') {
                 // closed json: one field per key, @langs = languages of LABO (labo_json_keys, inc/basis_functions.php)
                 addSetting('keys', 'Clés fixes (séparées par des virgules, @langs = langues)', { list: true });

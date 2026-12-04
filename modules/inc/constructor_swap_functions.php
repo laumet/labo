@@ -121,8 +121,31 @@ function unknownValuesOptions($value, $known) {
     return $options;
 }
 
+// input ai: shown as its "as" input (text, textarea, number), the button "generate with AI" is added by js/field_opener.js
+//   "input": {"type": "ai", "as": "textarea", "prompt": "Describe {name} in two sentences.", "edit_prompt": true}
+//   prompt: optional, plain text or one per language; {column} = value of this column in the row (read in the page)
+//   edit_prompt: the user can change the prompt before generating (always when there is no prompt)
+// data-ai is written only when the field can be edited
+function labo_ai_input_format ($input, $editable) {
+    $as = isset($input['as']) && in_array($input['as'], array('text', 'textarea', 'number'), true) ? $input['as'] : 'text';
+    $prompt = isset($input['prompt']) && (is_string($input['prompt']) || is_array($input['prompt'])) ? $input['prompt'] : '';
+    $edit_prompt = $prompt === '' || $prompt === array()
+        || (isset($input['edit_prompt']) && filter_var($input['edit_prompt'], FILTER_VALIDATE_BOOLEAN));
+    $input['type'] = $as;
+    if ($editable) {
+        $attributes = isset($input['attributes']) && is_array($input['attributes']) ? $input['attributes'] : array();
+        $attributes['data-ai'] = htmlspecialchars(json_encode(array('format' => $as, 'prompt' => $prompt, 'edit' => $edit_prompt), JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+        $input['attributes'] = $attributes;
+    }
+    return $input;
+}
+
 function createInput($format, $value, $table, $row, $edit, $can_be_edited = true, $extra_condition = false) {
     global $db, $inputs_memo, $display_mode;
+
+    if (isset($format['input']['type']) && $format['input']['type'] === 'ai') {
+        $format['input'] = labo_ai_input_format($format['input'], $edit && $can_be_edited);
+    }
 
     $elt = '';
     $cond = false;

@@ -383,3 +383,172 @@ function labOpenField (field, preview) {
     let first = body.querySelector('input, textarea');
     if (first) { first.focus(); }
 }
+
+// INPUT AI ////////////////////////////////////////////////////////
+// fields with data-ai (input ai, labo_ai_input_format in modules/inc/constructor_swap_functions.php): a button
+// "generate with AI" (assist service generate of a plugin); the answer replaces the value, the row has to be saved
+// prompt: of the display (plain or per language) and/or written by the user in a splash; {column} = value of the row
+
+function labSetupAiInputs (container) {
+    if (!container || !labAssistHas('generate')) { return; }
+    container.querySelectorAll('[data-ai]').forEach((field) => {
+        if (field.dataset.aiReady === 'true' || field.disabled) { return; }
+        let config = null;
+        try { config = JSON.parse(field.dataset.ai); } catch (err) { return; }
+        field.dataset.aiReady = 'true';
+        let box = document.createElement('span');
+        box.className = 'ai_field ai_field_' + config.format;
+        field.before(box);
+        box.appendChild(field);
+        let button = document.createElement('span');
+        button.className = 'ai_generate';
+        button.setAttribute('role', 'button');
+        labSetText(button, config.edit ? 'ai.generate_edit' : 'ai.generate', 'data-i18n-title');
+        button.addEventListener('click', () => {
+            if (button.classList.contains('busy')) { return; }
+            if (config.edit) {
+                labAiPromptSplash(field, config, button);
+            } else {
+                if (field.value.trim() !== '' && !confirm(labT('ai.replace'))) { return; }
+                labAiGenerate(field, config, labAiTemplate(config), button, (message) => { alert(message); });
+            }
+        });
+        box.appendChild(button);
+    });
+}
+
+// prompt of the display in the language of the page
+function labAiTemplate (config) {
+    if (config.prompt !== null && typeof config.prompt === 'object') { return labPickLang(config.prompt) || ''; }
+    return config.prompt || '';
+}
+
+// fields of the row that can be used in a prompt: column => element
+function labAiRowFields (field) {
+    let row = field.closest('row') || field.closest('form') || document;
+    let fields = {};
+    row.querySelectorAll('[column]').forEach((el) => {
+        let c = el.getAttribute('column');
+        if (c && el !== field && !(c in fields) && !el.closest('.lab_opener_splash')) { fields[c] = el; }
+    });
+    return fields;
+}
+
+// text of a field for a prompt: the text of the option chosen (not its id), the text of a translated value...
+function labAiFieldText (el) {
+    if (el.tagName === 'SELECT') {
+        return [...el.selectedOptions].map(o => o.textContent.trim()).filter(Boolean).join(', ');
+    }
+    if (el.type === 'checkbox') { return el.checked ? 'yes' : 'no'; }
+    if (el.classList.contains('text_editor')) { return el.textContent.trim(); }
+    let value = el.value !== undefined ? String(el.value) : el.textContent;
+    if (el.classList.contains('lang_text') || el.dataset.keys) {
+        let shown = labLangTextShown(value);
+        let o = labLangTextObject(value);
+        if (o !== null && !(labLang in o)) { shown = o.en || Object.values(o).find(Boolean) || ''; }
+        return typeof shown === 'string' ? shown : value;
+    }
+    return value.trim();
+}
+
+// {column} => text of the column in the row ({{ and }} stay as braces)
+function labAiFillPrompt (template, field) {
+    let fields = labAiRowFields(field);
+    return template.replace(/\{([A-Za-z0-9_]+)\}/g, (all, c) => (c in fields ? labAiFieldText(fields[c]) : all));
+}
+
+// one call of the service generate, the answer goes in the field; status(message, isError)
+function labAiGenerate (field, config, template, button, status) {
+    let prompt = labAiFillPrompt(template, field).trim();
+    if (prompt === '') { status(labT('ai.empty_prompt'), true); return Promise.resolve(false); }
+    let f = new FormData();
+    f.append('to_do', 'assist');
+    f.append('service', 'generate');
+    f.append('prompt', prompt);
+    f.append('format', config.format);
+    if (button) { button.classList.add('busy'); }
+    return new Promise((resolve) => {
+        let end = (message, ok) => {
+            if (button) { button.classList.remove('busy'); }
+            if (message) { status(message, !ok); }
+            resolve(ok);
+        };
+        ajaxPost(labSwapUrl, f, (r) => {
+            if (r.substr(0, 3) !== 'ok-') {
+                end(labT(r.indexOf('ko-assist_') === 0 ? 'assist.' + r.substr(10) : r.substr(3)), false);
+                return;
+            }
+            let value = null;
+            try { value = JSON.parse(r.substr(3)).value; } catch (err) { value = null; }
+            if (typeof value !== 'string') { end(labT('assist.failed'), false); return; }
+            field.value = value;
+            // the row is marked to be saved (input listener of setEditor, js/script.js)
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            end('', true);
+        }, false, (key) => end(labT(key), false));
+    });
+}
+
+// splash to write / change the prompt: the fields of the row can be inserted ({column}), then generate
+function labAiPromptSplash (field, config, button) {
+    let label = field.id ? document.querySelector('label[for="' + CSS.escape(field.id) + '"]') : null;
+    let splash = document.createElement('div');
+    splash.className = 'lab_opener_splash lab_ai_splash';
+    splash.innerHTML = '<div class="lab_opener_bg"></div><div class="lab_opener_box" role="dialog" aria-modal="true">'
+        + '<div class="lab_opener_head"><strong></strong><span class="lab_opener_tools">'
+        + '<span class="lab_opener_valid lab_ai_run" role="button"></span><span class="lab_opener_close" role="button"></span></span></div>'
+        + '<div class="lab_opener_body"><textarea class="lab_ai_prompt" rows="5"></textarea><p class="lab_ai_help"></p><div class="lab_ai_fields"></div></div>'
+        + '<p class="lab_opener_status" role="alert"></p></div>';
+    splash.querySelector('.lab_opener_head strong').textContent = labT('ai.prompt_title') + (label ? ' : ' + label.textContent : '');
+    labSetText(splash.querySelector('.lab_ai_run'), 'ai.run', 'data-i18n-title');
+    labSetText(splash.querySelector('.lab_opener_close'), 'opener.close', 'data-i18n-title');
+    labSetText(splash.querySelector('.lab_ai_help'), 'ai.prompt_help');
+    let area = splash.querySelector('.lab_ai_prompt');
+    let status = splash.querySelector('.lab_opener_status');
+    let run = splash.querySelector('.lab_ai_run');
+    area.value = labAiTemplate(config);
+
+    // one chip per field of the row: inserts {column} at the cursor
+    let chips = splash.querySelector('.lab_ai_fields');
+    let fields = labAiRowFields(field);
+    Object.keys(fields).forEach((c) => {
+        if (fields[c].type === 'hidden' && !fields[c].classList.contains('lang_text')) { return; }
+        let chip = document.createElement('span');
+        chip.className = 'lab_ai_chip';
+        chip.setAttribute('role', 'button');
+        let fieldLabel = fields[c].id ? document.querySelector('label[for="' + CSS.escape(fields[c].id) + '"]') : null;
+        chip.textContent = fieldLabel && fieldLabel.textContent.trim() !== '' ? fieldLabel.textContent.trim() : c;
+        chip.title = '{' + c + '} = ' + labAiFieldText(fields[c]).slice(0, 80);
+        chip.addEventListener('mousedown', (e) => e.preventDefault());
+        chip.addEventListener('click', () => {
+            let start = area.selectionStart, end = area.selectionEnd;
+            area.setRangeText('{' + c + '}', start, end, 'end');
+            area.focus();
+        });
+        chips.appendChild(chip);
+    });
+
+    function close () {
+        document.removeEventListener('keydown', keys, true);
+        splash.remove();
+    }
+    function generate () {
+        if (run.classList.contains('busy')) { return; }
+        status.classList.add('lab_opener_info');
+        status.textContent = labT('ai.generating');
+        labAiGenerate(field, config, area.value, run, (message, isError) => {
+            status.textContent = message;
+            status.classList.toggle('lab_opener_info', !isError);
+        }).then((ok) => { if (ok) { close(); } });
+    }
+    function keys (e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(); }
+        else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); generate(); }
+    }
+    splash.querySelector('.lab_opener_close').addEventListener('click', close);
+    splash.querySelector('.lab_opener_bg').addEventListener('click', close);
+    run.addEventListener('click', generate);
+    document.addEventListener('keydown', keys, true);
+    document.body.appendChild(splash);
+    area.focus();
+}

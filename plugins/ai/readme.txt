@@ -1,9 +1,11 @@
 AI plugin for LABO
 ==================
 
-Gives the assist service "translate" of LABO (translate buttons of the
-language fields, see "Assist services" in the readme.txt of LABO) with any
-OpenAI-compatible chat completions API, e.g. Infomaniak AI Tools.
+Gives the assist services of LABO (see "Assist services" in the readme.txt of
+LABO) with any OpenAI-compatible chat completions API, e.g. Infomaniak AI
+Tools:
+- translate: translate buttons of the language fields;
+- generate: the input ai (a field filled from a prompt).
 
 No database row, nothing to install: the plugin is active when its folder is
 present AND the three variables below are set. Without them it does nothing
@@ -58,7 +60,11 @@ Another provider: any API answering in the OpenAI format
 How it works
 ------------
 
-assist_provider.php registers labo_ai_translate for the service translate.
+assist_provider.php registers labo_ai_translate (service translate) and
+labo_ai_generate (service generate). Generate asks the model for the content
+of the field only, in the language of the page, as one line (text), plain
+text paragraphs (textarea) or a number.
+Translate:
 One call per click: the text and the languages wanted, the model answers a
 JSON object {"en": "...", "de": "..."}. Placeholders ({name}, %s), HTML tags
 and line breaks are kept. The rights, the limits and the logs (never the

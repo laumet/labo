@@ -1132,6 +1132,10 @@ function setEditor(row = false) {
     if (typeof labSetupOpeners === 'function') {
         labSetupOpeners(row || editor);
     }
+    // input ai: button "generate with AI" (js/field_opener.js)
+    if (typeof labSetupAiInputs === 'function') {
+        labSetupAiInputs(row || editor);
+    }
     if (typeof setupGeneratorDisplayEditors === 'function') {
         setupGeneratorDisplayEditors(row || editor);
     }
