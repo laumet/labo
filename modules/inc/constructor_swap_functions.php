@@ -371,8 +371,9 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                             $elt .= is_int($s_k) ? ' ' . $s_a : ' ' . $s_k . '="' . $s_a . '"';
                         }
                     }
-                    $elt .= '>';
-                    if (isset($s_o['text'])) { $elt .= $s_o['text']; };
+                    // text: plain or one per language {"fr": "Oui", "en": "Yes"} (labo_text, inc/basis_functions.php)
+                    $elt .= (isset($s_o['text']) ? labo_text_attr($s_o['text']) : '') . '>';
+                    if (isset($s_o['text'])) { $elt .= labo_text($s_o['text']); };
                     $elt .= "</option>";
                 }
             }
@@ -430,7 +431,8 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                     $checked = true;
                 }
                 $elt .= '<div>';
-                $elt .= '<label for="' . $id_elt . '_' . $radio_key . '" >' . $radio_value . '</label>';
+                // label: plain or one per language {"fr": "Oui", "en": "Yes"} (labo_text, inc/basis_functions.php)
+                $elt .= '<label for="' . $id_elt . '_' . $radio_key . '"' . labo_text_attr($radio_value) . ' >' . labo_text($radio_value) . '</label>';
                 $elt .= '<input id="' .$id_elt . '_' . $radio_key . '" table="' . $table . '" row="' . $row . '" name="' .$format['column_name'] . '_' . $row . '" type="radio" value="' . $radio_key . '"';
                 if (!$edit || !$can_be_edited) {
                     $elt .= ' disabled';
@@ -552,8 +554,9 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
             }
             $elt .= '<option ' . $disabled . ' value=""';
             $elt .= $value && $value != '' && $value != null && $value != 0 ? '' : ' selected';
-            $elt .=  ' >';
-            $elt .= isset($selector['placeholder']) ? $selector['placeholder'] : 'Veuillez choisir';
+            // placeholder / null_allowed: plain or one text per language (labo_text)
+            $elt .= (isset($selector['placeholder']) ? labo_text_attr($selector['placeholder']) : '') . ' >';
+            $elt .= isset($selector['placeholder']) ? labo_text($selector['placeholder']) : 'Veuillez choisir';
             $elt .= '</option>';
             // compare the options with the value saved in the db (not encoded by the label)
             if ($value_encoded) {
@@ -596,14 +599,17 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                         if (substr($option_text, 0, 1 ) == '|') {
                             $option_content .= substr($option_text, 1);
                         } else if (!$next) {
-                            $option_content .= $option_text != '' && $option_text != null ? $insert_before_next_if_not_null . $v[$option_text] : '';
+                            $option_content .= $option_text != '' && $option_text != null ? $insert_before_next_if_not_null . labo_text($v[$option_text]) : '';
                             $insert_before_next_if_not_null = '';
                         }
                     }
-                } else {            
-                    $option_content = $v[$selector['option_text_on']];
+                    $option_lang_attr = '';
+                } else {
+                    // a column saved by lang_text / closed json @langs: text of the page language, the others for the switcher
+                    $option_content = labo_text($v[$selector['option_text_on']]);
+                    $option_lang_attr = labo_text_attr($v[$selector['option_text_on']]);
                 }
-                $elt .= '<option value="' . $option_value . '"' . $selected;
+                $elt .= '<option value="' . $option_value . '"' . $selected . $option_lang_attr;
                 if (isset($selector['set_data_infos']))  {
                     $elt .= ' data-' . $selector['set_data_infos'] . '=\'' . json_encode($v, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . '\'';
                 }
@@ -619,7 +625,7 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                                 $elt .= ' selected';
                             }
                         }
-                        $elt .= '>' . $o['content'] . '</option>';
+                        $elt .= labo_text_attr($o['content']) . '>' . labo_text($o['content']) . '</option>';
                         if (isset($o['value'])) {
                             $known_values[] = $o['value'];
                         }
@@ -710,8 +716,9 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 } 
                 $elt .=  $display_mode != 'table' ? '<div class="horizontal" >' : '';
                 $elt .= '<input name="' . $format['column_name'] . '_|_' . $cb[$checkboxes['values_on']] . '" id="cb_' . $table . '_' . $row . '_' . $k . '" type="checkbox" value="' . $cb[$checkboxes['values_on']] . '" ';
+                // text_on / title_on: a column saved by lang_text / closed json @langs is translated (labo_text)
                 if (isset($checkboxes['title_on']) && isset($cb[$checkboxes['title_on']]) && $cb[$checkboxes['title_on']] != '') {
-                    $elt .= 'title="' . htmlspecialchars($cb[$checkboxes['title_on']], ENT_QUOTES) . '" ';
+                    $elt .= 'title="' . htmlspecialchars(labo_text($cb[$checkboxes['title_on']]), ENT_QUOTES) . '"' . labo_text_attr($cb[$checkboxes['title_on']], 'title') . ' ';
                 }
                 if (!$edit || !$can_be_edited) {
                     $elt .= ' disabled';
@@ -726,7 +733,7 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 $elt .= '>';                    
                 if ($display_mode != 'table') {
                     $cb_label_content = isset($checkboxes['text_on']) ? $cb[$checkboxes['text_on']] : $cb[$checkboxes['values_on']];
-                    $elt .= '<label for="cb_' . $table . '_' . $row . '_' . $k . '" >' . $cb_label_content . '</label>';
+                    $elt .= '<label for="cb_' . $table . '_' . $row . '_' . $k . '"' . labo_text_attr($cb_label_content) . ' >' . labo_text($cb_label_content) . '</label>';
                 }
                 $start++;
             }
@@ -1415,10 +1422,11 @@ function defineContent($generator_index) {
                                 if (is_countable($header_cb) && count($header_cb) > 0 && isset($hc['input']['text_on'])) {
                                     foreach ($header_cb as $c) {
                                         $content .= '<div class="checkbox_header" name="' . $hc['column_name'] . '" ';
+                                        // texts of the db, translated when saved by lang_text / closed json @langs (labo_text)
                                         if (isset($hc['input']['title_on']) && isset($c[$hc['input']['title_on']]) && $c[$hc['input']['title_on']] != '') {
-                                            $content .= 'title="' . htmlspecialchars($c[$hc['input']['title_on']], ENT_QUOTES) . '" ';
+                                            $content .= 'title="' . htmlspecialchars(labo_text($c[$hc['input']['title_on']]), ENT_QUOTES) . '"' . labo_text_attr($c[$hc['input']['title_on']], 'title') . ' ';
                                         }
-                                        $content .= '>' . $c[$hc['input']['text_on']] . '</div>';
+                                        $content .= labo_text_attr($c[$hc['input']['text_on']]) . '>' . labo_text($c[$hc['input']['text_on']]) . '</div>';
                                     }
                                 }
                             } else {

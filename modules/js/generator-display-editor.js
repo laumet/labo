@@ -202,16 +202,15 @@ function setupGeneratorDisplayEditors(container) {
                 const updated = {};
                 list.querySelectorAll('.generator-display-option').forEach((row, index) => {
                     const keyControl = row.querySelector('[data-option-key]');
-                    const valueControl = row.querySelector('[data-option-value]');
                     const previous = row.optionData || {};
                     if (isSelect) {
                         updated[String(index)] = {
                             ...previous,
                             value: keyControl.value,
-                            text: valueControl.value
+                            text: row.optionText
                         };
                     } else {
-                        updated[keyControl.value] = valueControl.value;
+                        updated[keyControl.value] = row.optionText;
                     }
                 });
                 inputConfig[collectionName] = updated;
@@ -226,7 +225,12 @@ function setupGeneratorDisplayEditors(container) {
                 const keyInput = makeTextInput(optionKey, saveOptions);
                 keyInput.dataset.optionKey = '';
                 keyInput.setAttribute('aria-label', isSelect ? 'Valeur enregistrée' : 'Clé enregistrée');
-                const valueInput = makeTextInput(optionValue, saveOptions);
+                // text shown: one input per language (plain text when the same everywhere)
+                row.optionText = optionValue;
+                const valueInput = makeLangTextInput(optionValue, value => {
+                    row.optionText = value;
+                    saveOptions();
+                });
                 valueInput.dataset.optionValue = '';
                 valueInput.setAttribute('aria-label', 'Libellé affiché');
 

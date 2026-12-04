@@ -53,6 +53,7 @@ editor .generator-display-editor input:not([type="radio"]) { min-width: 0; }
 .generator-display-langs input { flex: 1 1 0; }
 .generator-display-option { margin: 0.4rem 0; }
 .generator-display-option input { flex: 1; }
+.generator-display-option .generator-display-langs { flex: 2 1 0; }
 .generator-display-help, .generator-display-status { margin: 0.5rem 0; font-size: 0.9rem; }
 .generator-display-status[data-invalid="true"] { color: #a32121; font-weight: 600; }
 .generator-display-raw { width: 100% !important; min-height: 18rem; margin-top: 0.75rem; font-family: monospace; }

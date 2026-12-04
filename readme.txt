@@ -424,6 +424,15 @@ text per language:
 
 	"label": {"fr": "Niveau", "en": "Level", "de": "Stufe"}
 
+Options are translated the same way:
+- select: "options": [{"value": "row", "text": {"fr": "ligne", "en": "row"}}]
+- radio: "content": [{"fr": "non", "en": "off"}, "on"] (or {"key": {...}})
+- db_selector: "placeholder" / "null_allowed" and the "content" of
+  "last_options"
+- db_selector (option_text_on) and db_checkboxes (text_on, title_on): the
+  texts read in the database, when the column holds a translated JSON (saved
+  by lang_text or a closed json @langs), e.g. roles.role_name.
+A checkbox has no text of its own: its label is translated as above.
 The titles of the generator lines (module tabs, h1, menu in single mode) and
 of the pages (menu) are read the same way: a JSON text saved there by an input
 lang_text or a closed json @langs is shown in the language of the page.
@@ -434,7 +443,7 @@ Server: labo_text($value) gives the text, labo_text_attr($value, 'text' |
 data-lang-placeholder / data-lang-title with all the texts, so the language
 switcher changes them without reload (labTranslate, js/labo_basis.js).
 The visual editor of the display shows one input per language for "Libellé
-affiché" and "Texte indicatif" (order of LABO_LANGS: en, fr, de; the same text
+affiché", "Texte indicatif" and the texts of the select and radio options (order of LABO_LANGS: en, fr, de; the same text
 everywhere is saved as plain text).
 
 Save actions
