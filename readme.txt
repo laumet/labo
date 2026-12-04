@@ -255,13 +255,12 @@ Icons of the generator lines
 Column icon of the generator (after title): a name, never a path, as for
 save_include and file_include. Only svg files:
 
-	users           modules/icons/generator/users.svg (LABO lines)
-	my_project:x    plugins/my_project/icons/x.svg    (lines of a plugin)
+	settings        modules/icons/settings.svg     (LABO lines)
+	my_project:x    plugins/my_project/icons/x.svg (lines of a plugin)
 
-modules/icons/generator/ holds only the icons of generator lines; the icons
-of the interface (save, edit, exit...) stay in modules/icons/. A plugin keeps
-its icons in its own icons/ folder, with its other files (as pdf and
-table_export already do). Prefer one-colour svg: they can then be coloured by
+LABO lines take their icon in modules/icons/, with the icons of the interface
+(save, edit, exit...). A plugin keeps its icons in its own icons/ folder, with
+its other files (as pdf and table_export already do). Prefer one-colour svg: they can then be coloured by
 css (mask) like the icons of the top bar.
 
 Menu: the icon is shown on the right of the title, before the arrow

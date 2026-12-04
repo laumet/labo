@@ -515,18 +515,18 @@ rmdir($pdf_dir);
 section('Icons of the generator lines (column icon)');
 
 $icon_root = sys_get_temp_dir() . '/labo_icon_test_' . getmypid();
-mkdir($icon_root . '/modules/icons/generator', 0777, true);
+mkdir($icon_root . '/modules/icons', 0777, true);
 mkdir($icon_root . '/plugins/demo/icons', 0777, true);
-touch($icon_root . '/modules/icons/generator/users.svg');
+touch($icon_root . '/modules/icons/users.svg');
 touch($icon_root . '/plugins/demo/icons/orders.svg');
 touch($icon_root . '/plugins/demo/icons/photo.png');
-check('icon users => modules/icons/generator/users.svg', labo_icon_file('users', $icon_root) === realpath($icon_root . '/modules/icons/generator/users.svg'));
+check('icon users => modules/icons/users.svg', labo_icon_file('users', $icon_root) === realpath($icon_root . '/modules/icons/users.svg'));
 check('icon demo:orders => plugins/demo/icons/orders.svg', labo_icon_file('demo:orders', $icon_root) === realpath($icon_root . '/plugins/demo/icons/orders.svg'));
 check('icon missing, not svg, path or empty refused', labo_icon_file('roles', $icon_root) === null && labo_icon_file('demo:photo', $icon_root) === null
-	&& labo_icon_file('../users', $icon_root) === null && labo_icon_file('modules/icons/generator/users.svg', $icon_root) === null && labo_icon_file('', $icon_root) === null);
+	&& labo_icon_file('../users', $icon_root) === null && labo_icon_file('modules/icons/users.svg', $icon_root) === null && labo_icon_file('', $icon_root) === null);
 check('save actions still resolved', labo_save_action_file('users') !== null && labo_page_file('plugins') !== null);
-array_map('unlink', array($icon_root . '/modules/icons/generator/users.svg', $icon_root . '/plugins/demo/icons/orders.svg', $icon_root . '/plugins/demo/icons/photo.png'));
-foreach (array('/modules/icons/generator', '/modules/icons', '/modules', '/plugins/demo/icons', '/plugins/demo', '/plugins', '') as $d) { rmdir($icon_root . $d); }
+array_map('unlink', array($icon_root . '/modules/icons/users.svg', $icon_root . '/plugins/demo/icons/orders.svg', $icon_root . '/plugins/demo/icons/photo.png'));
+foreach (array('/modules/icons', '/modules', '/plugins/demo/icons', '/plugins/demo', '/plugins', '') as $d) { rmdir($icon_root . $d); }
 $bloc = labo_menu_bloc_content('Users &amp; roles', '/LABO/modules/icons/home.svg', 'menu.x');
 check('menu entry: title in a span with its text key, then the icon', $bloc === '<span class="bloc_title" data-i18n="menu.x">Users &amp; roles</span><blocicon style="--icon: url(\'/LABO/modules/icons/home.svg\')"></blocicon>');
 check('menu entry without icon (or missing file): first letters for the narrow menu', labo_menu_bloc_content('Statuts', 'nothing_here') === '<span class="bloc_title">Statuts</span><blocicon class="bloc_letters">ST</blocicon>');

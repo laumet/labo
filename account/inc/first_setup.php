@@ -61,7 +61,7 @@ function labo_generator_editor_display ($display, $only_text = false) {
 		array_splice($entries, $position === false ? 0 : $position + 1, 0, array($file_entry));
 	}
 	if (!in_array('icon', $columns, true)) {
-		$icon_entry = array('column_name' => 'icon', 'label' => 'icon (users => modules/icons/generator/users.svg, plugin:x => plugins/plugin/icons/x.svg)', 'input' => array('type' => 'text'));
+		$icon_entry = array('column_name' => 'icon', 'label' => 'icon (settings => modules/icons/settings.svg, plugin:x => plugins/plugin/icons/x.svg)', 'input' => array('type' => 'text'));
 		$names = array_map(function ($entry) { return is_array($entry) && isset($entry['column_name']) ? $entry['column_name'] : null; }, $entries);
 		$position = array_search('title', $names, true);
 		array_splice($entries, $position === false ? 0 : $position + 1, 0, array($icon_entry));

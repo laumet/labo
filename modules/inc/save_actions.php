@@ -19,10 +19,10 @@ function labo_action_file ($prefix, $name, $root = null) {
 }
 
 // column icon of the generator: icon of the line (menu, module tabs), a name, never a path; svg only
-//   users          => modules/icons/generator/users.svg
+//   settings       => modules/icons/settings.svg (the icons of LABO)
 //   my_project:x   => plugins/my_project/icons/x.svg
 function labo_icon_file ($name, $root = null) {
-	return labo_named_file($name, 'modules/icons/generator', 'icons/', '', '.svg', $root);
+	return labo_named_file($name, 'modules/icons', 'icons/', '', '.svg', $root);
 }
 
 // web address of the icon of a generator line, '' if not set or missing (?v= file date, new icon => no old cache)
