@@ -148,6 +148,15 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
         $format['input'] = labo_ai_input_format($format['input'], $edit && $can_be_edited);
     }
 
+    // encrypted column (name ending with _enc) without key or not readable: shown, never editable
+    if (isset($format['column_name']) && labo_enc_column($format['column_name']) && ($value === LABO_ENC_LOCKED || !labo_enc_available())) {
+        $can_be_edited = false;
+        // a number field can't show 🔒
+        if ($value === LABO_ENC_LOCKED && $format['input']['type'] === 'number') {
+            $format['input']['type'] = 'text';
+        }
+    }
+
     $elt = '';
     $cond = false;
     if ($format['input']['type'] != 'hidden') {
@@ -478,6 +487,9 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
         case 'textarea' :
             $elt .= '<textarea id="' .$id_elt . '" column="' . $format['column_name'] . '" table="' . $table . '" row="' . $row . '" name="' .$format['column_name'] . '"';
             $elt .= isset($format['input']['rows']) ? ' rows="' . $format['input']['rows'] . '"' : '';
+            if (!$edit || !$can_be_edited) {
+                $elt .= ' disabled';
+            }
             if ($cond && $display_mode == 'table') {
                 $elt .= ' class="' . $format['container']['class_on_condition']['class'] . '"';
             }
@@ -545,7 +557,7 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 }
 
                 // get content
-                $selector_content = $d_selector->fetchAll();
+                $selector_content = labo_decrypt_rows($d_selector->fetchAll());
                 if (!isset($selector['where'])) {
                     $inputs_memo[$table . '_' . $format['column_name']] = $selector_content;
                 }
@@ -693,7 +705,7 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                     $d_checkboxes->execute();
                 }
                 // get content
-                $checkboxes_content = $d_checkboxes->fetchAll();
+                $checkboxes_content = labo_decrypt_rows($d_checkboxes->fetchAll());
                 $inputs_memo[$table . '_' . $format['column_name']] = $checkboxes_content;
             }
             if (!$checkboxes_content || !is_countable($checkboxes_content) || count($checkboxes_content) < 1) {
@@ -936,6 +948,10 @@ function labo_content_filter_column ($display, $column) {
     if ($column === 'id') {
         return $column;
     }
+    // an encrypted column can't be compared in SQL (each value has its own cipher)
+    if (labo_enc_column($column)) {
+        return null;
+    }
     $display = is_array($display) ? $display : json_decode((string) $display, true);
     if (is_array($display)) {
         foreach ($display as $d) {
@@ -1116,7 +1132,7 @@ function defineRow ($generator_index, $id_row) {
             $d_row->execute($where_values);
         }
 
-        $row = $d_row->fetch(PDO::FETCH_ASSOC);
+        $row = labo_decrypt_row($d_row->fetch(PDO::FETCH_ASSOC));
 
         if ($row) {
             $content = defineRowContent($row, $generator_index, $selector, $edit, $edit_by_row, $add, $delete, $refresh);
@@ -1355,7 +1371,7 @@ function defineContent($generator_index) {
             labo_log('database', 'Module could not be filtered.', array('generator' => (int) $selector['id'], 'column' => $labo_content_filter['column'], 'error' => $e->getMessage()));
             exit('ko-request_not_valid (content filter)');
         }
-        $rows = $d_rows->fetchAll(PDO::FETCH_ASSOC);
+        $rows = labo_decrypt_rows($d_rows->fetchAll(PDO::FETCH_ASSOC));
         
         /*
         echo 'ok-';
@@ -1577,7 +1593,7 @@ function defineContent($generator_index) {
                                     $d_header_cb->execute();
                                 }
 
-                                $header_cb = $d_header_cb->fetchAll(PDO::FETCH_ASSOC);
+                                $header_cb = labo_decrypt_rows($d_header_cb->fetchAll(PDO::FETCH_ASSOC));
                                 if (is_countable($header_cb) && count($header_cb) > 0 && isset($hc['input']['text_on'])) {
                                     foreach ($header_cb as $c) {
                                         $content .= '<div class="checkbox_header" name="' . $hc['column_name'] . '" ';

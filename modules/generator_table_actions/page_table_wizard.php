@@ -32,6 +32,8 @@ $wz_client = array(
 	'page_mode' => $wz_ctx['page_mode'],
 	'types' => array_keys(LABO_WIZARD_FIELDS),
 	'base_columns' => LABO_WIZARD_BASE_COLUMNS,
+	'enc_types' => array_keys(LABO_WIZARD_ENC_FIELDS),
+	'enc_key' => $wz_ctx['enc_key'],
 	'tables' => $wz_ctx['tables']
 );
 ?>
@@ -56,6 +58,7 @@ $wz_client = array(
 		<?php echo $t('wizard.columns.help', 'p', ' class="wizard_help"'); ?>
 		<p class="wizard_hint"><?php echo $t('wizard.columns.base'); ?> <code><?php echo $h(implode(', ', LABO_WIZARD_BASE_COLUMNS)); ?></code></p>
 		<div class="wizard_columns"></div>
+		<?php echo $t('wizard.columns.enc_no_key', 'p', ' class="wizard_hint wizard_enc_warning" role="alert" hidden'); ?>
 		<button type="button" class="wizard_add_column"><?php echo $t('wizard.columns.add'); ?></button>
 		<p class="wizard_status" role="alert"></p>
 	</div>

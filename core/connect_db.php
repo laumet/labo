@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/logger.php';
+// columns ending with _enc: encrypted in the db (key: env LABO_ENC_KEY)
+require_once __DIR__ . '/../inc/crypto_functions.php';
 
 ini_set('log_errors', '1');
 ini_set('error_log', __DIR__ . '/../logs/php_errors.log');

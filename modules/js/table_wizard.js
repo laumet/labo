@@ -63,6 +63,26 @@ function labWizardNameOk (name) {
     return /^[a-z][a-z0-9_]{0,62}$/.test(name);
 }
 
+// ENCRYPTION: a column whose name ends with _enc is encrypted (readme: "Encryption")
+function labWizardEncName (name, on) {
+    let base = name.replace(/_enc$/, '');
+    return on && base !== '' ? base.slice(0, 59) + '_enc' : base;
+}
+
+// the checkbox follows the name, kinds that can't be encrypted (yes / no, link) uncheck it; warning without key
+function labWizardEncSync (row) {
+    let w = labWizard();
+    let ctx = labWizardContext(w);
+    let enc = row.querySelector('.wizard_c_enc');
+    let name = row.querySelector('.wizard_c_name');
+    let allowed = ctx.enc_types.includes(row.querySelector('.wizard_c_type').value);
+    enc.disabled = !allowed;
+    if (!allowed && /_enc$/.test(name.value)) { name.value = labWizardEncName(name.value, false); }
+    enc.checked = allowed && /_enc$/.test(name.value);
+    let warning = w.querySelector('.wizard_enc_warning');
+    if (warning) { warning.hidden = ctx.enc_key || !w.querySelector('.wizard_c_enc:checked'); }
+}
+
 // STEPS ////////////////////////////////////////////////////////////////
 
 function labWizardShowStep (w, n) {
@@ -93,6 +113,7 @@ function labWizardStepError (w, n) {
             let name = r.querySelector('.wizard_c_name').value.trim();
             if (!labWizardNameOk(name) || ctx.base_columns.includes(name)) { return labT('wizard.error.column_name').replace('{n}', i + 1).replace('{column}', name); }
             if (names.includes(name)) { return labT('wizard.error.column_twice').replace('{column}', name); }
+            if (/_enc$/.test(name) && !ctx.enc_types.includes(r.querySelector('.wizard_c_type').value)) { return labT('wizard.error.enc_type').replace('{column}', name); }
             names.push(name);
         }
     }
@@ -128,12 +149,14 @@ function labWizardAddColumn (w) {
         + '<label class="wizard_c_field"><span data-i18n="wizard.columns.name"></span><input type="text" class="wizard_c_name" maxlength="63" autocomplete="off" spellcheck="false" data-auto="1"></label>'
         + '<label class="wizard_c_field"><span data-i18n="wizard.columns.type"></span><select class="wizard_c_type"></select></label>'
         + '<label class="wizard_check"><input type="checkbox" class="wizard_c_required"> <span data-i18n="wizard.columns.required"></span></label>'
+        + '<label class="wizard_check" data-i18n-title="wizard.columns.encrypted_help"><input type="checkbox" class="wizard_c_enc"> <span data-i18n="wizard.columns.encrypted"></span></label>'
         + '<span class="wizard_c_tools"><button type="button" class="wizard_c_up">↑</button><button type="button" class="wizard_c_down">↓</button><button type="button" class="wizard_c_remove">✕</button></span>'
         + '<label class="wizard_c_extra wizard_c_options_box" hidden><span data-i18n="wizard.columns.options"></span><textarea class="wizard_c_options" rows="4"></textarea></label>'
         + '<span class="wizard_c_extra wizard_c_link" hidden><label><span data-i18n="wizard.columns.link_table"></span><select class="wizard_c_link_table"></select></label>'
         + '<label><span data-i18n="wizard.columns.link_text"></span><select class="wizard_c_link_text"></select></label></span>';
     row.querySelector('.wizard_c_field').appendChild(labWizardLangInputs('wizard_c_label'));
     row.querySelectorAll('[data-i18n]').forEach(el => labSetText(el, el.dataset.i18n));
+    row.querySelectorAll('[data-i18n-title]').forEach(el => labSetText(el, el.dataset.i18nTitle, 'data-i18n-title'));
     row.querySelector('.wizard_c_options').placeholder = labT('wizard.columns.options_placeholder');
     let type = row.querySelector('.wizard_c_type');
     ctx.types.forEach(t => {
@@ -170,6 +193,7 @@ function labWizardTypeChange (row) {
     row.querySelector('.wizard_c_options_box').hidden = type !== 'select';
     row.querySelector('.wizard_c_link').hidden = type !== 'link';
     if (type === 'link') { labWizardLinkTable(row); }
+    labWizardEncSync(row);
 }
 
 // columns of the linked table for the text of the choices (not the base columns), the first one chosen
@@ -269,6 +293,7 @@ function labWizardShowPlan (w, plan) {
         let label = typeof c.label === 'object' ? (typeof labPickLang === 'function' ? labPickLang(c.label) : Object.values(c.label)[0]) : c.label;
         li.textContent = c.name + (label ? ' « ' + label + ' »' : '') + ' : ' + labT('wizard.type.' + c.type)
             + (c.required ? ', ' + labT('wizard.columns.required').toLowerCase() : '')
+            + (/_enc$/.test(c.name) ? ', ' + labT('wizard.columns.encrypted').toLowerCase() : '')
             + (c.type === 'link' ? ' → ' + c.link_table + ' (' + c.link_text + ')' : '');
         list.appendChild(li);
     });
@@ -320,7 +345,13 @@ labOn('click', labWizardSel + ' .wizard_add_column', () => {
     let row = labWizardAddColumn(labWizard());
     row.querySelector('.wizard_c_label input').focus();
 });
-labOn('click', labWizardSel + ' .wizard_c_remove', (el) => { el.closest('.wizard_column').remove(); labWizardNumber(labWizard()); });
+labOn('click', labWizardSel + ' .wizard_c_remove', (el) => {
+    el.closest('.wizard_column').remove();
+    let w = labWizard();
+    labWizardNumber(w);
+    let warning = w.querySelector('.wizard_enc_warning');
+    if (warning) { warning.hidden = labWizardContext(w).enc_key || !w.querySelector('.wizard_c_enc:checked'); }
+});
 labOn('click', labWizardSel + ' .wizard_c_up', (el) => {
     let row = el.closest('.wizard_column');
     if (row.previousElementSibling) { row.parentElement.insertBefore(row, row.previousElementSibling); labWizardNumber(labWizard()); }
@@ -337,11 +368,19 @@ labOn('input', labWizardSel + ' .wizard_c_label input', (el) => {
     let name = row.querySelector('.wizard_c_name');
     if (name.dataset.auto !== '1') { return; }
     let first = [...row.querySelectorAll('.wizard_c_label input')].find(i => i.value.trim() !== '');
-    name.value = first ? labWizardSlug(first.value) : '';
+    name.value = first ? labWizardEncName(labWizardSlug(first.value), row.querySelector('.wizard_c_enc').checked) : '';
 });
 labOn('input', labWizardSel + ' .wizard_c_name', (el) => {
     el.dataset.auto = el.value === '' ? '1' : '0';
     el.classList.toggle('invalid', el.value !== '' && !labWizardNameOk(el.value));
+    labWizardEncSync(el.closest('.wizard_column'));
+});
+labOn('change', labWizardSel + ' .wizard_c_enc', (el) => {
+    let row = el.closest('.wizard_column');
+    let name = row.querySelector('.wizard_c_name');
+    name.value = labWizardEncName(name.value, el.checked);
+    name.classList.toggle('invalid', name.value !== '' && !labWizardNameOk(name.value));
+    labWizardEncSync(row);
 });
 labOn('input', labWizardSel + ' .wizard_table', (el) => {
     el.classList.toggle('invalid', el.value !== '' && !labWizardNameOk(el.value.trim()));

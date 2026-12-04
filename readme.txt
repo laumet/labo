@@ -31,6 +31,9 @@ For PHP-FPM, use the pool configuration instead:
 Restart or reload the relevant web service after changing its configuration.
 The exact location and interface depend on the hosting provider.
 
+Encrypted columns (names ending with _enc) need one more variable, set the
+same way: LABO_ENC_KEY (php maintenance/enc_key.php, section "Encryption").
+
 Localhost setup (Ubuntu 24.04, Apache, MariaDB 10.11)
 -------------------------------------------------------
 
@@ -296,6 +299,49 @@ variables):
 Empty numbers: save_row writes NULL (not '') in a numeric or date column that
 accepts NULL (an empty number field, the empty choice of a db_selector): in
 strict mode MySQL refuses '' there and the row was not saved.
+
+Encryption
+----------
+
+A column whose name ends with _enc (notes_enc, iban_enc...) is stored
+encrypted in the database: in any table except users, nothing to declare in
+the generator. inc/crypto_functions.php (loaded by core/connect_db.php):
+
+- save_row encrypts the values of these columns, they are never written in
+  clear; readings decrypt them (rows of the modules, a row, db_selector,
+  db_checkboxes, checkboxes of the header);
+- sodium XChaCha20-Poly1305: "enc:v1:" + base64url(nonce + cipher), a new
+  nonce for each value; each value is bound to its column name (not to the
+  table: modules join tables), a value copied to another column can't be
+  read. An alias in request_select must keep the column name;
+- '' and NULL stay as they are (an empty field is not encrypted); a value
+  without "enc:v1:" (written before the column was renamed) is shown as it is
+  and encrypted at its next save.
+
+Key: env variable LABO_ENC_KEY (base64 of 32 bytes), set like the DB_*
+variables, never in a file of the project nor in the db:
+
+	php maintenance/enc_key.php                          a new key and where to set it
+	LABO_ENC_KEY=... php maintenance/enc_key.php --check checks the key
+
+LOST KEY = LOST DATA: keep a copy in a safe place. Never change the key of a
+database with encrypted values. Without key (or with another key, or a value
+changed in the db) the field shows 🔒 and is disabled, a 🔒 posted is never
+saved, and a row with an encrypted value is refused (ko-enc_key_missing,
+logs/security.log).
+
+What an encrypted column can't do (each value has its own cipher):
+- be compared by the server: no filter of a module (input module) on it, no
+  WHERE, ORDER BY, JOIN, UNIQUE or index on it; the filter and the sorter of
+  the page work in the browser, on the decrypted values;
+- yes / no and links (compared and joined): the table wizard refuses them;
+- be sent to the AI: its text is never in a prompt nor in the chips of an AI
+  field, and its opener has no translate button.
+Table wizard: option Encrypted of a column (adds _enc to the name, column
+TEXT or LONGTEXT: the cipher is longer than the value).
+Plugins reading a table themselves (pdf: define_content.php of the project)
+decrypt the rows with labo_decrypt_rows($rows).
+Not yet: blind index (search of an exact value on an encrypted column).
 
 Icons of the generator lines
 ----------------------------

@@ -101,8 +101,6 @@ if ($generator['save_include'] != null &&
 
 if (is_countable($inputs) && count($inputs) > 0) {
 	$db_request = $update ? 'UPDATE ' . $generator['table_name'] . ' SET ' : 'INSERT INTO ' . $generator['table_name'] . ' (';
-	$db_fields_1 = '';
-	$db_fields_2 = '';
 	$db_values = [];
 
 	// as some formulars can have to times the same column_name only take the first one...
@@ -129,15 +127,6 @@ if (is_countable($inputs) && count($inputs) > 0) {
 			) {
 
 			array_push($inputs_setted, $i['column_name']);
-
-			if (strlen($db_fields_1) > 0) {
-				$db_fields_1 .= ', ';
-				$db_fields_2 .= ', ';
-			}
-
-			$db_fields_1 .= $update ? $i['column_name'] . ' = :' . $i['column_name'] : $i['column_name'];
-			$db_fields_2 .= $update ? '' : ':' . $i['column_name'];
-			
 			$db_values[$i['column_name']] = $_POST[$i['column_name']];
 		}
 	}
@@ -155,6 +144,40 @@ if (is_countable($inputs) && count($inputs) > 0) {
 			}
 		}
 	}
+
+	// columns ending with _enc: encrypted (inc/crypto_functions.php), never written in clear
+	$enc_columns = array_values(array_filter(array_keys($db_values), 'labo_enc_column'));
+	// a value shown locked, or a value of the db that can't be read now (no key, other key: the field shows 🔒,
+	// a number field shows it empty), is never overwritten
+	$enc_current = array();
+	if ($update && count($enc_columns) > 0) {
+		$d_enc = $db->prepare('SELECT ' . implode(', ', $enc_columns) . ' FROM ' . $generator['table_name'] . ' WHERE id = :id');
+		$d_enc->execute(array('id' => $_POST['row_id']));
+		$enc_current = $d_enc->fetch(PDO::FETCH_ASSOC) ?: array();
+		$d_enc->closeCursor();
+	}
+	foreach ($enc_columns as $column) {
+		$value = $db_values[$column];
+		if ($value === LABO_ENC_LOCKED || (isset($enc_current[$column]) && labo_enc_is_cipher($enc_current[$column]) && labo_decrypt($enc_current[$column], $column) === LABO_ENC_LOCKED)) {
+			unset($db_values[$column]);
+			continue;
+		}
+		if ($value === null || $value === '') {
+			continue;
+		}
+		if (!labo_enc_available()) {
+			labo_log('security', 'Row not saved: LABO_ENC_KEY missing.', array('table' => $generator['table_name'], 'column' => $column));
+			exit('ko-enc_key_missing');
+		}
+		$db_values[$column] = labo_encrypt(is_scalar($value) ? (string) $value : json_encode($value), $column);
+	}
+
+	// only locked fields sent: nothing to change
+	if ($update && count($db_values) === 0) {
+		exit('ok-done');
+	}
+	$db_fields_1 = implode(', ', array_map(function ($c) use ($update) { return $update ? $c . ' = :' . $c : $c; }, array_keys($db_values)));
+	$db_fields_2 = implode(', ', array_map(function ($c) { return ':' . $c; }, array_keys($db_values)));
 
 	// the row id has its own placeholder name: a column "id" in the display would otherwise use :id twice,
 	// which native prepares (connect_db.php) refuse (SQLSTATE HY093)

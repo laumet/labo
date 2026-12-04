@@ -8,6 +8,7 @@
 // the description sent by the page is never trusted: the plan is built again and checked here for the preview and the creation
 require_once __DIR__ . '/plugin_install.php'; // LABO_BASE_COLUMNS, LABO_PLUGIN_COLUMN_TYPE, labo_plugin_table_sql, LABO_PLUGIN_ROW_DEFAULTS
 require_once __DIR__ . '/page_modules.php'; // LABO_MENU_BOTTOM
+require_once __DIR__ . '/../../inc/crypto_functions.php'; // labo_enc_column
 
 // kinds of field: column type (LABO_PLUGIN_COLUMN_TYPE) and input of the display
 const LABO_WIZARD_FIELDS = array(
@@ -19,6 +20,17 @@ const LABO_WIZARD_FIELDS = array(
 	'yes_no' => 'INT NOT NULL DEFAULT 0',
 	'select' => 'VARCHAR(100) NULL DEFAULT NULL',
 	'link' => 'INT NULL DEFAULT NULL',
+	'lang_text' => 'TEXT NULL',
+	'json' => 'LONGTEXT NULL'
+);
+// encrypted column (name ending with _enc, inc/crypto_functions.php): the cipher is a text, longer than the value
+const LABO_WIZARD_ENC_FIELDS = array(
+	'text' => 'TEXT NULL',
+	'textarea' => 'TEXT NULL',
+	'text_editor' => 'LONGTEXT NULL',
+	'number' => 'TEXT NULL',
+	'decimal' => 'TEXT NULL',
+	'select' => 'TEXT NULL',
 	'lang_text' => 'TEXT NULL',
 	'json' => 'LONGTEXT NULL'
 );
@@ -42,7 +54,8 @@ const LABO_WIZARD_SQL_WORDS = array('add', 'all', 'alter', 'analyze', 'and', 'as
 
 // what the wizard needs to know about the database
 function labo_wizard_context ($db) {
-	$ctx = array('tables' => array(), 'page_mode' => labo_page_mode(), 'roles' => array(), 'pages' => array());
+	$ctx = array('tables' => array(), 'page_mode' => labo_page_mode(), 'roles' => array(), 'pages' => array(),
+		'enc_key' => function_exists('labo_enc_available') && labo_enc_available());
 	foreach ($db->query('SELECT table_name AS t, column_name AS c FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY table_name, ordinal_position')->fetchAll(PDO::FETCH_ASSOC) as $l) {
 		$ctx['tables'][$l['t']][] = $l['c'];
 	}
@@ -204,6 +217,12 @@ function labo_wizard_plan ($req, $ctx) {
 			$error('column_type', array('column' => $name));
 			continue;
 		}
+		// yes / no and links are compared and joined in SQL: they can't be encrypted
+		$encrypted = labo_enc_column($name);
+		if ($encrypted && !isset(LABO_WIZARD_ENC_FIELDS[$type])) {
+			$error('enc_type', array('column' => $name));
+			continue;
+		}
 		list($label, $label_ok) = labo_wizard_text(isset($c['label']) ? $c['label'] : '');
 		if (!$label_ok) {
 			$error('label', array('column' => $name));
@@ -228,7 +247,7 @@ function labo_wizard_plan ($req, $ctx) {
 			$column['link_table'] = $link_table;
 			$column['link_text'] = $link_text;
 		}
-		$plan['columns'][$name] = LABO_WIZARD_FIELDS[$type];
+		$plan['columns'][$name] = $encrypted ? LABO_WIZARD_ENC_FIELDS[$type] : LABO_WIZARD_FIELDS[$type];
 		$plan['display'][(string) (count($plan['display']) + 1)] = array(
 			'column_name' => $name,
 			'label' => $label === '' ? $name : $label,

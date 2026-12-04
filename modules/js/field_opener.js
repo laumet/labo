@@ -225,6 +225,8 @@ function labOpenField (field, preview) {
 
     // translate (assist service of a plugin): lang_text and closed json with languages, fills the empty languages
     let langInputs = () => [...body.querySelectorAll('.lab_opener_lang input[lang]:not([readonly])')];
+    // field of an encrypted column: no translation (the text would be sent to the AI provider)
+    let encrypted = labEncColumn(field.getAttribute('column') || field.getAttribute('name') || '');
     let translate = labAssistTranslateButton('lab_opener_translate', langInputs, (message, isError) => {
         status.textContent = message;
         status.classList.toggle('lab_opener_info', !isError);
@@ -239,10 +241,10 @@ function labOpenField (field, preview) {
         translate.hidden = true;
         if (field.classList.contains('lang_text')) {
             read = buildLangText(value);
-            translate.hidden = !labAssistHas('translate') || langInputs().length < 2;
+            translate.hidden = encrypted || !labAssistHas('translate') || langInputs().length < 2;
         } else if (labOpenerKeys(field).length > 0) {
             read = buildKeys(value, labOpenerKeys(field));
-            translate.hidden = !labAssistHas('translate') || langInputs().length < 2;
+            translate.hidden = encrypted || !labAssistHas('translate') || langInputs().length < 2;
         } else if (field.getAttribute('table') === 'generator' && field.getAttribute('column') === 'display' && typeof setupGeneratorDisplayEditors === 'function') {
             read = buildDisplay(value);
         } else {
@@ -446,12 +448,17 @@ function labAiTemplate (config) {
 }
 
 // fields of the row that can be used in a prompt: column => element
+// encrypted column (name ending with _enc, inc/crypto_functions.php): its text is never sent to the AI provider
+function labEncColumn (column) {
+    return typeof column === 'string' && /_enc$/i.test(column.split('.').pop());
+}
+
 function labAiRowFields (field) {
     let row = field.closest('row') || field.closest('form') || document;
     let fields = {};
     row.querySelectorAll('[column]').forEach((el) => {
         let c = el.getAttribute('column');
-        if (c && el !== field && !(c in fields) && !el.closest('.lab_opener_splash')) { fields[c] = el; }
+        if (c && el !== field && !(c in fields) && !labEncColumn(c) && !el.closest('.lab_opener_splash')) { fields[c] = el; }
     });
     return fields;
 }

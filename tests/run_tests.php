@@ -682,6 +682,49 @@ check('generator line of the wizard: module without table, bottom of the menu', 
 
 check('save_row never writes the column of an input module',strpos(file_get_contents($root . '/modules/inc/save_row.php'), "\$i['input']['type'] != 'module'") !== false);
 
+section('Encryption (columns ending with _enc)');
+require_once $root . '/inc/crypto_functions.php';
+require_once $root . '/modules/inc/constructor_swap_functions.php';
+putenv('LABO_ENC_KEY');
+labo_enc_key(true);
+check('enc: column names ending with _enc (case, alias, quotes)', labo_enc_column('notes_enc') && labo_enc_column('s.Notes_ENC') && labo_enc_column('`tb`.`iban_enc`') && !labo_enc_column('enc') && !labo_enc_column('encoding') && !labo_enc_column('notes_enc2') && !labo_enc_column(null));
+check('enc: no key => not available, a cipher is shown locked', !labo_enc_available() && labo_decrypt('enc:v1:AAAA', 'notes_enc') === LABO_ENC_LOCKED);
+$enc_refused = false;
+try { labo_encrypt('secret', 'notes_enc'); } catch (RuntimeException $e) { $enc_refused = $e->getMessage() === 'enc_key_missing'; }
+check('enc: no key => encrypt refused (never written in clear)', $enc_refused);
+putenv('LABO_ENC_KEY=not a key');
+labo_enc_key(true);
+check('enc: invalid key => not available', !labo_enc_available());
+putenv('LABO_ENC_KEY=' . base64_encode(random_bytes(32)));
+labo_enc_key(true);
+$enc_a = labo_encrypt('Élève « secret » 42', 'notes_enc');
+$enc_b = labo_encrypt('Élève « secret » 42', 'notes_enc');
+check('enc: prefix, not the clear text, a new nonce each time', strpos($enc_a, 'enc:v1:') === 0 && strpos($enc_a, 'secret') === false && $enc_a !== $enc_b);
+check('enc: round trip (also with an alias of table)', labo_decrypt($enc_a, 'notes_enc') === 'Élève « secret » 42' && labo_decrypt($enc_a, 's.notes_enc') === 'Élève « secret » 42');
+check('enc: bound to the column (copied to another column: locked)', labo_decrypt($enc_a, 'iban_enc') === LABO_ENC_LOCKED);
+$enc_t = substr($enc_a, 0, -2) . (substr($enc_a, -2, 1) === 'A' ? 'B' : 'A') . substr($enc_a, -1);
+check('enc: changed value => locked', labo_decrypt($enc_t, 'notes_enc') === LABO_ENC_LOCKED && labo_decrypt('enc:v1:%%%', 'notes_enc') === LABO_ENC_LOCKED && labo_decrypt('enc:v1:', 'notes_enc') === LABO_ENC_LOCKED);
+check('enc: empty and NULL kept, value without prefix returned as it is', labo_encrypt('', 'notes_enc') === '' && labo_encrypt(null, 'notes_enc') === null && labo_decrypt(null, 'notes_enc') === null && labo_decrypt('old clear', 'notes_enc') === 'old clear');
+$enc_row = labo_decrypt_row(array('id' => 3, 0 => 3, 'notes_enc' => $enc_a, 1 => $enc_a, 'name' => 'enc:v1:x', 2 => 'enc:v1:x'));
+check('enc: row FETCH_BOTH (name and numeric key) decrypted, other columns untouched', $enc_row['notes_enc'] === 'Élève « secret » 42' && $enc_row[1] === 'Élève « secret » 42' && $enc_row['name'] === 'enc:v1:x' && $enc_row[2] === 'enc:v1:x' && labo_decrypt_rows(false) === false && labo_decrypt_row(false) === false);
+putenv('LABO_ENC_KEY=' . base64_encode(random_bytes(32)));
+labo_enc_key(true);
+check('enc: other key => locked', labo_decrypt($enc_a, 'notes_enc') === LABO_ENC_LOCKED);
+check('enc: a module is never filtered in SQL on an encrypted column', labo_content_filter_column(json_encode(array('1' => array('column_name' => 'notes_enc'))), 'notes_enc') === null);
+$enc_save = file_get_contents($root . '/modules/inc/save_row.php');
+check('enc: save_row encrypts, refuses without key, keeps a locked value', strpos($enc_save, 'labo_encrypt(') !== false && strpos($enc_save, "exit('ko-enc_key_missing')") !== false && strpos($enc_save, 'LABO_ENC_LOCKED') !== false);
+$enc_req = array('table' => 'secrets', 'columns' => array(
+	array('name' => 'notes_enc', 'label' => 'Notes', 'type' => 'textarea'),
+	array('name' => 'age_enc', 'label' => 'Age', 'type' => 'number'),
+	array('name' => 'body_enc', 'label' => 'Body', 'type' => 'text_editor'),
+	array('name' => 'ok_enc', 'label' => 'Ok', 'type' => 'yes_no'),
+	array('name' => 'tutor_enc', 'label' => 'Tutor', 'type' => 'link', 'link_table' => 'users', 'link_text' => 'lastname')
+), 'module' => array('create' => false));
+$enc_plan = labo_wizard_plan($enc_req, $wz_ctx);
+check('wizard: encrypted columns stored as text, yes / no and link refused', count($enc_plan['errors']) === 2 && $enc_plan['columns']['notes_enc'] === 'TEXT NULL' && $enc_plan['columns']['age_enc'] === 'TEXT NULL' && $enc_plan['columns']['body_enc'] === 'LONGTEXT NULL');
+putenv('LABO_ENC_KEY');
+labo_enc_key(true);
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);
