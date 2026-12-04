@@ -206,8 +206,10 @@ check('pages ordered by tab_order', array_keys($ordered) === array(8, 7));
 $icon_lines = array(line(4, 40, 1, 0, 0, 0, array(1, 1, 1), 0, 3), line(4, 41, 1, 0, 0, 0, array(1, 1, 1), 0, 2), line(4, 42, 1, 0, 0, 0, array(1, 1, 1), 0, 1), line(5, 50, 1, 0, 0, 0));
 $icon_lines[0]['module_icon'] = 'users'; $icon_lines[1]['module_icon'] = 'demo:orders'; $icon_lines[2]['module_icon'] = null;
 $icon_pages = labo_group_page_modules($icon_lines);
-check('page icon: icon of its first module that has one (by position)', $icon_pages[4]['icon'] === 'demo:orders');
+check('page without icon: icon of its first module that has one (by position)', $icon_pages[4]['icon'] === 'demo:orders');
 check('page without module icon: no icon', $icon_pages[5]['icon'] === '');
+$icon_lines[0]['page_icon'] = 'settings'; $icon_lines[1]['page_icon'] = 'settings'; $icon_lines[2]['page_icon'] = 'settings';
+check('icon of the pages table first', labo_group_page_modules($icon_lines)[4]['icon'] === 'settings');
 
 list($authorized, $authorized_pages) = labo_page_authorizations($pages);
 check('session authorizations only for viewable modules', array_keys($authorized) === array(10, 11, 20));
@@ -522,6 +524,7 @@ touch($icon_root . '/plugins/demo/icons/orders.svg');
 touch($icon_root . '/plugins/demo/icons/photo.png');
 check('icon users => modules/icons/users.svg', labo_icon_file('users', $icon_root) === realpath($icon_root . '/modules/icons/users.svg'));
 check('icon demo:orders => plugins/demo/icons/orders.svg', labo_icon_file('demo:orders', $icon_root) === realpath($icon_root . '/plugins/demo/icons/orders.svg'));
+check('icon name with spaces or .svg accepted', labo_icon_file(' users.svg ', $icon_root) === realpath($icon_root . '/modules/icons/users.svg'));
 check('icon missing, not svg, path or empty refused', labo_icon_file('roles', $icon_root) === null && labo_icon_file('demo:photo', $icon_root) === null
 	&& labo_icon_file('../users', $icon_root) === null && labo_icon_file('modules/icons/users.svg', $icon_root) === null && labo_icon_file('', $icon_root) === null);
 check('save actions still resolved', labo_save_action_file('users') !== null && labo_page_file('plugins') !== null);

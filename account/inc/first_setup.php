@@ -144,7 +144,7 @@ JSON,
 		$lines[] = array_merge($page_line, array(
 			'title' => 'Pages', 'table_name' => 'pages', 'position_in_section' => 1, 'request_order' => 'tab_order ASC',
 			'display' => <<<'JSON'
-{"1":{"column_name":"title","label":"Titre","input":{"type":"text"}},"2":{"column_name":"slug","label":"Identifiant (slug)","input":{"type":"text"}},"3":{"column_name":"tab_order","label":"Ordre dans le menu","input":{"type":"number"}},"4":{"column_name":"enabled","label":"Active","input":{"type":"radio","content":{"0":"off","1":"on"}}}}
+{"1":{"column_name":"title","label":"Titre","input":{"type":"text"}},"2":{"column_name":"icon","label":"Icône (settings => modules/icons/settings.svg, plugin:x => plugins/plugin/icons/x.svg)","input":{"type":"text"}},"3":{"column_name":"slug","label":"Identifiant (slug)","input":{"type":"text"}},"4":{"column_name":"tab_order","label":"Ordre dans le menu","input":{"type":"number"}},"5":{"column_name":"enabled","label":"Active","input":{"type":"radio","content":{"0":"off","1":"on"}}}}
 JSON
 		));
 		$lines[] = array_merge($page_line, array(
@@ -275,6 +275,7 @@ function labo_basis_tables_sql ($mode) {
 		$tables['pages'] = 'CREATE TABLE IF NOT EXISTS pages (' . LABO_BASE_COLUMNS . '
 			slug VARCHAR(100) NOT NULL,
 			title VARCHAR(255) NOT NULL,
+			icon VARCHAR(100) NULL DEFAULT NULL,
 			tab_order INT(11) DEFAULT 0,
 			enabled INT(4) DEFAULT 1,
 			PRIMARY KEY (id),
@@ -382,7 +383,7 @@ function labo_fill_basis_table ($table, $mode) {
 			break;
 		case 'module_permissions' :
 			// page_with_modules: one page "Administration" with the administration modules, all rights for sa
-			$db->exec('INSERT IGNORE INTO pages (can_not_be_deleted, slug, title, tab_order, enabled) VALUES (1, "administration", "Administration", 0, 1)');
+			$db->exec('INSERT IGNORE INTO pages (can_not_be_deleted, slug, title, icon, tab_order, enabled) VALUES (1, "administration", "Administration", "settings", 0, 1)');
 			$page_id = $db->query('SELECT id FROM pages WHERE slug = "administration"')->fetchColumn();
 			$role_id = $db->query('SELECT id FROM roles WHERE role_short_name = "sa"')->fetchColumn();
 			$d_module = $db->prepare('SELECT id FROM generator WHERE table_name = :table_name AND COALESCE(file_include, "") = :file_include AND user_type = "sa" AND page = "labo" ORDER BY id LIMIT 1');

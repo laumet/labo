@@ -253,7 +253,9 @@ Icons of the generator lines
 ----------------------------
 
 Column icon of the generator (after title): a name, never a path, as for
-save_include and file_include. Only svg files:
+save_include and file_include (letters, digits, _ and -; spaces around it and
+the extension .svg are accepted). Only svg files; a name without file is
+written in logs/core.log ("Icon not found."):
 
 	settings        modules/icons/settings.svg     (LABO lines)
 	my_project:x    plugins/my_project/icons/x.svg (lines of a plugin)
@@ -265,8 +267,10 @@ css (mask) like the icons of the top bar.
 
 Menu: the icon is shown on the right of the title, before the arrow
 (labo_menu_bloc_content in modules/inc/page_modules.php), coloured like the
-text (css mask). In page_with_modules, a menu entry is a page: it takes the
-icon of its first module (page_modules position) that has one. Homepage:
+text (css mask). In page_with_modules, a menu entry is a page: its icon is
+the column icon of the pages table (same names: settings, plugin:x; the page
+Administration gets settings at the first opening); a page without icon takes
+the icon of its first module (page_modules position) that has one. Homepage:
 modules/icons/home.svg. Without icon, the narrow menu (only the icons, see
 "User settings") shows the first two letters of the title.
 
@@ -403,7 +407,7 @@ Tables created by the first opening (account/inc/first_setup.php):
 	both modes          base, labo_settings, generator, roles, users
 	page_with_modules   also pages, page_modules, module_permissions
 
-	pages               id, slug (unique), title, tab_order, enabled
+	pages               id, slug (unique), title, icon, tab_order, enabled
 	page_modules        page_id -> pages, generator_id -> generator,
 	                    position, title (optional, replaces the generator
 	                    title on the page); unique (page_id, generator_id)

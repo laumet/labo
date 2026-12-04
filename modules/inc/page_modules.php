@@ -23,6 +23,7 @@ function labo_group_page_modules ($lines) {
 			$pages[$pid] = array(
 				'id' => $pid,
 				'title' => $l['page_title'],
+				'icon' => isset($l['page_icon']) ? (string) $l['page_icon'] : '',
 				'order' => (int) $l['page_order'],
 				'modules' => array()
 			);
@@ -63,12 +64,13 @@ function labo_group_page_modules ($lines) {
 		uasort($pages[$pid]['modules'], function ($a, $b) {
 			return array($a['position'], $a['generator_id']) <=> array($b['position'], $b['generator_id']);
 		});
-		// icon of the page in the menu: icon of its first module that has one
-		$pages[$pid]['icon'] = '';
-		foreach ($pages[$pid]['modules'] as $m) {
-			if ($m['icon'] !== '') {
-				$pages[$pid]['icon'] = $m['icon'];
-				break;
+		// icon of the page in the menu: column icon of the pages table, else icon of its first module that has one
+		if ($pages[$pid]['icon'] === '') {
+			foreach ($pages[$pid]['modules'] as $m) {
+				if ($m['icon'] !== '') {
+					$pages[$pid]['icon'] = $m['icon'];
+					break;
+				}
 			}
 		}
 	}
@@ -170,7 +172,7 @@ function labo_define_pages_menu () {
 		$values['r' . $i] = $r;
 	}
 	$d_lines = $db->prepare('
-		SELECT p.id AS page_id, p.title AS page_title, p.tab_order AS page_order,
+		SELECT p.id AS page_id, p.title AS page_title, p.icon AS page_icon, p.tab_order AS page_order,
 			g.id AS generator_id, COALESCE(NULLIF(pm.title, ""), g.title) AS module_title, g.table_name, g.icon AS module_icon, pm.position,
 			mp.can_view AS perm_view, mp.can_edit AS perm_edit, mp.can_add AS perm_add, mp.can_delete AS perm_delete,
 			g.can_edit AS g_edit, g.can_add AS g_add, g.can_delete AS g_delete

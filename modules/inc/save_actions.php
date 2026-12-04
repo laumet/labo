@@ -21,7 +21,11 @@ function labo_action_file ($prefix, $name, $root = null) {
 // column icon of the generator: icon of the line (menu, module tabs), a name, never a path; svg only
 //   settings       => modules/icons/settings.svg (the icons of LABO)
 //   my_project:x   => plugins/my_project/icons/x.svg
+// spaces around the name and the extension .svg are accepted (settings.svg = settings)
 function labo_icon_file ($name, $root = null) {
+	if (is_string($name)) {
+		$name = preg_replace('/\.svg$/i', '', trim($name));
+	}
 	return labo_named_file($name, 'modules/icons', 'icons/', '', '.svg', $root);
 }
 
@@ -29,6 +33,10 @@ function labo_icon_file ($name, $root = null) {
 function labo_icon_url ($name) {
 	$file = labo_icon_file($name);
 	if ($file === null) {
+		// a name is written but gives no file: logged, the menu shows no icon
+		if (is_string($name) && trim($name) !== '' && function_exists('labo_log')) {
+			labo_log('core', 'Icon not found.', array('icon' => $name));
+		}
 		return '';
 	}
 	$root = realpath(__DIR__ . '/../..');
