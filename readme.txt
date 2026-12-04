@@ -713,7 +713,8 @@ connection and the LABO_ENC_KEY of the web server.
   confirmation. Each run is written in the audit log (action maintenance).
 - tasks: upgrade_file_include, upgrade_generator_display, upgrade_save_include,
   upgrade_table_wizard, upgrade_person_audit, upgrade_maintenance_page,
-  upgrade_modules_matrix, audit_check (with the anchor of the last check), enc_key --check (the key is
+  upgrade_modules_matrix, upgrade_logs_module, upgrade_roles_display,
+  audit_check (with the anchor of the last check), enc_key --check (the key is
   never shown; a new key is made on the command line only).
 The work of each task is in maintenance/maintenance_tasks.php; the scripts of
 the folder run the same functions from the command line (same options).
@@ -723,6 +724,46 @@ The first setup adds the page. Installation without it, either:
   section 999 (single_generator_per_page); in page_with_modules also a page
   (tab_order 1001: bottom section), the module on it (Pages - modules) and
   the rights of sa (Module rights).
+
+Logs
+----
+
+Module "Logs" on the page Maintenance, super-admins only (real role, never
+"see as"): the log files of logs/ (core/logger.php, one JSON line per event:
+database, security, audit, auth, plugin, core), read only.
+- File, number of lines (100, 500, 2000), text (case ignored): newest line
+  first; time (UTC), message, details (context). The request id is shown on
+  hover of the time.
+- Only the end of a file is read (4 MB, 16 MB with a text): "only the end
+  of the file was read" says older lines exist; a more precise text goes
+  further back.
+- Only the files *.log of logs/ (names a-z, 0-9, _ -), never a path sent by
+  the browser. Each reading is written in the audit log (action maintenance,
+  "logs: file").
+Files: modules/inc/logs_functions.php, modules/inc/logs.php (to_do logs),
+modules/generator_table_actions/page_logs.php, modules/js/logs.js.
+The first setup adds it; existing installation: task "Logs module" of the
+page Maintenance, or
+	php maintenance/upgrade_logs_module.php [--dry-run]
+
+Short name of a role
+--------------------
+
+In the module Statuts, the short name (role_short_name: the value kept in
+users.roles and in the rights) is given when the role is added, then locked:
+a change would cut the users from their role. The display of the field:
+	"input": {"type": "text", "editable_on_new": true, "attributes": {"disabled": "",
+	          "required": "", "pattern": "[a-z][a-z0-9_]{0,19}"}}
+- "editable_on_new" (any input): the field disabled is open in the new row,
+  and save_row writes it only on an insert.
+- "pattern" (any input): checked by save_row too, the whole value
+  (ko-invalid_value). No comma possible: users.roles is a list separated by
+  commas.
+Before, the field was disabled everywhere, never written, and adding a role
+failed (logs/database.log: "Field 'role_short_name' doesn't have a default
+value"). Existing installation: task "Short name of a new role" of the page
+Maintenance, or
+	php maintenance/upgrade_roles_display.php [--dry-run]
 
 Person
 ------

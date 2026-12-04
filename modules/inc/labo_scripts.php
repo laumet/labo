@@ -7,3 +7,4 @@
 <script src="js/table_wizard.js?a=3"></script>
 <script src="js/maintenance.js?a=1"></script>
 <script src="js/modules_matrix.js?a=1"></script>
+<script src="js/logs.js?a=1"></script>

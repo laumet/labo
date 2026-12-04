@@ -108,6 +108,11 @@ if (is_countable($inputs) && count($inputs) > 0) {
 	// as some formulars can have to times the same column_name only take the first one...
 	$inputs_setted = array();
 	foreach($inputs as $i) {
+		// "editable_on_new": a disabled field (role_short_name of a role) is given once, when the row is added
+		if (!$update && isset($i['input']) && is_array($i['input']) && !empty($i['input']['editable_on_new'])) {
+			unset($i['input']['attributes']['disabled']);
+			unset($i['attribute']);
+		}
 		if (
 				isset($i['column_name']) &&
 				$i['column_name'] != 'none' &&
@@ -130,6 +135,15 @@ if (is_countable($inputs) && count($inputs) > 0) {
 
 			array_push($inputs_setted, $i['column_name']);
 			$db_values[$i['column_name']] = $_POST[$i['column_name']];
+			// "pattern" of the input checked here too (the browser check can be skipped): whole value, not empty
+			$pattern = isset($i['input']['attributes']['pattern']) && is_string($i['input']['attributes']['pattern']) ? $i['input']['attributes']['pattern'] : '';
+			$value = $_POST[$i['column_name']];
+			if ($pattern !== '' && is_string($value) && $value !== '') {
+				$match = @preg_match('/^(?:' . str_replace('/', '\\/', $pattern) . ')$/u', $value);
+				if ($match === 0) {
+					exit('ko-invalid_value');
+				}
+			}
 		}
 	}
 

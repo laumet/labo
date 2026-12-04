@@ -2119,6 +2119,11 @@ function defineEmptyRow ($generator_index, $generator_content = false)
                         }
                     }
 
+                    // "editable_on_new": a disabled field can be filled on a new row (saved once, save_row.php)
+                    if (!empty($format_value['input']['editable_on_new'])) {
+                        unset($format_value['input']['attributes']['disabled']);
+                        unset($format_value['attribute']);
+                    }
                     $content .= createInput($format_value, $input_value, $selector['table_name'], $id_row, true, true, $extra_condition);
                 }
         }

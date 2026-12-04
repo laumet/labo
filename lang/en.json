@@ -258,5 +258,22 @@
     "matrix.not_found": "This module, page or role does not exist anymore: reload the page.",
     "matrix.self_lock": "The super-admins keep the view of this page (else nobody could open it again).",
     "matrix.audit_failed": "The audit log could not be written: nothing was changed.",
-    "matrix.single_mode": "This page is for the page_with_modules mode (pages and rights of the roles)."
+    "matrix.single_mode": "This page is for the page_with_modules mode (pages and rights of the roles).",
+    "maintenance.task.upgrade_logs_module": "Logs module",
+    "maintenance.task.upgrade_logs_module.help": "The module that reads the log files (database, security...) on this page, rights of sa.",
+    "maintenance.task.upgrade_roles_display": "Short name of a new role",
+    "maintenance.task.upgrade_roles_display.help": "Module Statuts: the short name is given when a role is added (before, adding a role failed), then locked; a-z, 0-9, _ only.",
+    "logs.help": "The last lines of the log files of the server, newest first. Read only; each reading is written in the audit log.",
+    "logs.none": "No log file yet.",
+    "logs.file": "File",
+    "logs.limit": "Lines",
+    "logs.filter": "Text",
+    "logs.read": "Read",
+    "logs.empty": "No line found.",
+    "logs.count": "{n} lines, newest first.",
+    "logs.truncated": "Only the end of the file was read: narrow the text to go further back.",
+    "logs.time": "Time",
+    "logs.message": "Message",
+    "logs.context": "Details",
+    "invalid_value": "A value has not the expected format."
 }

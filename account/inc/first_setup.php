@@ -106,7 +106,7 @@ JSON),
 			'page' => 'labo', 'form' => 'row', 'section' => 2, 'position_in_section' => 2,
 			'request_select' => '*', 'request_from' => '', 'request_where' => '', 'request_order' => 'tab_order ASC', 'request_values' => '',
 			'display' => <<<'JSON'
-{"1":{"column_name":"role_name","label":"Statut","input":{"type":"text"}},"2":{"column_name":"role_short_name","label":"Nom court","input":{"type":"text","attributes":{"disabled":""}}},"3":{"column_name":"role_short_name_display","label":"Nom court (affichage)","input":{"type":"text"}},"4":{"column_name":"two_factors_authentication","label":"Authentificaton à deux facteurs","input":{"type":"radio","content":{"0":"Authentification simple","1":"Authentification double"}}},"5":{"column_name":"tab_order","label":"Ordre d'apparition","input":{"type":"number"}},"6":{"column_name":"level","label":"Niveau","input":{"type":"text"}}}
+{"1":{"column_name":"role_name","label":"Statut","input":{"type":"text"}},"2":{"column_name":"role_short_name","label":"Nom court","input":{"type":"text","editable_on_new":true,"attributes":{"disabled":"","required":"","pattern":"[a-z][a-z0-9_]{0,19}","title":"a-z, 0-9, _"}}},"3":{"column_name":"role_short_name_display","label":"Nom court (affichage)","input":{"type":"text"}},"4":{"column_name":"two_factors_authentication","label":"Authentificaton à deux facteurs","input":{"type":"radio","content":{"0":"Authentification simple","1":"Authentification double"}}},"5":{"column_name":"tab_order","label":"Ordre d'apparition","input":{"type":"number"}},"6":{"column_name":"level","label":"Niveau","input":{"type":"text"}}}
 JSON,
 			'css_include' => '', 'save_include' => '',
 			'container_start' => '', 'after_start_include' => '', 'before_end_include' => '', 'container_end' => '',
@@ -350,6 +350,8 @@ function labo_create_basis_tables ($mode) {
 			// the page Maintenance (maintenance/maintenance_tasks.php)
 			require_once __DIR__ . '/../../maintenance/maintenance_tasks.php';
 			labo_maintenance_install($db, false, $mode === 'page_with_modules');
+			// the log files, read only, on the page Maintenance (modules/inc/logs_functions.php)
+			labo_logs_install($db, false, $mode === 'page_with_modules');
 			// page_with_modules: the modules, their pages and the rights on one page (modules/inc/modules_matrix_functions.php)
 			if ($mode === 'page_with_modules') {
 				require_once __DIR__ . '/../../modules/inc/modules_matrix_functions.php';

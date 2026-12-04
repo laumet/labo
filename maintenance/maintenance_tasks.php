@@ -13,6 +13,7 @@ require_once __DIR__ . '/../inc/crypto_functions.php';
 require_once __DIR__ . '/../inc/audit_functions.php';
 require_once __DIR__ . '/../inc/person_functions.php';
 require_once __DIR__ . '/../modules/inc/modules_matrix_functions.php';
+require_once __DIR__ . '/../modules/inc/logs_functions.php';
 
 // the tasks: name => script, function, dry-run possible, input (audit check: anchor)
 function labo_maintenance_tasks () {
@@ -24,6 +25,8 @@ function labo_maintenance_tasks () {
 		'upgrade_person_audit' => array('script' => 'upgrade_person_audit.php', 'run' => 'labo_mt_upgrade_person_audit', 'dry_run' => true),
 		'upgrade_maintenance_page' => array('script' => 'upgrade_maintenance_page.php', 'run' => 'labo_mt_upgrade_maintenance_page', 'dry_run' => true),
 		'upgrade_modules_matrix' => array('script' => 'upgrade_modules_matrix.php', 'run' => 'labo_mt_upgrade_modules_matrix', 'dry_run' => true),
+		'upgrade_logs_module' => array('script' => 'upgrade_logs_module.php', 'run' => 'labo_mt_upgrade_logs_module', 'dry_run' => true),
+		'upgrade_roles_display' => array('script' => 'upgrade_roles_display.php', 'run' => 'labo_mt_upgrade_roles_display', 'dry_run' => true),
 		'audit_check' => array('script' => 'audit_check.php', 'run' => 'labo_mt_audit_check', 'dry_run' => false, 'input' => 'anchor'),
 		'enc_key_check' => array('script' => 'enc_key.php --check', 'run' => 'labo_mt_enc_key_check', 'dry_run' => false)
 	);
@@ -121,6 +124,53 @@ function labo_mt_upgrade_file_include ($db, $dry_run) {
 	return array('ok' => true, 'lines' => $lines);
 }
 
+// module Statuts (table roles): the short name, locked once saved (users.roles holds it), is given when a role is added
+// ("editable_on_new"), required, a-z 0-9 _ (no comma: users.roles is a list separated by commas)
+// before: disabled everywhere, never written, a new role failed (role_short_name has no default value)
+function labo_mt_upgrade_roles_display ($db, $dry_run) {
+	$lines = array();
+	$u_line = $db->prepare('UPDATE generator SET display = :display WHERE id = :id');
+	foreach ($db->query('SELECT id, title, display FROM generator WHERE table_name = "roles"')->fetchAll(PDO::FETCH_ASSOC) as $line) {
+		$label = 'line ' . $line['id'] . ' (' . $line['title'] . '): ';
+		$display = json_decode((string) $line['display'], true);
+		if (!is_array($display)) {
+			$lines[] = $label . 'display is not valid JSON, not changed';
+			continue;
+		}
+		$changed = false;
+		$found = false;
+		foreach ($display as $k => $entry) {
+			if (!is_array($entry) || !isset($entry['column_name']) || $entry['column_name'] !== 'role_short_name' || !isset($entry['input']) || !is_array($entry['input'])) {
+				continue;
+			}
+			$found = true;
+			$input = $entry['input'];
+			$attributes = isset($input['attributes']) && is_array($input['attributes']) ? $input['attributes'] : array();
+			$input['editable_on_new'] = true;
+			$attributes += array('required' => '', 'pattern' => '[a-z][a-z0-9_]{0,19}', 'title' => 'a-z, 0-9, _');
+			$input['attributes'] = $attributes;
+			if ($input != $entry['input']) {
+				$display[$k]['input'] = $input;
+				$changed = true;
+			}
+		}
+		if (!$found) {
+			$lines[] = $label . 'no field role_short_name, not changed';
+		} else if (!$changed) {
+			$lines[] = $label . 'nothing to change';
+		} else {
+			if (!$dry_run) {
+				$u_line->execute(array('display' => json_encode($display, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'id' => $line['id']));
+			}
+			$lines[] = $label . ($dry_run ? 'would be upgraded' : 'upgraded') . ': short name given when a role is added';
+		}
+	}
+	if (count($lines) === 0) {
+		$lines[] = 'no module on the table roles';
+	}
+	return array('ok' => true, 'lines' => $lines);
+}
+
 // column js_include of the generator; table_name and form of the GENERATOR line as selects, js_include field
 // (labo_generator_editor_display: only the inputs still of type text are replaced, labels and order kept)
 function labo_mt_upgrade_generator_display ($db, $dry_run) {
@@ -210,6 +260,13 @@ function labo_mt_upgrade_modules_matrix ($db, $dry_run) {
 }
 
 // hash chain of the audit log; $anchor: "id:hash" printed by a former check ('' = none)
+function labo_mt_upgrade_logs_module ($db, $dry_run) {
+	if (!labo_mt_column_exists($db, 'generator', 'file_include')) {
+		return array('ok' => false, 'lines' => array('column generator.file_include missing: run upgrade_file_include first'));
+	}
+	return array('ok' => true, 'lines' => labo_logs_install($db, $dry_run));
+}
+
 function labo_mt_audit_check ($db, $anchor) {
 	if (!labo_audit_table_exists($db)) {
 		return array('ok' => false, 'lines' => array('table audit_log missing: run upgrade_person_audit'));

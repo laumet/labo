@@ -258,5 +258,22 @@
     "matrix.not_found": "Ce module, cette page ou ce statut n'existe plus : rechargez la page.",
     "matrix.self_lock": "Les super-admins gardent la vue de cette page (sinon personne ne pourrait la rouvrir).",
     "matrix.audit_failed": "Le journal d'audit n'a pas pu être écrit : rien n'a été changé.",
-    "matrix.single_mode": "Cette page est pour le mode page_with_modules (pages et droits des statuts)."
+    "matrix.single_mode": "Cette page est pour le mode page_with_modules (pages et droits des statuts).",
+    "maintenance.task.upgrade_logs_module": "Module des journaux",
+    "maintenance.task.upgrade_logs_module.help": "Le module qui lit les fichiers journaux (database, security...) sur cette page, droits de sa.",
+    "maintenance.task.upgrade_roles_display": "Nom court d'un nouveau statut",
+    "maintenance.task.upgrade_roles_display.help": "Module Statuts : le nom court est saisi à l'ajout d'un statut (avant, l'ajout échouait), puis verrouillé ; a-z, 0-9, _ seulement.",
+    "logs.help": "Les dernières lignes des fichiers journaux du serveur, les plus récentes en premier. Lecture seule ; chaque lecture est inscrite dans le journal d'audit.",
+    "logs.none": "Pas encore de fichier journal.",
+    "logs.file": "Fichier",
+    "logs.limit": "Lignes",
+    "logs.filter": "Texte",
+    "logs.read": "Lire",
+    "logs.empty": "Aucune ligne trouvée.",
+    "logs.count": "{n} lignes, les plus récentes en premier.",
+    "logs.truncated": "Seule la fin du fichier a été lue : précisez le texte pour remonter plus loin.",
+    "logs.time": "Heure",
+    "logs.message": "Message",
+    "logs.context": "Détails",
+    "invalid_value": "Une valeur n'a pas le format attendu."
 }

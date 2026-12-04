@@ -928,6 +928,51 @@ check('roles: save_row writes only the columns of the roles', strpos(file_get_co
 check('roles: "see as" reads the roles of the user previewed', strpos(file_get_contents($root . '/modules/inc/get_content.php'), 'SELECT id, name, lastname, username, roles FROM users') !== false);
 check('roles: field in the visual editor of the display', strpos(file_get_contents($root . '/modules/js/generator-display-editor.js'), "entry.roles = [...new Set(roles)]") !== false);
 
+section('Logs (modules/inc/logs_functions.php)');
+require_once $root . '/modules/inc/logs_functions.php';
+$lg_root = sys_get_temp_dir() . '/labo_logs_test_' . getmypid();
+@mkdir($lg_root . '/logs', 0777, true);
+$lg_lines = array();
+for ($i = 1; $i <= 3000; $i++) {
+	$lg_lines[] = json_encode(array('time' => '2026-12-04T10:00:00+00:00', 'request_id' => 'r' . $i, 'message' => 'Event ' . $i, 'context' => array('n' => $i, 'who' => $i % 100 === 0 ? 'Zoé' : 'x')));
+}
+$lg_lines[] = 'PHP Warning: not json';
+file_put_contents($lg_root . '/logs/database.log', implode("\n", $lg_lines) . "\n");
+file_put_contents($lg_root . '/logs/notes.txt', 'x');
+file_put_contents($lg_root . '/logs/Bad Name.log', 'x');
+check('logs: only the *.log of the logger names are listed', array_keys(labo_logs_files($lg_root)) === array('database'));
+check('logs: a path or another name is refused', labo_logs_path('../core/logger', $lg_root) === null && labo_logs_path('notes', $lg_root) === null
+	&& labo_logs_path('database', $lg_root) === $lg_root . '/logs/database.log');
+$lg_r = labo_logs_read($lg_root . '/logs/database.log', 100);
+check('logs: newest line first, a line that is not JSON shown raw', count($lg_r['lines']) === 100 && $lg_r['lines'][0] === array('raw' => 'PHP Warning: not json')
+	&& $lg_r['lines'][1]['message'] === 'Event 3000' && $lg_r['lines'][1]['context']['n'] === 3000 && $lg_r['lines'][99]['message'] === 'Event 2902');
+$lg_r = labo_logs_read($lg_root . '/logs/database.log', 2000, 'zoé');
+check('logs: text filter, case ignored, across the chunks read; whole file read => not truncated', count($lg_r['lines']) === 30
+	&& $lg_r['lines'][0]['request_id'] === 'r3000' && $lg_r['lines'][29]['request_id'] === 'r100' && $lg_r['truncated'] === false);
+check('logs: the limit is capped', count(labo_logs_read($lg_root . '/logs/database.log', 999999)['lines']) === 2000);
+array_map('unlink', glob($lg_root . '/logs/*'));
+rmdir($lg_root . '/logs');
+rmdir($lg_root);
+$lg_line = labo_logs_generator_line();
+check('logs: module without table for sa, bottom of the menu, icon there', $lg_line['file_include'] === 'logs' && $lg_line['user_type'] === 'sa' && $lg_line['table_name'] === ''
+	&& is_file($root . '/modules/icons/logs.svg') && labo_page_file('logs', $root) !== null);
+check('logs: page and action check the real role sa and the token, the read is audited',
+	strpos(file_get_contents($root . '/modules/generator_table_actions/page_logs.php'), "in_array('sa', labo_session_user_roles(), true)") !== false
+	&& strpos($lg_act = file_get_contents($root . '/modules/inc/logs.php'), "hash_equals(\$_SESSION['maintenance_token'], \$_POST['token'])") !== false
+	&& strpos($lg_act, "labo_audit(\$db, 'maintenance'") !== false && strpos(file_get_contents($root . '/modules/labo_actions.php'), "include 'inc/logs.php'") !== false);
+check('logs: the script writes text only', strpos(file_get_contents($root . '/modules/js/logs.js'), 'innerHTML') === false);
+
+section('Short name of a role, editable_on_new, pattern');
+$rd_setup = json_decode(labo_first_setup_generator_lines('page_with_modules')[1]['display'], true);
+check('roles display: short name given on a new row, required, a-z 0-9 _', $rd_setup['2']['input']['editable_on_new'] === true
+	&& $rd_setup['2']['input']['attributes']['pattern'] === '[a-z][a-z0-9_]{0,19}' && isset($rd_setup['2']['input']['attributes']['disabled']));
+$rd_src = file_get_contents($root . '/modules/inc/save_row.php');
+check('save_row: editable_on_new only on an insert; pattern checked on the server', strpos($rd_src, "if (!\$update && isset(\$i['input']) && is_array(\$i['input']) && !empty(\$i['input']['editable_on_new']))") !== false
+	&& strpos($rd_src, "exit('ko-invalid_value');") !== false);
+check('new row: editable_on_new opens the disabled field', strpos(file_get_contents($root . '/modules/inc/constructor_swap_functions.php'), "if (!empty(\$format_value['input']['editable_on_new'])) {") !== false);
+check('maintenance: tasks for the logs module and the roles display, with their scripts', isset(labo_maintenance_tasks()['upgrade_logs_module'], labo_maintenance_tasks()['upgrade_roles_display'])
+	&& is_file($root . '/maintenance/upgrade_logs_module.php') && is_file($root . '/maintenance/upgrade_roles_display.php'));
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

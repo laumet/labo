@@ -258,5 +258,22 @@
     "matrix.not_found": "Dieses Modul, diese Seite oder Rolle existiert nicht mehr: Laden Sie die Seite neu.",
     "matrix.self_lock": "Die Super-Admins behalten die Sicht auf diese Seite (sonst könnte sie niemand mehr öffnen).",
     "matrix.audit_failed": "Das Audit-Protokoll konnte nicht geschrieben werden: Nichts wurde geändert.",
-    "matrix.single_mode": "Diese Seite ist für den Modus page_with_modules (Seiten und Rechte der Rollen)."
+    "matrix.single_mode": "Diese Seite ist für den Modus page_with_modules (Seiten und Rechte der Rollen).",
+    "maintenance.task.upgrade_logs_module": "Protokoll-Modul",
+    "maintenance.task.upgrade_logs_module.help": "Das Modul, das die Protokolldateien (database, security...) liest, auf dieser Seite, Rechte von sa.",
+    "maintenance.task.upgrade_roles_display": "Kurzname einer neuen Rolle",
+    "maintenance.task.upgrade_roles_display.help": "Modul Statuts: Der Kurzname wird beim Hinzufügen einer Rolle eingegeben (vorher schlug das Hinzufügen fehl), danach gesperrt; nur a-z, 0-9, _.",
+    "logs.help": "Die letzten Zeilen der Protokolldateien des Servers, die neuesten zuerst. Nur lesen; jedes Lesen wird im Audit-Protokoll vermerkt.",
+    "logs.none": "Noch keine Protokolldatei.",
+    "logs.file": "Datei",
+    "logs.limit": "Zeilen",
+    "logs.filter": "Text",
+    "logs.read": "Lesen",
+    "logs.empty": "Keine Zeile gefunden.",
+    "logs.count": "{n} Zeilen, die neuesten zuerst.",
+    "logs.truncated": "Nur das Ende der Datei wurde gelesen: Text genauer angeben, um weiter zurückzugehen.",
+    "logs.time": "Zeit",
+    "logs.message": "Meldung",
+    "logs.context": "Details",
+    "invalid_value": "Ein Wert hat nicht das erwartete Format."
 }

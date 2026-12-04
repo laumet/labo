@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- logs: a sheet with lines (one colour, coloured by css mask in the menu) -->
+<svg width="48" height="48" viewBox="0 0 48 48" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <path d="M11 5 H31 L39 13 V43 H11 Z M31 5 V13 H39" fill="none" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M17 21 H33 M17 28 H33 M17 35 H27" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round"/>
+</svg>

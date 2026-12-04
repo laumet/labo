@@ -62,6 +62,10 @@ switch ($_POST['to_do']) {
 		// maintenance tasks, super-admins (maintenance/maintenance_tasks.php)
 		include 'inc/maintenance.php';
 		break;
+	case 'logs' :
+		// log files of logs/, read only, super-admins (modules/inc/logs_functions.php)
+		include 'inc/logs.php';
+		break;
 	case 'audit_event' :
 		// event done in the browser (export), written in the audit log
 		include 'inc/audit_event.php';

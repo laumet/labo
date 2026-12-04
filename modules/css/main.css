@@ -519,3 +519,23 @@ row.highlighted {background-color : var(--main);}
 modulesplash.splash_moved, .lab_opener_splash.splash_moved { pointer-events: none; }
 modulesplash.splash_moved .module_splash_bg, .lab_opener_splash.splash_moved .lab_opener_bg { display: none; }
 modulesplash.splash_moved .module_splash_box, .lab_opener_splash.splash_moved .lab_opener_box { pointer-events: auto; box-shadow: rgba(0, 0, 0, 0.45) 0 12px 36px; }
+
+/* logs (modules/generator_table_actions/page_logs.php, js/logs.js) */
+#labo_logs .logs_tools { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin: 0 0 0.6rem; }
+#labo_logs .logs_tools label { display: flex; gap: 0.4rem; align-items: center; }
+#labo_logs .logs_filter { width: 14em; max-width: 60vw; }
+#labo_logs .logs_status { margin: 0 0 0.5rem; color: #555; }
+#labo_logs .logs_status[hidden] { display: none; }
+#labo_logs .logs_ko { color: #c0392b; }
+#labo_logs .logs_output { overflow-x: auto; }
+#labo_logs .logs_table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+#labo_logs .logs_table th, #labo_logs .logs_table td { text-align: left; vertical-align: top; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--light); }
+#labo_logs .logs_table th { position: sticky; top: 0; background: white; }
+#labo_logs .logs_time { white-space: nowrap; font-family: monospace; }
+#labo_logs .logs_context { font-family: monospace; word-break: break-word; }
+#labo_logs .logs_raw { font-family: monospace; white-space: pre-wrap; word-break: break-word; color: #666; }
+@media (max-width: 700px) {
+	#labo_logs .logs_table thead { display: none; }
+	#labo_logs .logs_table tr { display: block; padding: 0.4rem 0; border-bottom: 1px solid #ccc; }
+	#labo_logs .logs_table td { display: block; border: none; padding: 0.1rem 0.3rem; }
+}
