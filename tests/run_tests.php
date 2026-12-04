@@ -210,6 +210,8 @@ check('page without icon: icon of its first module that has one (by position)', 
 check('page without module icon: no icon', $icon_pages[5]['icon'] === '');
 $icon_lines[0]['page_icon'] = 'settings'; $icon_lines[1]['page_icon'] = 'settings'; $icon_lines[2]['page_icon'] = 'settings';
 check('icon of the pages table first', labo_group_page_modules($icon_lines)[4]['icon'] === 'settings');
+check('bottom section of the menu: 999 or more (tab_order of a page, section of a generator line)',
+	labo_menu_is_bottom(999) && labo_menu_is_bottom('1000') && !labo_menu_is_bottom(998) && !labo_menu_is_bottom(null) && !labo_menu_is_bottom('bottom'));
 
 list($authorized, $authorized_pages) = labo_page_authorizations($pages);
 check('session authorizations only for viewable modules', array_keys($authorized) === array(10, 11, 20));

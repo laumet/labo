@@ -50,13 +50,16 @@ tab {
   text-align: center; word-break: break-word;
 }
 tab[activeRole] {background: var(--second); color: var(--light); font-weight: bold;}
-spaces {height: 100%; background: var(--second); height:100%; overflow-y: scroll;
+/* flex + min-height 0: the entries scroll above the bottom section (menubottom) */
+spaces {flex: 1 1 auto; min-height: 0; background: var(--second); overflow-y: scroll;
   border: var(--pad) solid var(--second);
 }
 /* to be reedited with value width = thin !*/
 spaces::-webkit-scrollbar {display: none;  /* chrome */ }
 spaces { overflow-y: auto; -ms-overflow-style: none;  /* IE and Edge */ scrollbar-width: thin;  /* Firefox */ }
 space {width: 100%; padding:1px;}
+/* bottom section of the menu (pages.tab_order or generator.section >= 999): always visible */
+menubottom { display: block; flex: 0 0 auto; background: var(--second); border: var(--pad) solid var(--second); border-top: 0; box-shadow: rgba(0, 0, 0, 0.25) 0 -6px 8px -6px; }
 section {background: var(--light); border-radius: var(--pad); margin: var(--pad);}
 section {padding: var(--pad); display: none}
 section[activeRole] {display:block};
@@ -93,7 +96,8 @@ blocicon.bloc_letters { display: none; background: none; mask: none; -webkit-mas
 /* menu too narrow for the titles (snapped to --menu-icons-w by js/script.js labMenuResizer): only the icons */
 menu { container-type: inline-size; container-name: menu; }
 @container menu (max-width: 6rem) {
-  spaces { border-width: 4px; }
+  spaces, menubottom { border-width: 4px; }
+  menubottom { border-top: 0; }
   section { margin: 4px; padding: 4px; }
   menu bloc, menu bloc:hover, menu bloc[activeTable] { width: 100%; justify-content: center; padding: var(--pad) 0; }
   menu bloc .bloc_title, menu bloc:before, menu bloc:after { display: none; }

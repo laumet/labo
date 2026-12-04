@@ -190,6 +190,15 @@ function labo_define_pages_menu () {
 	return $pages;
 }
 
+// bottom section of the menu (always visible, the entries above scroll): no column of its own, a value of 999 or more
+//   page_with_modules: pages.tab_order >= 999 (still ordered by tab_order in the bottom section)
+//   single_generator_per_page: generator.section >= 999
+const LABO_MENU_BOTTOM = 999;
+
+function labo_menu_is_bottom ($value) {
+	return is_numeric($value) && (int) $value >= LABO_MENU_BOTTOM;
+}
+
 // content of a menu entry (bloc): title, then its icon (column icon of the generator, modules/inc/save_actions.php)
 // $icon: name of the icon (users, plugin:x) or a web address (home icon of LABO); '' => no icon
 // when the menu is too narrow for the titles, css shows only the icons (.bloc_letters: first letters, if no icon)

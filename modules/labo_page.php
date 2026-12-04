@@ -75,6 +75,12 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
             var_dump($blocs);
             echo '</pre>';
             */
+            // section 999 or more: bottom section of the menu, written after spaces (labo_menu_is_bottom)
+            $bottom_blocs = array();
+            if (is_array($blocs)) {
+                $bottom_blocs = array_values(array_filter($blocs, function ($b) { return labo_menu_is_bottom($b['section']); }));
+                $blocs = array_values(array_filter($blocs, function ($b) { return !labo_menu_is_bottom($b['section']); }));
+            }
             if (is_array($blocs) && count($blocs) > 0) {
             $previous_section = $blocs[0]['section'];
             $previous_user_type = $blocs[0]['user_type'];
@@ -149,6 +155,28 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
 ?>
         </spaces>
 <?php
+        // bottom section: one section per role, shown with the tab of the role (activeRole in js/script.js)
+        if (count($bottom_blocs) > 0) {
+            $first_role = isset($blocs[0]) ? $blocs[0]['user_type'] : $bottom_blocs[0]['user_type'];
+            $bottom_by_role = array();
+            foreach ($bottom_blocs as $b) {
+                if ($_SESSION['roles']['max_level'] < 90 && $b['conditional_display'] != null && $b['conditional_display'] != '' && $b['conditional_display'] != 'null' && !checkDisplay($b['conditional_display'])) {
+                    continue;
+                }
+                $bottom_by_role[$b['user_type']][] = $b;
+            }
+            if (count($bottom_by_role) > 0) {
+                echo '        <menubottom>';
+                foreach ($bottom_by_role as $role_type => $role_blocs) {
+                    echo '<section role="' . $role_type . '"' . ($role_type == $first_role ? ' activerole' : '') . '>';
+                    foreach ($role_blocs as $b) {
+                        echo '<bloc index="' . $b['id'] . '" role="' . $b['user_type'] . '" title="' . htmlspecialchars(strip_tags($b['title']), ENT_QUOTES, 'UTF-8') . '">' . labo_menu_bloc_content($b['title'], (string) $b['icon']) . '</bloc>';
+                    }
+                    echo '</section>';
+                }
+                echo '</menubottom>' . "\n";
+            }
+        }
     }
     runPlugins('labo_menu_end.php');
 ?>            

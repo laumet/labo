@@ -270,7 +270,15 @@ Menu: the icon is shown on the right of the title, before the arrow
 text (css mask). In page_with_modules, a menu entry is a page: its icon is
 the column icon of the pages table (same names: settings, plugin:x; the page
 Administration gets settings at the first opening); a page without icon takes
-the icon of its first module (page_modules position) that has one. Homepage:
+the icon of its first module (page_modules position) that has one.
+
+Bottom section of the menu: entries always visible under the others (e.g.
+settings), the entries above scroll when the menu is full. No column of its
+own, a value of 999 or more (LABO_MENU_BOTTOM, modules/inc/page_modules.php):
+
+	page_with_modules          pages.tab_order >= 999 (kept in tab_order order)
+	single_generator_per_page  generator.section >= 999 (one bottom section
+	                           per role, shown with the tab of the role) Homepage:
 modules/icons/home.svg. Without icon, the narrow menu (only the icons, see
 "User settings") shows the first two letters of the title.
 
