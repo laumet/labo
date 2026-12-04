@@ -54,6 +54,10 @@ switch ($_POST['to_do']) {
 		// creation tool: a table and its module (modules/inc/table_wizard_functions.php)
 		include 'inc/table_wizard.php';
 		break;
+	case 'audit_event' :
+		// event done in the browser (export), written in the audit log
+		include 'inc/audit_event.php';
+		break;
 	case 'plugin_job' :
 		if (!isset($_POST['plugin']) || !isset($_POST['plugin_job'])) {
 			exit('ko-incomplete_request');

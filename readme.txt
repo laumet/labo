@@ -650,6 +650,78 @@ Example, a teacher sees and writes only the children of his classes:
 	                JOIN person p ON p.id = a.person_id WHERE p.user_id = :me)
 	request_values  {"me": "SESSION=>user|id"}
 
+Person
+------
+
+The table person (inc/person_functions.php) holds the human beings (worker,
+child, guardian...), apart from the accounts (table users, unchanged):
+- clear: lastname, firstname, gender (f, m, x), postcode, city;
+- encrypted (see "Encryption"): birth_date_enc, email_private_enc,
+  phone_home_enc, phone_mobile_enc, street_enc;
+- user_id: the account of the person, if he has one (UNIQUE: one person for
+  one account; foreign key to users, set to NULL if the account is deleted).
+  The account of the logged-in user gives his person:
+	SELECT id FROM person WHERE user_id = :me   {"me": "SESSION=>user|id"}
+- erased_on: right to be forgotten, date the personal data was erased (the
+  line stays, for the links of other tables).
+Module "Persons" (generator line text_id person): super-admins, logical
+delete; other roles get their rights in LABO. The first setup creates the
+table and the module after users. Existing installation:
+	DB_HOST=... DB_NAME=... DB_USER=... DB_PASS=... php maintenance/upgrade_person_audit.php [--dry-run]
+(creates audit_log and person, adds the module, its page and the rights of sa
+in page_with_modules; safe to run again)
+
+Audit log
+---------
+
+Table audit_log (inc/audit_functions.php): who did what, when, on which row.
+Never a value: only the names of the columns changed. One line:
+creation_date, actor_user_id (logged-in user), see_as_user_id (during a "see
+as" preview), action, generator_id, table_name, row_id, columns_changed,
+ip_hash (keyed hash of the IP with a sub-key of LABO_ENC_KEY; NULL without the
+key), prev_hash, hash.
+Actions:
+- login_ok, login_failed (actor: the account if the username is known; the
+  username typed and the password are never written), logout;
+- view, view_row: opening a module (list) or a row of a sensitive module, a
+  module whose table has an encrypted column (name ending with _enc);
+- insert, update, delete, restore: in the transaction of the write; if the
+  line can't be written, the write is cancelled (ko-audit_failed). An update
+  lists only the columns whose value changes (encrypted ones compared in
+  clear); delete / restore: logical_delete (or nothing for a physical delete);
+- export (plugin table_export: made in the browser, which sends to_do
+  audit_event with the number of rows: columns_changed "rows:12"), pdf;
+- see_as: content asked in a "see as" preview;
+- person_erase: reserved for the erasure of a person (maintenance script to come).
+Rights changes (module_permissions, roles, users.roles, page_modules) are the
+insert / update / delete lines of these tables.
+Without the table audit_log (installation not upgraded), the events go to
+logs/audit.log.
+
+Hash chain: each line keeps the hash of the line before (prev_hash) and the
+hash of its own fields and prev_hash. A line changed, removed or inserted
+afterwards breaks the chain:
+	DB_HOST=... DB_NAME=... DB_USER=... DB_PASS=... php maintenance/audit_check.php [--anchor=id:hash]
+(exit code 1 if broken). A log emptied or written again from its start is a
+valid chain: keep out of the db the anchor printed at each check (id and hash
+of the last line) and give it to the next check.
+
+Append only, manual SQL (by an administrator of MariaDB, not the app user).
+Rights given on the whole database (GRANT ... ON db.*) cover audit_log too, so
+the lines are protected by triggers, that refuse UPDATE and DELETE for every
+user:
+	CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log FOR EACH ROW
+		SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_log is append only';
+	CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log FOR EACH ROW
+		SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'audit_log is append only';
+The app user must not be able to remove them: no TRIGGER right (GRANT ALL
+gives it) and no SUPER. Rights of the app user that LABO needs (the table
+wizard creates and changes tables):
+	GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, DROP,
+		REFERENCES ON labo_db.* TO 'labo_app'@'localhost';
+DROP and TRUNCATE of audit_log stay possible with these rights: the anchor of
+audit_check.php finds them.
+
 Phone (screens up to 700px)
 ---------------------------
 

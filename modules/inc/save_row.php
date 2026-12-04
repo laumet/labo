@@ -54,13 +54,7 @@ if (labo_page_mode()) {
 }
 
 // "see as" is a preview: the row is saved with the rights and the identity of the logged-in user
-if (isset($_POST['see_as']) && $_POST['see_as'] != $_SESSION['user']['id']) {
-	labo_log('audit', 'Row saved during a see as preview.', array(
-		'actor_user_id' => $_SESSION['user']['id'],
-		'see_as_user_id' => is_scalar($_POST['see_as']) ? (string) $_POST['see_as'] : '',
-		'generator_id' => $generator['id']
-	));
-}
+// (the audit line of the write keeps both, see below)
 
 if ($generator['display'] == null || $generator['display'] == '') {
 	exit('ko-impossible_request');
@@ -151,6 +145,8 @@ if (is_countable($inputs) && count($inputs) > 0) {
 
 	// columns ending with _enc: encrypted (inc/crypto_functions.php), never written in clear
 	$enc_columns = array_values(array_filter(array_keys($db_values), 'labo_enc_column'));
+	// values in clear: the audit log compares them with the row (names of the columns changed, never the values)
+	$audit_plain = $db_values;
 	// a value shown locked, or a value of the db that can't be read now (no key, other key: the field shows 🔒,
 	// a number field shows it empty), is never overwritten
 	$enc_current = array();
@@ -196,6 +192,10 @@ if (is_countable($inputs) && count($inputs) > 0) {
 	// a write can't move a row out of what the user sees, nor add a row he could not see
 	try {
 		$db->beginTransaction();
+		$audit_plain = array_intersect_key($audit_plain, $db_values);
+		$audit_columns = $update
+			? labo_audit_changed_columns($db, $generator['table_name'], $_POST['row_id'], $audit_plain)
+			: array_keys(array_filter($audit_plain, function ($v) { return $v !== null && $v !== ''; }));
 		$db_exec = $db->prepare($db_request);
 		if (!$db_exec->execute($db_values)) {
 			$db->rollBack();
@@ -206,7 +206,17 @@ if (is_countable($inputs) && count($inputs) > 0) {
 			$db->rollBack();
 			labo_row_scope_refused($generator, $written_id, $update ? 'update out of the scope' : 'insert out of the scope');
 		}
+		// audit log (inc/audit_functions.php): committed with the row, or the row is not written
+		if (!labo_audit($db, $update ? 'update' : 'insert', array(
+			'see_as_user_id' => isset($_POST['see_as']) && $_POST['see_as'] != $_SESSION['user']['id'] ? $_POST['see_as'] : null,
+			'generator_id' => $generator['id'], 'table' => $generator['table_name'], 'row_id' => $written_id, 'columns' => $audit_columns
+		))) {
+			$db->rollBack();
+			labo_audit_release($db);
+			exit('ko-audit_failed');
+		}
 		$db->commit();
+		labo_audit_release($db);
 	} catch (PDOException $e) {
 		if ($db->inTransaction()) {
 			$db->rollBack();

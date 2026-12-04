@@ -11,13 +11,16 @@ if (!isset($_POST['password']) ||
 }
 
 // every failed attempt: nothing kept in the session (account_functions.php labo_reset_session)
+// audit log (inc/audit_functions.php): the attempts, never the username typed nor the password
 if (!$user || !password_verify($_POST['password'], $user['password'])) {
+	labo_audit($db, 'login_failed', array('actor_user_id' => $user ? $user['id'] : null));
 	labo_reset_session();
 	exit('ko-connect_not_possible');
 }
 
 // account without any existing role (e.g. "me" of the self-registration): no access, before any code is sent
 if (count(labo_user_known_roles($user)) === 0) {
+	labo_audit($db, 'login_failed', array('actor_user_id' => $user['id']));
 	labo_reset_session();
 	exit('ko-no_access');
 }
@@ -40,14 +43,17 @@ if ($user['two_factors_authentication'] === 1) {
 		connect_user($user);
 		$_SESSION['state'] = 'connected';
 		unset($_SESSION['secret_code']);
+		labo_audit($db, 'login_ok', array('actor_user_id' => $user['id']));
 
 		exit('ok-labo_open');
 	} else {
+		labo_audit($db, 'login_failed', array('actor_user_id' => $user['id']));
 		labo_reset_session();
 		exit('ko-connect_not_possible');
 	}
 } else {
 	connect_user($user);
 	$_SESSION['state'] = 'connected';
+	labo_audit($db, 'login_ok', array('actor_user_id' => $user['id']));
 	exit('ok-labo_open');
 }

@@ -242,6 +242,19 @@
 		let sharedColumnWidths = null;
 		const usedSheetNames = new Set();
 		
+		// audit log of LABO (modules/inc/audit_event.php): one line per module exported, with the number of rows
+		containers.forEach(container => {
+			const m = container.closest('module');
+			const index = m != null ? m.getAttribute('index') : (typeof generator == 'string' ? generator : null);
+			if (index == null || typeof ajaxPost != 'function') { return; }
+			const f = new FormData();
+			f.append('to_do', 'audit_event');
+			f.append('event', 'export');
+			f.append('index', index);
+			f.append('rows', container.querySelectorAll('row:not(.hidden)').length);
+			ajaxPost(labSwapUrl, f, function (r) { if (r.substr(0, 2) != 'ok') { console.log('audit export', r); } });
+		});
+
 		// loop on containers
 		containers.forEach(container => {
 			// if number of containers is 1, the title of the workbook and of the sheet will be the title of the page.

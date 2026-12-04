@@ -25,6 +25,12 @@ $d_selector->execute(array('id' => $_POST['generator']));
 $selector = $d_selector->fetch();
 $d_selector->closeCursor();
 
+// audit log (inc/audit_functions.php): every PDF, sensitive or not, before it is made
+if ($selector && function_exists('labo_audit')) {
+	labo_audit($db, 'pdf', array('see_as_user_id' => $see_as['id'] != $_SESSION['user']['id'] ? $see_as['id'] : null,
+		'generator_id' => $selector['id'], 'table' => $selector['table_name'], 'row_id' => isset($_POST['row']) && is_scalar($_POST['row']) ? $_POST['row'] : null));
+}
+
 $pdf = new PDF();
 if (is_file(__DIR__ . '/define_content.php')) {
 	require_once(__DIR__ . '/define_content.php');

@@ -14,7 +14,11 @@ if (isset($_POST['see_as']) && $_SESSION['roles']['max_level'] >= 90) {
     $d_sa->execute(array('id' => $_POST['see_as']));
     $see_as = $d_sa->fetch(PDO::FETCH_ASSOC);
     $d_sa->closeCursor();
-    $d_sa->closeCursor();
+}
+// audit log (inc/audit_functions.php): a "see as" preview, the views of sensitive modules (table with encrypted columns)
+$audit_see_as = $see_as && $see_as['id'] != $_SESSION['user']['id'] ? (int) $see_as['id'] : null;
+if ($audit_see_as !== null && $_POST['to_do'] === 'get_content') {
+	labo_audit($db, 'see_as', array('see_as_user_id' => $audit_see_as, 'generator_id' => is_numeric($_POST['index']) ? $_POST['index'] : null));
 }
 
 switch ($_POST['to_do']) {
@@ -24,6 +28,7 @@ switch ($_POST['to_do']) {
 		} else if (isset($_POST['module_splash'])) {
 			// module opened in a splash by an input module, filtered on a value (js/module_splash.js)
 			labo_module_splash_content($_POST['index']);
+			labo_audit_module_view($db, $_POST['index'], 'view', null, $audit_see_as);
 		} else if (isset($page_access) && $page_access['type'] === 'page') {
 			// page_with_modules: the modules of the page the user can view (checked in check_hability.php), in order
 			// one headertab per module, moved to the top bar by js/script.js labSetContent()
@@ -41,10 +46,12 @@ switch ($_POST['to_do']) {
 				$content .= '<module index="' . (int) $module['generator_id'] . '" page="' . (int) $page_access['page_id'] . '" key="module_' . (int) $module['generator_id'] . '"';
 				$content .= $i_module > 0 ? ' class="hidden">' : '>';
 				defineContent($module['generator_id']);
+				labo_audit_module_view($db, $module['generator_id'], 'view', null, $audit_see_as);
 				$content .= '</module>';
 			}
 		} else {
 			defineContent($_POST['index']);
+			labo_audit_module_view($db, $_POST['index'], 'view', null, $audit_see_as);
 		}
 	break;
 	case 'get_empty_row':
@@ -61,6 +68,7 @@ switch ($_POST['to_do']) {
 	case 'get_row' :
 		if (isset($_POST['row'])) {
 			defineRow($_POST['index'], $_POST['row']);
+			labo_audit_module_view($db, $_POST['index'], 'view_row', $_POST['row'], $audit_see_as);
 		} else {
 			exit('ko-request_not_valid');
 		}

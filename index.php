@@ -6,6 +6,11 @@ session_start();
 require_once __DIR__ . '/inc/basis_functions.php';
 
 if (isset($_GET['page']) && $_GET['page'] === 'deconnexion') {
+	// audit log (inc/audit_functions.php)
+	if (isset($_SESSION['user']['id'])) {
+		require_once __DIR__ . '/core/connect_db.php';
+		labo_audit($db, 'logout');
+	}
 	$_SESSION = array();
 	session_destroy();
 	header('Location: ' . labo_url());

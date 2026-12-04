@@ -2061,8 +2061,8 @@ function deleteRow ($table, $row) {
     switch ($authorisation['can_delete']) {
         case 1:
             // physical delete
-            $delete = $db->prepare('DELETE FROM ' . $table . ' WHERE id = :id');
-            if ($delete->execute(array('id' => $row))) {
+            // with its audit line (inc/audit_functions.php)
+            if (labo_audit_write($db, 'DELETE FROM ' . $table . ' WHERE id = :id', array('id' => $row), 'delete', labo_audit_delete_context($table, $row))) {
                 if (!isset($return_string)) {$return_string ='ok-row_deleted'; }
             } else {
                 exit('ko-fail_deleting_in_db');
@@ -2070,8 +2070,7 @@ function deleteRow ($table, $row) {
             break;
         case 2:
             // logical delete
-            $logical_delete = $db->prepare('UPDATE ' . $table . ' SET logical_delete = 1 WHERE id = :id');
-            if ($logical_delete->execute(array('id' => $row))) {
+            if (labo_audit_write($db, 'UPDATE ' . $table . ' SET logical_delete = 1 WHERE id = :id', array('id' => $row), 'delete', labo_audit_delete_context($table, $row, array('logical_delete')))) {
                   if (!isset($return_string)) {$return_string ='ok-row_logical_deleted'; }
             } else {
                 exit('ko-fail_logical_deleting_in_db');
@@ -2083,6 +2082,15 @@ function deleteRow ($table, $row) {
     return $return_string;
 }
 
+// audit line of a delete / restore: module found by delete_row.php / restore_row.php ($scope_generator)
+function labo_audit_delete_context ($table, $row, $columns = array()) {
+    global $scope_generator;
+    $context = labo_audit_module_context(isset($scope_generator) ? $scope_generator : null, $row);
+    $context['table'] = $table;
+    $context['columns'] = $columns;
+    return $context;
+}
+
 function restoreRow ($table, $row) {
     global $db, $authorisation;
 
@@ -2092,8 +2100,7 @@ function restoreRow ($table, $row) {
     }    
 
     // restore row is only on logical delete
-    $logical_delete = $db->prepare('UPDATE ' . $table . ' SET logical_delete = 0 WHERE id = :id');
-    if ($logical_delete->execute(array('id' => $row))) {
+    if (labo_audit_write($db, 'UPDATE ' . $table . ' SET logical_delete = 0 WHERE id = :id', array('id' => $row), 'restore', labo_audit_delete_context($table, $row, array('logical_delete')))) {
         exit('ok-row_logical_restored');
     } else {
         exit('ko-fail_logical_restoring_in_db');

@@ -17,6 +17,9 @@ include __DIR__ . '/../inc/site_default.php';
 
 if (isset($_POST['to_do'])) {
 	if ($_POST['to_do'] == 'disconnect') {
+		if (isset($_SESSION['user']['id'])) {
+			labo_audit($db, 'logout');
+		}
 		session_destroy();
 		header('Location: ' . labo_url());
 	}
@@ -69,6 +72,7 @@ if (isset($_POST['to_do'])) {
 			$user = get_user();
 			if (!$user || $user == null || !is_countable($user) || count($user) == 0) {
 				// unknown user: nothing kept from the attempt, same answer as a wrong password (doesn't tell if the account exists)
+				labo_audit($db, 'login_failed', array('actor_user_id' => null));
 				labo_reset_session();
 				exit('ko-connect_not_possible');
 			}

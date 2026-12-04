@@ -61,8 +61,8 @@ class FakeDb {
 		if (strpos($sql, 'COUNT(*)') !== false) {
 			return 0;
 		}
-		// table wizard: not installed yet
-		if (strpos($sql, 'table_wizard') !== false) {
+		// table wizard, module Persons: not installed yet
+		if (strpos($sql, 'table_wizard') !== false || strpos($sql, '"person"') !== false) {
 			return false;
 		}
 		return ++$this->next_id;
@@ -153,7 +153,7 @@ section('4. Installer run (fake database)');
 $db = new FakeDb();
 $db->installed_mode = 'single_generator_per_page';
 labo_create_basis_tables('single_generator_per_page');
-check('single_generator_per_page: no page tables created', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'users'));
+check('single_generator_per_page: no page tables created (audit_log, person after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'users', 'audit_log', 'person'));
 $settings = $db->executed_with('INSERT IGNORE INTO labo_settings');
 check('mode saved at installation', count($settings) === 1 && $settings[0]['values']['v'] === 'single_generator_per_page');
 check('single_generator_per_page: no page or permission line', count($db->executed_with('page_modules')) === 0);
@@ -161,9 +161,10 @@ check('single_generator_per_page: no page or permission line', count($db->execut
 $db = new FakeDb();
 $db->installed_mode = 'page_with_modules';
 labo_create_basis_tables('page_with_modules');
-check('page_with_modules: page tables created before users', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users'));
-check('page_with_modules: 7 modules on the Administration page + the table wizard on its page', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 8);
-check('page_with_modules: 8 permissions for sa (with the table wizard)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 8);
+check('page_with_modules: page tables created before users (audit_log, person after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users', 'audit_log', 'person'));
+check('page_with_modules: 7 modules on the Administration page + the table wizard and Persons on their pages', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 9);
+check('page_with_modules: 9 permissions for sa (with the table wizard and Persons)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 9);
+check('page_with_modules: page of Persons', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'person'; })) === 1);
 check('page_with_modules: page of the table wizard', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'table_wizard'; })) === 1);
 
 $db = new FakeDb();
@@ -776,6 +777,46 @@ $_SESSION = $sc_session;
 foreach (array('save_row.php' => "labo_row_in_scope(\$db, \$generator, \$written_id)", 'delete_row.php' => 'labo_row_in_scope($db, $scope_generator', 'restore_row.php' => 'labo_row_in_scope($db, $scope_generator') as $sc_file => $sc_call) {
 	check('scope: ' . $sc_file . ' checks the scope', strpos(file_get_contents($root . '/modules/inc/' . $sc_file), $sc_call) !== false);
 }
+
+section('Audit log (inc/audit_functions.php)');
+require_once $root . '/inc/audit_functions.php';
+require_once $root . '/inc/person_functions.php';
+$au_line = array('creation_date' => '2026-12-04 10:00:00', 'actor_user_id' => 1, 'see_as_user_id' => null, 'action' => 'update', 'generator_id' => 3,
+	'table_name' => 'person', 'row_id' => '5', 'columns_changed' => 'firstname', 'ip_hash' => null, 'prev_hash' => LABO_AUDIT_GENESIS);
+$au_hash = labo_audit_hash($au_line);
+check('audit: hash of a line is the same when computed again', $au_hash === labo_audit_hash($au_line) && strlen($au_hash) === 64);
+check('audit: a field changed or another prev_hash gives another hash', labo_audit_hash(array('row_id' => '6') + $au_line) !== $au_hash
+	&& labo_audit_hash(array('prev_hash' => str_repeat('1', 64)) + $au_line) !== $au_hash);
+check('audit: null and empty text give the same hash (a NULL read back from the db)', labo_audit_hash(array('see_as_user_id' => '') + $au_line) === $au_hash);
+$au_sql = labo_audit_table_sql();
+check('audit: table without logical_delete nor modification_date (lines never changed)', strpos($au_sql, 'logical_delete') === false && strpos($au_sql, 'ON UPDATE') === false
+	&& strpos($au_sql, 'prev_hash CHAR(64) NOT NULL') !== false);
+$au_key = getenv('LABO_ENC_KEY');
+putenv('LABO_ENC_KEY');
+labo_enc_key(true);
+check('audit: no IP hash without LABO_ENC_KEY (a plain hash of an IP is found again)', labo_audit_ip_hash('192.0.2.1') === null);
+putenv('LABO_ENC_KEY=' . base64_encode(str_repeat('k', 32)));
+labo_enc_key(true);
+check('audit: IP hash keyed, same IP same hash, not the plain sha256', labo_audit_ip_hash('192.0.2.1') === labo_audit_ip_hash('192.0.2.1')
+	&& labo_audit_ip_hash('192.0.2.1') !== hash('sha256', '192.0.2.1') && labo_audit_ip_hash('192.0.2.1') !== labo_audit_ip_hash('192.0.2.2'));
+$au_key === false ? putenv('LABO_ENC_KEY') : putenv('LABO_ENC_KEY=' . $au_key);
+labo_enc_key(true);
+check('audit: writes in a transaction with the row (save_row, delete, restore)', strpos(file_get_contents($root . '/modules/inc/save_row.php'), "exit('ko-audit_failed')") !== false
+	&& substr_count(file_get_contents($root . '/modules/inc/constructor_swap_functions.php'), 'labo_audit_write($db') === 3);
+check('audit: login ok / failed and logout written', substr_count(file_get_contents($root . '/account/inc/try_connect.php'), "labo_audit(\$db, 'login_") === 5
+	&& strpos(file_get_contents($root . '/index.php'), "labo_audit(\$db, 'logout')") !== false);
+
+section('Person (inc/person_functions.php)');
+$pe_sql = labo_person_table_sql(LABO_BASE_COLUMNS);
+check('person: base columns, user_id unique, linked to users (users unchanged)', strpos($pe_sql, 'logical_delete') !== false && strpos($pe_sql, 'UNIQUE KEY user_id (user_id)') !== false
+	&& strpos($pe_sql, 'REFERENCES users (id) ON DELETE SET NULL') !== false && strpos(labo_basis_tables_sql('page_with_modules')['users'], 'person') === false);
+$pe_display = labo_person_display();
+$pe_columns = array_column($pe_display, 'column_name');
+check('person: private data encrypted (birth date, private e-mail, phones, street)', count(array_intersect(array('birth_date_enc', 'email_private_enc', 'phone_home_enc', 'phone_mobile_enc', 'street_enc'), $pe_columns)) === 5);
+check('person: every column of the display is a column of the table', count(array_filter($pe_columns, function ($c) use ($pe_sql) { return strpos($pe_sql, "\t" . $c . ' ') === false; })) === 0);
+check('person: erased_on shown, never edited', $pe_display[(string) (array_search('erased_on', $pe_columns) + 1)]['input']['type'] === 'display');
+check('person: generator line (text_id person, logical delete, sa)', labo_person_generator_line()['text_id'] === 'person' && labo_person_generator_line()['can_delete'] === 2
+	&& json_decode(labo_person_generator_line()['display'], true) === $pe_display);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
