@@ -1,10 +1,12 @@
 <script>
-    let mailButton = document.getElementById('plugin_mail_button');
-    if (mailButton != null) {
-        mailButton.addEventListener('click', () => {
-            addRow(mailButton);
-        })
-    }
+    let mailButton = document.getElementById('plugin_mail_button'); // shown / hidden by mailSetEditor
+    // events: delegated (labOn, modules/js/labo_events.js, loaded before the scripts of the plugins)
+    // mail button of the top bar
+    labOn('click', '#plugin_mail_button', (button) => { addRow(button); });
+    // close button of the splash "message sent"
+    labOn('click', 'splashcontainer .plugin_mail_close_splash', () => { splashCloser.click(); });
+    // template select of the mail splash: loads the template
+    labOn('change', 'select[id^="mail_plugin_none_"]', (select) => { getModell(select.value); });
 
     function mailSendedEndSplash(v) {
         console.log(v);
@@ -25,13 +27,7 @@
             })
         }
         splashContainer.innerHTML = htmlContainer + htmlContent + htmlContentDetails + htmlContentDetailsElts + htmlContentDetailsEnd + htmlContainerEnd;
-
-        let pluginSplashCloser = splashContainer.querySelector('.plugin_mail_close_splash');
-        if (pluginSplashCloser != null) {
-            pluginSplashCloser.addEventListener('click', () => { splashCloser.click(); })
-        }
-
-        // .expandable: toggled by the delegated click of LABO (modules/js/script.js)
+        // .plugin_mail_close_splash and .expandable: delegated clicks
      }
 
     function setMailSplash (w) {
@@ -91,14 +87,7 @@
                 }
             }
         }
-
-        // get change to load modell
-        let modellSelect = document.querySelector('select[id^="mail_plugin_none_"]');
-        if (modellSelect != null) {
-            modellSelect.addEventListener('change', () => {
-                getModell(modellSelect.value)
-            });
-        }
+        // change of the template select: delegated (top of this script)
     }
 
     function mailInputChange () {

@@ -81,6 +81,13 @@ function labAssistTranslateButton (className, inputs, status) {
 }
 labOn('mousedown', '.lab_assist_translate', (button, e) => e.preventDefault()); // the focused input stays the source
 labOn('click', '.lab_assist_translate', (button) => { if (button.labTranslate) { button.labTranslate(); } });
+// chips of the prompt splash of an input ai (labAiPromptSplash): insert {column} at the cursor of the prompt
+labOn('mousedown', '.lab_ai_chip', (chip, e) => e.preventDefault()); // the prompt keeps the focus and the cursor
+labOn('click', '.lab_ai_chip', (chip) => {
+    let area = chip.closest('.lab_opener_splash').querySelector('.lab_ai_prompt');
+    area.setRangeText('{' + chip.dataset.column + '}', area.selectionStart, area.selectionEnd, 'end');
+    area.focus();
+});
 
 function labSetupOpeners (container) {
     if (!container) { return; }
@@ -541,12 +548,7 @@ function labAiPromptSplash (field, config, button) {
         let fieldLabel = fields[c].id ? document.querySelector('label[for="' + CSS.escape(fields[c].id) + '"]') : null;
         chip.textContent = fieldLabel && fieldLabel.textContent.trim() !== '' ? fieldLabel.textContent.trim() : c;
         chip.title = '{' + c + '} = ' + labAiFieldText(fields[c]).slice(0, 80);
-        chip.addEventListener('mousedown', (e) => e.preventDefault());
-        chip.addEventListener('click', () => {
-            let start = area.selectionStart, end = area.selectionEnd;
-            area.setRangeText('{' + c + '}', start, end, 'end');
-            area.focus();
-        });
+        chip.dataset.column = c; // mousedown / click: delegated (below)
         chips.appendChild(chip);
     });
 

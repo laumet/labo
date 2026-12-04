@@ -345,11 +345,25 @@ Migrated (js/script.js, below setEditor):
   (labClick, labInput, labChange, labDrop, labRawInput, labRawUpdate); the
   routes are registered at the first editor (the file is loaded in the head,
   before labo_events.js).
-Kept on their element (one element, or only while a splash is open): the
-global splashcloser, the arrows of the module tabs, the menu resizer, the
-keys and buttons of the splashes, the file gallery, the internal events of
+- the files of the gallery splash (select / unselect) and the {column}
+  chips of the prompt splash of an input ai;
+- the plugins: pdf and table_export through their buttons
+  (class="other_buttons" function="..."), mail with labOn.
+Kept on their element (one element, window / document, or only while a
+splash is open): the global splashcloser, the arrows of the module tabs, the
+menu resizer, the keys and buttons of the splashes, the internal events of
 the text editor (Quill), the document listeners of the zoom and of the
-language switcher.
+language switcher, the forms of the account pages (pages without
+labo_events.js).
+
+Plugins: don't attach listeners to the elements either.
+- a button calling a function of the plugin: class="other_buttons" and
+  function="myFunction" (called with the button, in the editor and the
+  splash), see plugins/pdf/editing_tools.php;
+- any other event: labOn(type, selector, handler) in the scripts.php of the
+  plugin (loaded after modules/js/labo_events.js), see plugins/mail/scripts.php;
+  a selector specific to the plugin (an id or a class with its name), and
+  scoped to splashcontainer for the elements of its splash.
 
 Radio buttons: their name is unique in the page (column_row_token: two
 modules can show the same column of the same row id, and a radio group is all

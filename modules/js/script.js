@@ -597,23 +597,6 @@ function filterAdapt () {
                 cbfc.appendChild(item);
             }
             filter.input.after(cbfc);
-
-            /*
-            content = newFilter.querySelectorAll('input, label');
-            if (content.length > 0) {
-                let counter = 0;
-                content.forEach(c => {
-                    if (c.tagName == 'INPUT') {
-                        c.id = 'IN_' + counter;
-                        c.addEventListener('change', filterRow);
-                    } else if (c.tagName == 'LABEL') {
-                        c.htmlFor = 'IN_' + counter;
-                        counter++;
-                    }
-
-                })                    
-            }
-            */
             break;
         case 'RADIOBOX' :
              // hide filter input text
@@ -1600,26 +1583,19 @@ function editFileList (b) {
             window.location.href = '';
         } else if (r.substr(0, 5) == 'ok-sp') {
             setSplash(r.substr(6));
-            // get all file elements
+            // click on the file elements: delegated (below), they fill this file list
+            splashContainer.labFileList = fl;
             setFileContent(fl);
-            let fe = splashContainer.querySelectorAll('fileelement');
-            console.log('setting file elements', fe)
-            if (fe.length > 0) {
-                fe.forEach((i) => {
-                    i.addEventListener('click', () => {
-                        if (i.getAttribute('selected') == null) {
-                            i.setAttribute('selected', '');
-                        } else {
-                            i.removeAttribute('selected');
-
-                        }
-                        setFileContent(fl);
-                    })
-                })
-            }
         }
     })
 }
+
+// a file of the gallery splash: selected / unselected, the hidden input of the file list follows
+labOn('click', 'splashcontainer fileelement', (el) => {
+    if (splashContainer.labFileList == null) { return; }
+    el.toggleAttribute('selected');
+    setFileContent(splashContainer.labFileList);
+});
 
 // END OF FILE GALERY /////////////////////////////////////////
 
