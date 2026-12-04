@@ -8,9 +8,13 @@ $home_roles = array_values(array_intersect(labo_session_user_roles(), isset($_SE
 $home_role = count($home_roles) > 0 ? $home_roles[0] : '';
 
 // menu entry of a page
+// translated title (pages.title saved by lang_text or a closed json): text of the page language, the others for the switcher
 function labo_page_menu_bloc ($page) {
-    $page_title = htmlspecialchars($page['title'], ENT_QUOTES, 'UTF-8');
-    return '<bloc index="page_' . (int) $page['id'] . '" role="pages" title="' . $page_title . '">' . labo_menu_bloc_content($page_title, $page['icon']) . '</bloc>';
+    $page_title = htmlspecialchars(labo_text($page['title']), ENT_QUOTES, 'UTF-8');
+    $langs = labo_text_langs($page['title']);
+    $escaped = $langs ? array_map(function ($t) { return htmlspecialchars($t, ENT_QUOTES, 'UTF-8'); }, $langs) : null;
+    return '<bloc index="page_' . (int) $page['id'] . '" role="pages" title="' . $page_title . '"' . labo_text_attr($langs, 'title') . '>'
+        . labo_menu_bloc_content($page_title, $page['icon'], '', labo_text_attr($escaped)) . '</bloc>';
 }
 ?>
         <tabs class="hidden">

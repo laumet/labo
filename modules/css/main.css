@@ -197,6 +197,34 @@ splashfilegalery, listfilegalery { display: grid; gap: 1rem; grid-template-colum
 splashfilegalery { heigth: auto; max-height: 70vh; overflow-y: auto; width: calc(100vw - 30vh); display: grid; gap: 1rem; }
 listfilegalery { grid-template-columns: repeat(auto-fit, minmax(min(10vw, 100%), 1fr)) }
 fileelement { display: flex; flex-direction: row; width: auto; flex-wrap: wrap; word-wrap: break-word; word-break: break-all; align-items: center; border: 4px solid transparent; width: fit-content; }
+/* json and lang_text fields shown closed, edited in a splash of their own (js/field_opener.js) */
+.opener_hidden { display: none !important; }
+.field_opener { display: flex; align-items: center; gap: 0.5rem; width: 20em; max-width: 100%; min-height: 2rem; padding: 0.2rem 0.4rem; background: var(--light); border: 1px solid #b9c5c4; border-radius: 0.3rem; }
+textarea.json_editor + .field_opener { width: 30em; }
+.field_opener_preview { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+textarea.json_editor + .field_opener .field_opener_preview { font-family: monospace; font-size: 90% !important; color: #555; }
+.field_opener_preview.empty::before { content: "—"; color: #999; }
+.field_opener_preview.invalid { color: #b00 !important; }
+.field_opener_langs { margin-left: 0.6rem; font-size: 70% !important; font-weight: bold; color: var(--second); }
+.field_opener_edit { flex: 0 0 1.6rem; height: 1.6rem; background: url("../icons/edit.svg") center / contain no-repeat; cursor: pointer; }
+.lab_opener_splash { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; }
+.lab_opener_bg { position: absolute; inset: 0; background: var(--second); opacity: 0.85; }
+.lab_opener_box { position: relative; width: min(90vw, 60rem); max-height: 85vh; display: flex; flex-direction: column; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.35) 0 10px 30px; }
+.lab_opener_head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; font-size: 1.3rem; }
+.lab_opener_tools { display: flex; gap: 0.6rem; }
+.lab_opener_tools span { width: 2rem; height: 2rem; background: center / contain no-repeat; cursor: pointer; }
+.lab_opener_tools span:hover { opacity: 0.7; }
+.lab_opener_reset { background-image: url("../icons/reset.svg") !important; }
+.lab_opener_valid { background-image: url("../icons/valid.svg") !important; }
+.lab_opener_close { background-image: url("../icons/close.svg") !important; }
+.lab_opener_body { flex: 1 1 auto; overflow: auto; }
+.lab_opener_json { width: 100% !important; min-height: 50vh; font-family: monospace; font-size: 1rem; }
+.lab_opener_lang { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem 0; }
+.lab_opener_lang span { flex: 0 0 2.5rem; font-weight: bold; color: var(--second); }
+.lab_opener_lang input { flex: 1 1 auto; width: auto !important; padding: 0.3rem; font-size: 1.1rem; }
+.lab_opener_key span { flex: 0 0 auto; min-width: 2.5rem; max-width: 40%; overflow-wrap: anywhere; }
+.lab_opener_status { min-height: 1.2em; margin-top: 0.5rem; color: #b00; }
+
 splashfilegalery fileelement[selected] { border: 4px solid greenyellow; }
 listfilegalery fileelement img {height: 3rem; width: auto; padding-right: 1rem; }
 totaliser {margin-left: 1em; font-weight: bold;}

@@ -142,6 +142,82 @@ function fileList ($fileList, $display = 'both', $path = '', $plugins = false) {
 // languages available on the site (a lang/xx.json file must exist for each)
 const LABO_LANGS = array('en', 'fr', 'de');
 
+// keys of a closed json (display: "input": {"type": "json", "keys": ...}), opened with one field per key
+// keys: a list ["code", "label"] or a text "code, label"; a name starting with @ is an external list (labo_json_key_list),
+// e.g. "@langs" => en, fr, de; lists and names can be mixed: ["code", "@langs"]
+function labo_json_keys ($keys) {
+    if (is_string($keys)) { $keys = explode(',', $keys); }
+    if (!is_array($keys)) { return array(); }
+    $result = array();
+    foreach ($keys as $key) {
+        if (!is_string($key) && !is_int($key)) { continue; }
+        $key = trim((string) $key);
+        if ($key === '') { continue; }
+        if ($key[0] !== '@') {
+            $result[] = $key;
+            continue;
+        }
+        $list = labo_json_key_list(substr($key, 1));
+        if ($list === null) {
+            if (function_exists('labo_log')) {
+                labo_log('core', 'Unknown key list of a json input.', array('list' => $key));
+            }
+            continue;
+        }
+        foreach ($list as $item) { $result[] = (string) $item; }
+    }
+    return array_values(array_unique($result));
+}
+
+// external lists of keys for the closed json: add a case to offer a new list
+function labo_json_key_list ($name) {
+    switch ($name) {
+        case 'langs' : return LABO_LANGS;
+    }
+    return null;
+}
+
+// TRANSLATED TEXTS of the configuration (label, placeholder of the display, titles of modules and pages)
+// a plain text, or one text per language: {"fr": "Niveau", "en": "Level", "de": "Stufe"}
+// (an array of a decoded display, or a JSON text saved in a column by the inputs lang_text / closed json)
+
+// texts per language of a value, null for a plain text (only an object with at least one key of LABO_LANGS)
+function labo_text_langs ($value) {
+    if (is_string($value) && strlen($value) > 1 && $value[0] === '{') {
+        $value = json_decode($value, true);
+    }
+    if (!is_array($value) || !$value) { return null; }
+    $langs = array();
+    foreach ($value as $lang => $text) {
+        if (!is_string($lang) || !is_scalar($text)) { return null; }
+        if (in_array($lang, LABO_LANGS, true)) { $langs[$lang] = (string) $text; }
+    }
+    return $langs ? $langs : null;
+}
+
+// text in the language of the page; missing (or empty): english, then the first text given
+function labo_text ($value) {
+    $langs = labo_text_langs($value);
+    if ($langs === null) {
+        return is_scalar($value) ? (string) $value : '';
+    }
+    $lang = labo_lang();
+    if (isset($langs[$lang]) && $langs[$lang] !== '') { return $langs[$lang]; }
+    if (isset($langs['en']) && $langs['en'] !== '') { return $langs['en']; }
+    foreach ($langs as $text) {
+        if ($text !== '') { return $text; }
+    }
+    return '';
+}
+
+// attribute of an element showing a translated text, so the language switcher changes it without reload (labTranslate,
+// js/labo_basis.js): data-lang-text (content), data-lang-placeholder, data-lang-title; '' for a plain text
+function labo_text_attr ($value, $target = 'text') {
+    $langs = labo_text_langs($value);
+    if ($langs === null) { return ''; }
+    return ' data-lang-' . $target . '="' . htmlspecialchars(json_encode($langs), ENT_QUOTES, 'UTF-8') . '"';
+}
+
 // define the language of the page: session, then browser language, then english
 function labo_lang () {
 

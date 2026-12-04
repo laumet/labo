@@ -1,6 +1,6 @@
 const generatorDisplayInputTypes = [
     'text', 'tel', 'number', 'text_empty', 'select', 'checkbox', 'radio',
-    'textarea', 'text_editor', 'db_selector', 'db_checkboxes', 'json',
+    'textarea', 'text_editor', 'db_selector', 'db_checkboxes', 'json', 'lang_text',
     'display', 'mailto', 'display_on_db', 'hidden', 'file', 'thumb', 'file_list'
 ];
 
@@ -19,7 +19,8 @@ function getGeneratorTableNames(textarea) {
 function setupGeneratorDisplayEditors(container) {
     if (!container) { return; }
 
-    container.querySelectorAll('textarea.json_editor[table="generator"][column="display"]').forEach(textarea => {
+    // fields with an opener (js/field_opener.js) are edited in its splash, never inline
+    container.querySelectorAll('textarea.json_editor[table="generator"][column="display"]:not([data-opener="true"])').forEach(textarea => {
         if (textarea.dataset.generatorDisplayInitialized === 'true') { return; }
         textarea.dataset.generatorDisplayInitialized = 'true';
 
@@ -132,6 +133,43 @@ function setupGeneratorDisplayEditors(container) {
             text.textContent = labelText;
             label.append(text, control);
             return label;
+        }
+
+        // translated text (label, placeholder): one input per language (labLangs, js/labo_basis.js)
+        // the same text everywhere => plain text, all empty => '', else {"fr": "...", "en": "..."} (labo_text on the server)
+        function makeLangTextInput(value, onChange) {
+            const langs = typeof labLangs !== 'undefined' ? labLangs : ['en'];
+            const box = document.createElement('span');
+            box.className = 'generator-display-langs';
+            const object = value !== null && typeof value === 'object' && !Array.isArray(value) ? value : null;
+            const inputs = {};
+            langs.forEach(lang => {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.lang = lang;
+                input.placeholder = lang.toUpperCase();
+                input.title = lang.toUpperCase();
+                input.value = object ? (object[lang] == null ? '' : String(object[lang])) : (value == null ? '' : String(value));
+                input.addEventListener('input', () => {
+                    const values = {};
+                    langs.forEach(l => { if (inputs[l].value.trim() !== '') { values[l] = inputs[l].value.trim(); } });
+                    const texts = Object.values(values);
+                    if (texts.length === 0) { onChange(''); return; }
+                    if (texts.length === langs.length && texts.every(t => t === texts[0])) { onChange(texts[0]); return; }
+                    onChange(values);
+                });
+                inputs[lang] = input;
+                box.appendChild(input);
+            });
+            return box;
+        }
+
+        // text of a translated value in the language of the page (heading of a field)
+        function langTextShown(value) {
+            if (value !== null && typeof value === 'object') {
+                return typeof labPickLang === 'function' ? labPickLang(value) : Object.values(value).find(Boolean) || '';
+            }
+            return value || '';
         }
 
         function makeTextInput(value, onChange) {
@@ -264,6 +302,15 @@ function setupGeneratorDisplayEditors(container) {
                         }
                         syncTextarea();
                     });
+                } else if (options.langs) {
+                    control = makeLangTextInput(currentValue ?? '', value => {
+                        if (value === '') {
+                            delete entry.input[key];
+                        } else {
+                            entry.input[key] = value;
+                        }
+                        syncTextarea();
+                    });
                 } else {
                     control = makeTextInput(currentValue ?? '', value => {
                         if (value === '') {
@@ -286,7 +333,7 @@ function setupGeneratorDisplayEditors(container) {
                 addSetting('min', 'Valeur minimale');
                 addSetting('max', 'Valeur maximale');
                 addSetting('step', 'Incrément');
-                addSetting('placeholder', 'Texte indicatif');
+                addSetting('placeholder', 'Texte indicatif', { langs: true });
                 addSetting('function', 'Fonction personnalisée');
             } else if (type === 'checkbox') {
                 const formatParts = String(entry.input.format ?? 'checked#unchecked').split('#');
@@ -354,8 +401,11 @@ function setupGeneratorDisplayEditors(container) {
                 addSetting('content_on_field', 'Colonne de correspondance');
                 addSetting('content_display', 'Colonnes affichées (séparées par des virgules)', { list: true });
             } else if (type === 'text' || type === 'tel' || type === 'text_empty' || type === 'textarea' || type === 'text_editor') {
-                addSetting('placeholder', 'Texte indicatif');
+                addSetting('placeholder', 'Texte indicatif', { langs: true });
                 addSetting('function', 'Fonction personnalisée');
+            } else if (type === 'json') {
+                // closed json: one field per key, @langs = languages of LABO (labo_json_keys, inc/basis_functions.php)
+                addSetting('keys', 'Clés fixes (séparées par des virgules, @langs = langues)', { list: true });
             } else if (type === 'file_list') {
                 addSetting('display', 'Types de fichiers affichés', { list: true });
             }
@@ -375,7 +425,7 @@ function setupGeneratorDisplayEditors(container) {
                 const heading = document.createElement('div');
                 heading.className = 'generator-display-field-heading';
                 const name = document.createElement('strong');
-                name.textContent = entry.label || entry.column_name || `Élément ${index + 1}`;
+                name.textContent = langTextShown(entry.label) || entry.column_name || `Élément ${index + 1}`;
                 const actions = document.createElement('div');
                 actions.className = 'generator-display-actions';
                 const dragHandle = makeButton('↕', () => {});
@@ -458,14 +508,14 @@ function setupGeneratorDisplayEditors(container) {
 
                 const columnControl = makeTextInput(entry.column_name, value => {
                     entry.column_name = value;
-                    name.textContent = entry.label || value || `Élément ${index + 1}`;
+                    name.textContent = langTextShown(entry.label) || value || `Élément ${index + 1}`;
                     syncTextarea();
                 });
                 grid.appendChild(makeLabeledControl('Colonne de la base de données', columnControl));
 
-                const labelControl = makeTextInput(entry.label ?? '', value => {
+                const labelControl = makeLangTextInput(entry.label ?? '', value => {
                     entry.label = value;
-                    name.textContent = value || entry.column_name || `Élément ${index + 1}`;
+                    name.textContent = langTextShown(value) || entry.column_name || `Élément ${index + 1}`;
                     syncTextarea();
                 });
                 grid.appendChild(makeLabeledControl('Libellé affiché', labelControl));

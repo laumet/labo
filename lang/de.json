@@ -94,5 +94,10 @@
     "plugins.changed": "Der Plan hat sich geändert. Bitte prüfen und erneut versuchen.",
     "bar.logout": "Abmelden",
     "bar.menu_resize": "Ziehen, um die Breite zu ändern, Doppelklick zum Zurücksetzen",
+    "opener.edit": "Bearbeiten",
+    "opener.reset": "Zurück zum gespeicherten Wert",
+    "opener.valid": "Bestätigen",
+    "opener.close": "Schliessen ohne Änderung",
+    "opener.invalid_json": "Ungültiges JSON:",
     "file_include_not_found": "Die Datei dieses Moduls wurde nicht gefunden."
 }

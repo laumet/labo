@@ -867,7 +867,8 @@ function saveRow (toSaveButton) {
                     f.append(i.getAttribute('name'), window['quill_editor_' + i.id].root.innerHTML);
                 } else if (i.classList.contains('json_editor')) {
                     if (i.value != null && i.value != '') {
-                        f.append(i.name, JSON.stringify(JSON.parse(i.value)));
+                        // closed json: a plain text is converted (js/field_opener.js), a free json not valid is sent as it is
+                        f.append(i.name, typeof labJsonFieldValue === 'function' ? labJsonFieldValue(i) : JSON.stringify(JSON.parse(i.value)));
                     } else {
                         f.append(i.name, null);   
                     }
@@ -1126,6 +1127,10 @@ function setEditor(row = false) {
                 defineToSave(i.getAttribute('row'), i);
             })
         })
+    }
+    // json and lang_text fields shown closed, edited in a splash (js/field_opener.js)
+    if (typeof labSetupOpeners === 'function') {
+        labSetupOpeners(row || editor);
     }
     if (typeof setupGeneratorDisplayEditors === 'function') {
         setupGeneratorDisplayEditors(row || editor);

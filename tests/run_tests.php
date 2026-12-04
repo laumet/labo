@@ -545,6 +545,17 @@ section('User settings (menu width)');
 check('menu width in range kept, rounded', labo_user_setting_clean('menu_width', '24.567') === 24.57);
 check('menu width out of range or not a number refused', labo_user_setting_clean('menu_width', 9) === null && labo_user_setting_clean('menu_width', 51) === null && labo_user_setting_clean('menu_width', 'x') === null);
 check('unknown setting refused', labo_user_setting_clean('color', 20) === null);
+$lang_before = isset($_SESSION['lang']) ? $_SESSION['lang'] : null;
+$_SESSION['lang'] = 'fr';
+check('translated text: language of the page, plain text kept', labo_text(array('fr' => 'Niveau', 'en' => 'Level')) === 'Niveau' && labo_text('Niveau') === 'Niveau' && labo_text(null) === '');
+check('translated text: JSON text of a column read too', labo_text('{"en":"Admin","fr":"Administration"}') === 'Administration');
+check('translated text: missing or empty language => english, then the first', labo_text(array('en' => 'Level', 'de' => 'Stufe')) === 'Level' && labo_text(array('fr' => '', 'de' => 'Stufe')) === 'Stufe');
+check('translated text: an object without language key is not translated', labo_text_langs(array('a' => 'b')) === null && labo_text_langs('{not json') === null && labo_text_langs(array('fr' => array('x'))) === null);
+check('translated text: attribute for the switcher, none for a plain text', labo_text_attr(array('fr' => 'Niveau', 'en' => 'Level')) === ' data-lang-text="{&quot;fr&quot;:&quot;Niveau&quot;,&quot;en&quot;:&quot;Level&quot;}"' && labo_text_attr('Niveau') === '' && strpos(labo_text_attr(array('en' => 'x'), 'placeholder'), ' data-lang-placeholder=') === 0);
+if ($lang_before === null) { unset($_SESSION['lang']); } else { $_SESSION['lang'] = $lang_before; }
+check('closed json: keys from a list or a text', labo_json_keys(array('code', ' label ')) === array('code', 'label') && labo_json_keys('code, label,') === array('code', 'label'));
+check('closed json: @langs gives the languages of LABO', labo_json_keys('@langs') === LABO_LANGS && labo_json_keys(array('code', '@langs')) === array_merge(array('code'), LABO_LANGS));
+check('closed json: unknown list, doubles and bad values left out', labo_json_keys(array('@nope', 'en', '@langs', array('x'), null)) === LABO_LANGS && labo_json_keys(12) === array());
 check('menu zoom 0.5 to 2', labo_user_setting_clean('menu_zoom', 1.33) === 1.33 && labo_user_setting_clean('menu_zoom', 0.4) === null && labo_user_setting_clean('menu_zoom', 2.1) === null);
 check('module zoom: one value per generator id, bad ids and values left out', labo_user_setting_clean('module_zoom', array('5' => 1.33, '7' => 0.9, 'x' => 1.2, '8' => 3, '9' => 'a')) === array('5' => 1.33, '7' => 0.9));
 check('module zoom: a number or an empty map refused', labo_user_setting_clean('module_zoom', 1.2) === null && labo_user_setting_clean('module_zoom', array()) === null);

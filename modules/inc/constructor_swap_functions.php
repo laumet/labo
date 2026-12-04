@@ -34,8 +34,9 @@ function addFilter($display, $type) {
             $options_order = '';
             foreach($display as $v) {
                 if (isset($v['column_name'])) {
-                    $option = '<option value="' . $v['column_name'] . '">';
-                    $option .= isset($v['label']) ? $v['label'] : $v['column_name'];
+                    // translated label: {"fr": "Niveau", "en": "Level"} (labo_text, inc/basis_functions.php)
+                    $option = '<option value="' . $v['column_name'] . '"' . (isset($v['label']) ? labo_text_attr($v['label']) : '') . '>';
+                    $option .= isset($v['label']) ? labo_text($v['label']) : $v['column_name'];
                     $options_filter .= $option . '</option>';
                     if ($v['input']['type'] != 'checkboxes' && $v['input']['type'] != 'db_checkboxes') {
                        $options_order .= $option . '</option>';
@@ -162,12 +163,14 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
     $value_encoded = false;
 
     // create label if label !
+    // a plain text or one text per language: {"fr": "Niveau", "en": "Level"} (labo_text, inc/basis_functions.php)
     if (isset($format['label']) && $format['label'] != null & $format['label'] != '' && $display_mode != 'table') {
-        $label = $format['label'] != '-' ? $format['label'] : '';        
+        $label = $format['label'] !== '-' ? labo_text($format['label']) : '';
+        $label_attr = $format['label'] !== '-' ? labo_text_attr($format['label']) : '';
         if ($format['input']['type'] != 'radio' && $format['input']['type'] != 'display_on_db') {
-            $elt .= '<label for="' . $id_elt . '" >' . $label . '</label>';
+            $elt .= '<label for="' . $id_elt . '"' . $label_attr . ' >' . $label . '</label>';
         } else {
-            $elt .= '<div class="label">' . $label . '</div>';
+            $elt .= '<div class="label"' . $label_attr . '>' . $label . '</div>';
         }
 
         if ($value != null) {
@@ -463,7 +466,7 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
             }
             $elt .= '" id="' . $id_elt . '" column="' . $format['column_name'] . '" table="' . $table . '" row="' . $row . '" name="' .$format['column_name'] . '"';
             if (isset($format['input']['placeholder'])) {
-                $elt .= 'placeholder="' . $format['input']['placeholder'] . '" ';
+                $elt .= 'placeholder="' . htmlspecialchars(labo_text($format['input']['placeholder']), ENT_QUOTES, 'UTF-8') . '"' . labo_text_attr($format['input']['placeholder'], 'placeholder') . ' ';
             }
 
             if ($value != null && $value != '') {
@@ -729,6 +732,18 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
             }
             $elt .= $display_mode != 'table' ? '</checkboxes>' : '';
             break;
+        case 'lang_text' :
+            // text in several languages: plain text (same for all) or {"fr": "...", "en": "..."}
+            // a hidden input, shown closed by js/field_opener.js: the splash has one row per language (LABO_LANGS)
+            $elt .= '<input class="lang_text" type="hidden" id="' . $id_elt . '" column="' . $format['column_name'] . '" table="' . $table . '" row="' . $row . '" name="' . $format['column_name'] . '" value="' . ($value_encoded ? $value : htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8')) . '"';
+            if (!$edit || !$can_be_edited) {
+                $elt .= ' disabled';
+            }
+            if ($attributes) {
+                $elt .= ' ' . $attributes;
+            }
+            $elt .= ' />';
+            break;
         case 'json' :
             $elt .= '<textarea class="json_editor';
             if ($cond && $display_mode == 'table') {
@@ -742,7 +757,14 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 $elt .= ' ' . $attributes;
             }
             if (isset($format['input']['placeholder'])) {
-                $elt .= 'placeholder="' . $format['input']['placeholder'] . '" ';
+                $elt .= 'placeholder="' . htmlspecialchars(labo_text($format['input']['placeholder']), ENT_QUOTES, 'UTF-8') . '"' . labo_text_attr($format['input']['placeholder'], 'placeholder') . ' ';
+            }
+            // closed json: the opener (js/field_opener.js) shows one field per key
+            if (isset($format['input']['keys'])) {
+                $json_keys = labo_json_keys($format['input']['keys']);
+                if ($json_keys) {
+                    $elt .= ' data-keys="' . htmlspecialchars(json_encode($json_keys), ENT_QUOTES, 'UTF-8') . '"';
+                }
             }
             $elt .= '>';
             if ($value != null && $value != '') {
@@ -1064,7 +1086,7 @@ function defineContent($generator_index) {
         if (!empty($selector['css_include'])) {
             $content .= '<style>' . generatorIncludeContent($selector['css_include'], 'css', true) . '</style>';
         }
-        $content .= $selector['container_start'] . '<h1>' . $selector['title'] . '</h1>';
+        $content .= $selector['container_start'] . '<h1' . labo_text_attr($selector['title']) . '>' . labo_text($selector['title']) . '</h1>';
         if ($page_file === null) {
             $content .= '<p>' . labo_t('file_include_not_found') . '</p>';
         } else {
@@ -1201,7 +1223,7 @@ function defineContent($generator_index) {
     $content .= $selector['container_start'];
 
     // add title
-    $content .= '<h1>' . $selector['title'] . '</h1>';
+    $content .= '<h1' . labo_text_attr($selector['title']) . '>' . labo_text($selector['title']) . '</h1>';
 
     // add first line filter
     if ($selector['can_filter'] == 1 && is_countable($rows) && count($rows) > 3 ) {
@@ -1400,8 +1422,8 @@ function defineContent($generator_index) {
                                     }
                                 }
                             } else {
-                                $content .= '<div>';
-                                $content .= $hc['label'];
+                                $content .= '<div><span' . labo_text_attr($hc['label']) . '>';
+                                $content .= labo_text($hc['label']) . '</span>';
                             }
                             if (isset($hc['header'])) {
                                 $content .= '<div class="vertical" >';

@@ -5,8 +5,8 @@ function create_form_from_db ($content, $id_form){
 	$i = 1;
 	foreach($content as $v) {
 		$form .= '<div>';
-		$form .= '<label for="' . $id_form . $v['column_name'] . '" >' . $v['label'] . '</label>';
-		$form .= '<input id="' . $id_form . $v['column_name'] . '" name="' . $v['column_name'] . '" type="' . $v['input']['type'] . '" title="' . $v['input']['placeholder'] . '" placeholder="' . $v['input']['placeholder'] . '" ';
+		$form .= '<label for="' . $id_form . $v['column_name'] . '" >' . labo_text($v['label']) . '</label>';
+		$form .= '<input id="' . $id_form . $v['column_name'] . '" name="' . $v['column_name'] . '" type="' . $v['input']['type'] . '" title="' . htmlspecialchars(labo_text($v['input']['placeholder']), ENT_QUOTES, 'UTF-8') . '" placeholder="' . htmlspecialchars(labo_text($v['input']['placeholder']), ENT_QUOTES, 'UTF-8') . '" ';
 		if (isset($v['input']['attribute'])) {
 			$form .= $v['input']['attribute'] . ' ';
 		}

@@ -112,6 +112,24 @@ const labI18nAttributes = {
     'data-i18n-title' : 'title'
 };
 
+// texts of the configuration translated in the element itself (labo_text_attr, inc/basis_functions.php):
+//   data-lang-text='{"fr":"Niveau","en":"Level"}' => content (HTML, like the label written by PHP)
+//   data-lang-placeholder / data-lang-title       => attribute
+const labLangTextAttributes = {
+    'data-lang-text' : 'innerHTML',
+    'data-lang-placeholder' : 'placeholder',
+    'data-lang-title' : 'title'
+};
+
+// text of a {"fr": ..., "en": ...} object in the current language, then english, then the first text
+function labPickLang (texts) {
+    if (texts == null || typeof texts != 'object') { return null; }
+    if (texts[labLang]) { return texts[labLang]; }
+    if (texts.en) { return texts.en; }
+    let first = Object.values(texts).find(function (t) { return t; });
+    return first != undefined ? first : '';
+}
+
 function labTranslate (root = document) {
     Object.keys(labI18nAttributes).forEach(function (a) {
         root.querySelectorAll('[' + a + ']').forEach(function (el) {
@@ -119,6 +137,13 @@ function labTranslate (root = document) {
             if (koTexts[el.getAttribute(a)] != undefined) {
                 el[labI18nAttributes[a]] = labT(el.getAttribute(a));
             }
+        });
+    });
+    Object.keys(labLangTextAttributes).forEach(function (a) {
+        root.querySelectorAll('[' + a + ']').forEach(function (el) {
+            let text = null;
+            try { text = labPickLang(JSON.parse(el.getAttribute(a))); } catch (e) { return; }
+            if (text != null && el[labLangTextAttributes[a]] != text) { el[labLangTextAttributes[a]] = text; }
         });
     });
 }

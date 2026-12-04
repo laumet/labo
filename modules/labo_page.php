@@ -133,7 +133,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
                         $active_table = false;
                     }
                     
-                    echo 'title="' . htmlspecialchars(strip_tags($b['title']), ENT_QUOTES, 'UTF-8') . '">' . labo_menu_bloc_content($b['title'], (string) $b['icon']) . '</bloc>';
+                    echo 'title="' . htmlspecialchars(strip_tags(labo_text($b['title'])), ENT_QUOTES, 'UTF-8') . '"' . labo_text_attr($b['title'], 'title') . '>' . labo_menu_bloc_content(labo_text($b['title']), (string) $b['icon'], '', labo_text_attr($b['title'])) . '</bloc>';
                 }
             }
             echo "</section>";
@@ -170,7 +170,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
                 foreach ($bottom_by_role as $role_type => $role_blocs) {
                     echo '<section role="' . $role_type . '"' . ($role_type == $first_role ? ' activerole' : '') . '>';
                     foreach ($role_blocs as $b) {
-                        echo '<bloc index="' . $b['id'] . '" role="' . $b['user_type'] . '" title="' . htmlspecialchars(strip_tags($b['title']), ENT_QUOTES, 'UTF-8') . '">' . labo_menu_bloc_content($b['title'], (string) $b['icon']) . '</bloc>';
+                        echo '<bloc index="' . $b['id'] . '" role="' . $b['user_type'] . '" title="' . htmlspecialchars(strip_tags(labo_text($b['title'])), ENT_QUOTES, 'UTF-8') . '"' . labo_text_attr($b['title'], 'title') . '>' . labo_menu_bloc_content(labo_text($b['title']), (string) $b['icon'], '', labo_text_attr($b['title'])) . '</bloc>';
                     }
                     echo '</section>';
                 }

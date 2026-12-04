@@ -94,5 +94,10 @@
     "plugins.changed": "The plan has changed. Check it, then try again.",
     "bar.logout": "Log out",
     "bar.menu_resize": "Drag to change the width, double-click to reset it",
+    "opener.edit": "Edit",
+    "opener.reset": "Back to the saved value",
+    "opener.valid": "Validate",
+    "opener.close": "Close without changing",
+    "opener.invalid_json": "Invalid JSON:",
     "file_include_not_found": "The file of this module was not found."
 }

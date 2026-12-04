@@ -369,6 +369,74 @@ To add a setting: add its key and limits to LABO_USER_SETTINGS, read it with
 labo_user_setting('key', $default) or output it in labo_user_settings_css(),
 and send it from js with to_do=save_settings.
 
+Translated texts (input lang_text) and the opener
+-------------------------------------------------
+
+In the display of a generator line, "input": {"type": "lang_text"} makes a
+text translated in every language of LABO (lang/*.json). The column keeps:
+- a plain text: the same in every language (old values stay valid);
+- or a JSON object, e.g. {"fr": "Administration", "en": "Admin"}; a missing
+  language shows English, then the first language given.
+The same text in every language is saved as plain text; all empty saves ''.
+
+The inputs json (textarea.json_editor) and lang_text are shown closed: a
+preview of the value (for lang_text the text of the page language and the
+languages filled, e.g. EN FR DE) and the edit icon (modules/icons/edit.svg,
+none when the field can't be edited). The icon opens a splash with a copy of
+the value:
+- lang_text: one row per language;
+- json: the JSON indented, checked while typing;
+- json of generator.display: the visual editor of the fields.
+Top right of the splash:
+- reset (reset.svg): back to the value at the opening;
+- valid (valid.svg, or Ctrl + Enter): writes the value in the field, the row
+  is marked to be saved (save button); refused when the JSON is not valid;
+- close (close.svg, Escape or a click outside): nothing is changed.
+Closed json: the param "keys" of an input json fixes the keys, the splash shows
+one text field per key:
+
+	"input": {"type": "json", "keys": ["code", "label"]}
+	"input": {"type": "json", "keys": "code, label"}
+	"input": {"type": "json", "keys": "@langs"}           => en, fr, de
+	"input": {"type": "json", "keys": ["code", "@langs"]} => code, en, fr, de
+
+A name starting with @ is an external list, read on the server by
+labo_json_key_list() (inc/basis_functions.php): @langs is LABO_LANGS, the
+languages of LABO. To offer another list, add a case there. An unknown list is
+left out and logged (channel core).
+Every key is saved, empty ones as "" (all empty saves ''); keys of the value
+that are not in the list are kept.
+Change of type text => closed json: the values already saved stay plain text
+in the database. A plain text (or any value that is not a JSON object) is
+converted automatically: its text in every key ("Page 2" => {"en": "Page 2",
+"fr": "Page 2", "de": "Page 2"}). This happens when the field is opened (saved
+with valid), or when its row is saved for another column. The rows never
+opened or saved stay plain text until then. A free json (no keys) that is not
+valid is saved as it is and shown in red.
+The visual editor of the display offers the param ("Clés fixes") for the type
+json.
+
+Code: modules/js/field_opener.js (called by setEditor in js/script.js), the
+inputs json and lang_text in modules/inc/constructor_swap_functions.php.
+Translated params of the display and translated titles: "label" and the
+"placeholder" of the inputs (text, number, json...) take a plain text or one
+text per language:
+
+	"label": {"fr": "Niveau", "en": "Level", "de": "Stufe"}
+
+The titles of the generator lines (module tabs, h1, menu in single mode) and
+of the pages (menu) are read the same way: a JSON text saved there by an input
+lang_text or a closed json @langs is shown in the language of the page.
+Missing or empty language: English, then the first text given. An object
+without any key of LABO_LANGS is not a translation (shown as before).
+Server: labo_text($value) gives the text, labo_text_attr($value, 'text' |
+'placeholder' | 'title') writes the attribute data-lang-text /
+data-lang-placeholder / data-lang-title with all the texts, so the language
+switcher changes them without reload (labTranslate, js/labo_basis.js).
+The visual editor of the display shows one input per language for "Libellé
+affiché" and "Texte indicatif" (order of LABO_LANGS: en, fr, de; the same text
+everywhere is saved as plain text).
+
 Save actions
 ------------
 

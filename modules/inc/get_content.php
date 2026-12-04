@@ -26,8 +26,11 @@ switch ($_POST['to_do']) {
 			// one headertab per module, moved to the top bar by js/script.js labSetContent()
 			$content .= '<headertabs class="module_tabs">';
 			foreach ($page_access['modules'] as $i_module => $module) {
-				$content .= '<headertab key="module_' . (int) $module['generator_id'] . '"' . ($i_module === 0 ? ' active' : '') . '>';
-				$content .= htmlspecialchars((string) $module['title'], ENT_QUOTES, 'UTF-8') . '</headertab>';
+				// translated title {"fr": ..., "en": ...}: text of the page language, the others for the switcher (labo_text)
+				$tab_langs = labo_text_langs($module['title']);
+				$content .= '<headertab key="module_' . (int) $module['generator_id'] . '"' . ($i_module === 0 ? ' active' : '')
+					. labo_text_attr($tab_langs ? array_map(function ($t) { return htmlspecialchars($t, ENT_QUOTES, 'UTF-8'); }, $tab_langs) : null) . '>';
+				$content .= htmlspecialchars(labo_text($module['title']), ENT_QUOTES, 'UTF-8') . '</headertab>';
 			}
 			$content .= '</headertabs>';
 			foreach ($page_access['modules'] as $i_module => $module) {

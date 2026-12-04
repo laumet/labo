@@ -94,5 +94,10 @@
     "plugins.changed": "Le plan a changé. Vérifiez-le, puis réessayez.",
     "bar.logout": "Déconnexion",
     "bar.menu_resize": "Glisser pour changer la largeur, double-clic pour la réinitialiser",
+    "opener.edit": "Modifier",
+    "opener.reset": "Revenir à la valeur enregistrée",
+    "opener.valid": "Valider",
+    "opener.close": "Fermer sans modifier",
+    "opener.invalid_json": "JSON invalide :",
     "file_include_not_found": "Le fichier de ce module est introuvable."
 }

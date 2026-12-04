@@ -86,7 +86,7 @@ $pdf_name = str_replace(['.', ' '], '_', microtime()) . '_' . bin2hex(random_byt
 if (isset($file_name) && $file_name != null && $file_name != '') {
 	$pdf_name_on_load = $file_name;
 } else {
-	$pdf_name_on_load = $selector['title'];
+	$pdf_name_on_load = function_exists('labo_text') ? labo_text($selector['title']) : $selector['title'];
 }
 $pdf_name_on_load =  preg_replace( '/[^a-z0-9]+/', '-', strtolower($pdf_name_on_load) );
 

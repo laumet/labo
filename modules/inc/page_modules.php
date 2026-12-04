@@ -203,12 +203,13 @@ function labo_menu_is_bottom ($value) {
 // $icon: name of the icon (users, plugin:x) or a web address (home icon of LABO); '' => no icon
 // when the menu is too narrow for the titles, css shows only the icons (.bloc_letters: first letters, if no icon)
 // $i18n: text key of the title (on the span: labTranslate replaces the text of the element, never the icon)
-function labo_menu_bloc_content ($title, $icon = '', $i18n = '') {
+// $lang_attr: data-lang-text of a translated title (labo_text_attr), the title given being the text of the page language
+function labo_menu_bloc_content ($title, $icon = '', $i18n = '', $lang_attr = '') {
 	require_once __DIR__ . '/save_actions.php';
 	$url = strpos($icon, '/') !== false ? $icon : labo_icon_url($icon);
 	$text = trim(strip_tags($title));
 	$letters = function_exists('mb_substr') ? mb_strtoupper(mb_substr($text, 0, 2)) : strtoupper(substr($text, 0, 2));
-	$html = '<span class="bloc_title"' . ($i18n !== '' ? ' data-i18n="' . htmlspecialchars($i18n, ENT_QUOTES, 'UTF-8') . '"' : '') . '>' . $title . '</span>';
+	$html = '<span class="bloc_title"' . ($i18n !== '' ? ' data-i18n="' . htmlspecialchars($i18n, ENT_QUOTES, 'UTF-8') . '"' : '') . $lang_attr . '>' . $title . '</span>';
 	if ($url !== '') {
 		$html .= '<blocicon style="--icon: url(\'' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '\')"></blocicon>';
 	} else {
