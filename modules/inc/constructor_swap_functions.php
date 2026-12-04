@@ -212,6 +212,15 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
         }
     }
 
+    // width of the field: "width": "20vw" in the input of the display (labo_input_width), a style on the field
+    // (with a style of attributes: added before it); the json and lang_text openers take it (js/field_opener.js)
+    $input_width = labo_input_width($format['input']);
+    if ($input_width !== null) {
+        $input_attributes = isset($format['input']['attributes']) && is_array($format['input']['attributes']) ? $format['input']['attributes'] : array();
+        $input_attributes['style'] = 'width: ' . $input_width . ';' . (isset($input_attributes['style']) ? ' ' . $input_attributes['style'] : '');
+        $format['input']['attributes'] = $input_attributes;
+    }
+
     $attributes = false;
     if (isset($format['input']['attributes']) &&
         is_array($format['input']['attributes']) &&
@@ -506,6 +515,9 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 $elt .= ' ' . $format['container']['class_on_condition']['class'];
             }
             $elt .= '" id="' . $id_elt . '" column="' . $format['column_name'] . '" table="' . $table . '" row="' . $row . '" name="' .$format['column_name'] . '"';
+            if ($input_width !== null) {
+                $elt .= ' style="width: ' . $input_width . '"';
+            }
             if (isset($format['input']['placeholder'])) {
                 $elt .= 'placeholder="' . htmlspecialchars(labo_text($format['input']['placeholder']), ENT_QUOTES, 'UTF-8') . '"' . labo_text_attr($format['input']['placeholder'], 'placeholder') . ' ';
             }
@@ -937,6 +949,20 @@ function labo_module_page ($generator_id) {
         }
     }
     return null;
+}
+
+// width of a field (input of the display, "width"): a CSS length (20vw, 15em, 200px, 50%...) or auto, null if none or not valid;
+// not for the kinds without one field to size (checkboxes, radios, hidden, module...)
+const LABO_INPUT_WIDTH_TYPES = array('text', 'tel', 'number', 'text_empty', 'select', 'textarea', 'text_editor', 'db_selector', 'json', 'lang_text', 'ai', 'display', 'mailto');
+function labo_input_width ($input) {
+    if (!is_array($input) || !isset($input['width'], $input['type']) || !in_array($input['type'], LABO_INPUT_WIDTH_TYPES, true)) {
+        return null;
+    }
+    $width = trim((string) $input['width']);
+    if (preg_match('/^\d{1,4}(\.\d{1,3})?$/', $width)) {
+        $width .= 'px';
+    }
+    return preg_match('/^(auto|\d{1,4}(\.\d{1,3})?(px|em|rem|vw|vh|%|ch))$/', $width) ? $width : null;
 }
 
 // columns of a module in table mode shown on a phone (main.css PHONE): the entries of the display with "phone": true,

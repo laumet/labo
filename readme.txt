@@ -299,6 +299,16 @@ variables):
 	php maintenance/upgrade_table_wizard.php --dry-run
 	php maintenance/upgrade_table_wizard.php
 
+Width of a field: "width" in the input of the display, a CSS length or auto
+("input": {"type": "text", "width": "20vw"}; also 15em, 200px, 50%, 12ch; a
+number alone is in px), field "Largeur du champ" of the visual display
+editor. Written as the style of the field (before a style of its
+attributes); the json and lang_text openers take it; not for checkboxes,
+radios, hidden and module. No width in main.css: without "width" the field
+has the width of the browser. On a phone the fields are as wide as the
+screen, whatever the width (labo_input_width,
+modules/inc/constructor_swap_functions.php).
+
 Empty numbers: save_row writes NULL (not '') in a numeric or date column that
 accepts NULL (an empty number field, the empty choice of a db_selector): in
 strict mode MySQL refuses '' there and the row was not saved.

@@ -109,6 +109,8 @@ function labSetupOpeners (container) {
             // click: delegated event (below)
             box.appendChild(edit);
         }
+        // width of the display ("width" of the input, a style of the hidden field)
+        if (field.style.width) { box.style.width = field.style.width; }
         field.after(box);
         labOpenerPreview(field, preview);
     });

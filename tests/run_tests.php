@@ -744,6 +744,17 @@ $ph_display['5']['phone'] = true;
 $ph_display['2']['phone'] = true;
 check('phone: the columns with "phone": true, in the order of the display', labo_phone_columns($ph_display) === array('a', 'c') && labo_phone_columns('') === array());
 
+section('Width of the fields ("width" in the input of the display)');
+check('width: CSS lengths and auto, a number in px, the rest refused', labo_input_width(array('type' => 'text', 'width' => '20vw')) === '20vw' && labo_input_width(array('type' => 'textarea', 'width' => ' 12.5em ')) === '12.5em'
+	&& labo_input_width(array('type' => 'select', 'width' => '200')) === '200px' && labo_input_width(array('type' => 'text', 'width' => 'auto')) === 'auto' && labo_input_width(array('type' => 'text', 'width' => '50%')) === '50%');
+check('width: no CSS injection, nothing for checkboxes, radios or no width', labo_input_width(array('type' => 'text', 'width' => '20vw; color: red')) === null && labo_input_width(array('type' => 'text', 'width' => 'calc(1px)')) === null
+	&& labo_input_width(array('type' => 'radio', 'width' => '20vw')) === null && labo_input_width(array('type' => 'text')) === null && labo_input_width('x') === null);
+$wd_html = createInput(array('column_name' => 'name', 'input' => array('type' => 'text', 'width' => '20vw', 'attributes' => array('style' => 'color: red'))), 'Anna', 'users', 1, true);
+check('width: written as the style of the field, before the style of its attributes', strpos($wd_html, 'style="width: 20vw; color: red"') !== false);
+$wd_html = createInput(array('column_name' => 'notes', 'input' => array('type' => 'textarea', 'width' => '30em')), 'x', 'users', 1, true);
+check('width: textarea', strpos($wd_html, '<textarea') !== false && strpos($wd_html, 'style="width: 30em;"') !== false);
+check('width: no global width of the fields in main.css', strpos(file_get_contents($root . '/modules/css/main.css'), 'textarea {  width: 20em; }') === false);
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

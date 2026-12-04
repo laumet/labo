@@ -605,6 +605,15 @@ function setupGeneratorDisplayEditors(container) {
                     syncTextarea();
                 };
                 grid.appendChild(makeLabeledControl('Colonne sur téléphone (mode table)', phoneControl));
+                // width of the field: a CSS length (20vw, 15em, 200px, 50%) or auto; empty: the width of the browser
+                const widthControl = makeTextInput(entry.input.width ?? '', value => {
+                    value = value.trim();
+                    if (value === '') { delete entry.input.width; } else { entry.input.width = value; }
+                    widthControl.classList.toggle('invalid', value !== '' && !/^(auto|\d{1,4}(\.\d{1,3})?(px|em|rem|vw|vh|%|ch)?)$/.test(value));
+                    syncTextarea();
+                });
+                widthControl.placeholder = '20vw, 15em, 200px, 50%';
+                grid.appendChild(makeLabeledControl('Largeur du champ', widthControl));
                 card.appendChild(grid);
 
                 const type = currentType;
