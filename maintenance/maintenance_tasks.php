@@ -14,6 +14,7 @@ require_once __DIR__ . '/../inc/audit_functions.php';
 require_once __DIR__ . '/../inc/person_functions.php';
 require_once __DIR__ . '/../modules/inc/modules_matrix_functions.php';
 require_once __DIR__ . '/../modules/inc/logs_functions.php';
+require_once __DIR__ . '/../modules/inc/audit_view_functions.php';
 
 // the tasks: name => script, function, dry-run possible, input (audit check: anchor)
 function labo_maintenance_tasks () {
@@ -27,7 +28,10 @@ function labo_maintenance_tasks () {
 		'upgrade_modules_matrix' => array('script' => 'upgrade_modules_matrix.php', 'run' => 'labo_mt_upgrade_modules_matrix', 'dry_run' => true),
 		'upgrade_logs_module' => array('script' => 'upgrade_logs_module.php', 'run' => 'labo_mt_upgrade_logs_module', 'dry_run' => true),
 		'upgrade_roles_display' => array('script' => 'upgrade_roles_display.php', 'run' => 'labo_mt_upgrade_roles_display', 'dry_run' => true),
-		'audit_check' => array('script' => 'audit_check.php', 'run' => 'labo_mt_audit_check', 'dry_run' => false, 'input' => 'anchor'),
+		'upgrade_content_history' => array('script' => 'upgrade_content_history.php', 'run' => 'labo_mt_upgrade_content_history', 'dry_run' => true),
+		'upgrade_audit_view' => array('script' => 'upgrade_audit_view.php', 'run' => 'labo_mt_upgrade_audit_view', 'dry_run' => true),
+		'history_purge' => array('script' => 'history_purge.php --days=N', 'run' => 'labo_mt_history_purge', 'dry_run' => true, 'input' => 'days', 'placeholder' => '3650'),
+		'audit_check' => array('script' => 'audit_check.php', 'run' => 'labo_mt_audit_check', 'dry_run' => false, 'input' => 'anchor', 'placeholder' => '12:9f9d4e20...'),
 		'enc_key_check' => array('script' => 'enc_key.php --check', 'run' => 'labo_mt_enc_key_check', 'dry_run' => false)
 	);
 }
@@ -41,7 +45,11 @@ function labo_maintenance_run ($db, $name, $dry_run, $input = '') {
 	$task = $tasks[$name];
 	$dry_run = $dry_run && $task['dry_run'];
 	try {
-		return isset($task['input']) ? call_user_func($task['run'], $db, $input) : call_user_func($task['run'], $db, $dry_run);
+		if (isset($task['input'])) {
+			// a task with an input: the input (audit check), or dry run and input (history purge)
+			return $task['dry_run'] ? call_user_func($task['run'], $db, $dry_run, $input) : call_user_func($task['run'], $db, $input);
+		}
+		return call_user_func($task['run'], $db, $dry_run);
 	} catch (Throwable $e) {
 		labo_log('database', 'Maintenance task failed.', array('task' => $name, 'error' => $e->getMessage()));
 		return array('ok' => false, 'lines' => array('error: ' . $e->getMessage()));
@@ -55,6 +63,9 @@ function labo_maintenance_cli ($name, $argv) {
 	foreach ($argv as $arg) {
 		if (strpos($arg, '--anchor=') === 0) {
 			$input = substr($arg, 9);
+		}
+		if (strpos($arg, '--days=') === 0) {
+			$input = substr($arg, 7);
 		}
 	}
 	$result = labo_maintenance_run($db, $name, in_array('--dry-run', $argv, true), $input);
@@ -265,6 +276,32 @@ function labo_mt_upgrade_logs_module ($db, $dry_run) {
 		return array('ok' => false, 'lines' => array('column generator.file_include missing: run upgrade_file_include first'));
 	}
 	return array('ok' => true, 'lines' => labo_logs_install($db, $dry_run));
+}
+
+// table content_history (inc/history_functions.php): the values before and after each write
+function labo_mt_upgrade_content_history ($db, $dry_run) {
+	return array('ok' => true, 'lines' => labo_history_install($db, $dry_run));
+}
+
+// tab "Audit log" of the page Maintenance (modules/inc/audit_view_functions.php)
+function labo_mt_upgrade_audit_view ($db, $dry_run) {
+	if (!labo_mt_column_exists($db, 'generator', 'file_include')) {
+		return array('ok' => false, 'lines' => array('column generator.file_include missing: run upgrade_file_include first'));
+	}
+	return array('ok' => true, 'lines' => labo_audit_view_install($db, $dry_run));
+}
+
+// lines of content_history older than $days days removed (dry run: counted)
+function labo_mt_history_purge ($db, $dry_run, $days) {
+	if (!labo_history_table_exists($db, true)) {
+		return array('ok' => false, 'lines' => array('table content_history missing: run upgrade_content_history'));
+	}
+	$days = trim((string) $days);
+	if (!ctype_digit($days) || (int) $days < 30) {
+		return array('ok' => false, 'lines' => array('give the number of days to keep (30 or more)'));
+	}
+	$n = labo_history_purge($db, (int) $days, $dry_run);
+	return array('ok' => true, 'lines' => array('lines older than ' . (int) $days . ' days: ' . $n . ($dry_run ? ' would be removed' : ' removed')));
 }
 
 function labo_mt_audit_check ($db, $anchor) {

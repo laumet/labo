@@ -66,6 +66,10 @@ switch ($_POST['to_do']) {
 		// log files of logs/, read only, super-admins (modules/inc/logs_functions.php)
 		include 'inc/logs.php';
 		break;
+	case 'audit_view' :
+		// audit log and content history, read only, super-admins (modules/inc/audit_view_functions.php)
+		include 'inc/audit_view.php';
+		break;
 	case 'audit_event' :
 		// event done in the browser (export), written in the audit log
 		include 'inc/audit_event.php';

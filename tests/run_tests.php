@@ -155,7 +155,7 @@ section('4. Installer run (fake database)');
 $db = new FakeDb();
 $db->installed_mode = 'single_generator_per_page';
 labo_create_basis_tables('single_generator_per_page');
-check('single_generator_per_page: no page tables created (audit_log, person after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'users', 'audit_log', 'person'));
+check('single_generator_per_page: no page tables created (audit_log, person, content_history after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'users', 'audit_log', 'person', 'content_history'));
 $settings = $db->executed_with('INSERT IGNORE INTO labo_settings');
 check('mode saved at installation', count($settings) === 1 && $settings[0]['values']['v'] === 'single_generator_per_page');
 check('single_generator_per_page: no page or permission line', count($db->executed_with('page_modules')) === 0);
@@ -164,7 +164,7 @@ check('single_generator_per_page: no Modules and rights (no pages nor rights)', 
 $db = new FakeDb();
 $db->installed_mode = 'page_with_modules';
 labo_create_basis_tables('page_with_modules');
-check('page_with_modules: page tables created before users (audit_log, person after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users', 'audit_log', 'person'));
+check('page_with_modules: page tables created before users (audit_log, person, content_history after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users', 'audit_log', 'person', 'content_history'));
 check('page_with_modules: 7 modules on the Administration page + the table wizard, Maintenance, Modules and rights and Persons on their pages', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 11);
 check('page_with_modules: 11 permissions for sa (with the table wizard, Maintenance, Modules and rights and Persons)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 11);
 check('page_with_modules: page of Modules and rights', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'modules_matrix'; })) === 1);
@@ -972,6 +972,52 @@ check('save_row: editable_on_new only on an insert; pattern checked on the serve
 check('new row: editable_on_new opens the disabled field', strpos(file_get_contents($root . '/modules/inc/constructor_swap_functions.php'), "if (!empty(\$format_value['input']['editable_on_new'])) {") !== false);
 check('maintenance: tasks for the logs module and the roles display, with their scripts', isset(labo_maintenance_tasks()['upgrade_logs_module'], labo_maintenance_tasks()['upgrade_roles_display'])
 	&& is_file($root . '/maintenance/upgrade_logs_module.php') && is_file($root . '/maintenance/upgrade_roles_display.php'));
+
+section('Content history (inc/history_functions.php)');
+require_once $root . '/inc/history_functions.php';
+$hi_key = getenv('LABO_ENC_KEY');
+putenv('LABO_ENC_KEY=' . base64_encode(random_bytes(32)));
+labo_enc_key(true);
+$hi_c1 = labo_encrypt('2010-02-01', 'birth_date_enc');
+$hi_c2 = labo_encrypt('2010-02-01', 'birth_date_enc');
+$hi_c3 = labo_encrypt('2011-03-04', 'birth_date_enc');
+$hi_before = array('id' => 5, 'modification_date' => '2026-01-01', 'lastname' => 'Muster', 'city' => null, 'birth_date_enc' => $hi_c1, 'password' => 'h1', 'n' => 3);
+$hi_after = array('id' => 5, 'modification_date' => '2026-12-04', 'lastname' => 'Meier', 'city' => '', 'birth_date_enc' => $hi_c2, 'password' => 'h2', 'n' => '3');
+$hi_ch = labo_history_changes($hi_before, $hi_after);
+check('history: only the columns changed (id, creation_date, modification_date skipped; 3 = "3"; null => "" is a change)', array_keys($hi_ch) === array('lastname', 'city', 'password')
+	&& $hi_ch['lastname'] === array('old' => 'Muster', 'new' => 'Meier') && $hi_ch['city'] === array('old' => null, 'new' => ''));
+check('history: an encrypted value saved again (new cipher, same value) is not a change', !isset($hi_ch['birth_date_enc']));
+check('history: password, secret, token: "changed" without the values', $hi_ch['password'] === array('old' => null, 'new' => null, 'hidden' => true)
+	&& labo_history_changes(array('api_token' => 'a'), array('api_token' => 'b'))['api_token']['hidden'] === true);
+$hi_ch = labo_history_changes(array('birth_date_enc' => $hi_c1), array('birth_date_enc' => $hi_c3));
+check('history: an encrypted value changed is kept as cipher, never in clear', $hi_ch['birth_date_enc']['old'] === $hi_c1 && $hi_ch['birth_date_enc']['new'] === $hi_c3
+	&& strpos(json_encode($hi_ch), '2011-03-04') === false);
+check('history: insert (no row before) and hard delete (no row after) keep the whole row', array_keys(labo_history_changes(null, array('id' => 1, 'a' => 'x', 'b' => null))) === array('a')
+	&& labo_history_changes(array('a' => 'x', 'b' => 'y'), null) === array('a' => array('old' => 'x', 'new' => null), 'b' => array('old' => 'y', 'new' => null)));
+putenv($hi_key === false ? 'LABO_ENC_KEY' : 'LABO_ENC_KEY=' . $hi_key);
+labo_enc_key(true);
+$hi_sql = labo_history_table_sql();
+check('history: table with the row, the actor and the changes', strpos($hi_sql, 'changes MEDIUMTEXT NOT NULL') !== false && strpos($hi_sql, 'KEY table_row (table_name, row_id)') !== false);
+$hi_save = file_get_contents($root . '/modules/inc/save_row.php');
+check('history: save_row writes it in the transaction, with the audit line', strpos($hi_save, '$history_before = $update ? labo_history_snapshot(') !== false
+	&& strpos($hi_save, '|| !labo_history_record($db, $update ? \'update\' : \'insert\'') !== false);
+check('history: delete and restore (labo_audit_write), modules matrix', strpos(file_get_contents($root . '/inc/audit_functions.php'), 'labo_history_record($db, $action, $context[\'table\']') !== false
+	&& substr_count(file_get_contents($root . '/modules/inc/modules_matrix_functions.php'), 'labo_history_record(') === 2);
+check('history: purge task asks the days (30 at least), with a dry run', labo_maintenance_tasks()['history_purge']['input'] === 'days' && labo_maintenance_tasks()['history_purge']['dry_run'] === true
+	&& labo_mt_history_purge(new FakeDb(), true, '10')['ok'] === false);
+
+section('Audit log tab (modules/inc/audit_view_functions.php)');
+require_once $root . '/modules/inc/audit_view_functions.php';
+$av_f = labo_audit_view_filters(array('action' => 'update', 'table' => 'person', 'row_id' => ' 12 ', 'user' => '3', 'from' => '2026-12-01', 'to' => 'x', 'limit' => '500'));
+check('audit tab: filters checked', $av_f === array('action' => 'update', 'table' => 'person', 'row_id' => '12', 'user' => 3, 'from' => '2026-12-01', 'to' => '', 'limit' => 500));
+$av_f = labo_audit_view_filters(array('action' => 'drop', 'table' => 'a b;', 'user' => '1 OR 1', 'limit' => '99999'));
+check('audit tab: an unknown action, a bad table or user, a big limit are refused', $av_f['action'] === '' && $av_f['table'] === '' && $av_f['user'] === 0 && $av_f['limit'] === 100);
+$av_line = labo_audit_view_generator_line();
+check('audit tab: module without table for sa, icon there', $av_line['file_include'] === 'audit_view' && $av_line['user_type'] === 'sa' && is_file($root . '/modules/icons/audit_view.svg') && labo_page_file('audit_view', $root) !== null);
+$av_act = file_get_contents($root . '/modules/inc/audit_view.php');
+check('audit tab: real role sa and token checked; a view of a history is audited', strpos($av_act, "in_array('sa', labo_session_user_roles(), true)") !== false
+	&& strpos($av_act, "hash_equals(\$_SESSION['maintenance_token'], \$_POST['token'])") !== false && strpos($av_act, "labo_audit(\$db, 'view_row'") !== false);
+check('audit tab: the script writes text only', strpos(file_get_contents($root . '/modules/js/audit_view.js'), 'innerHTML') === false);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";

@@ -73,6 +73,7 @@ function labo_matrix_set_page ($db, $generator_id, $page_id, $on) {
 		$d = $db->prepare('SELECT id, logical_delete FROM page_modules WHERE page_id = :p AND generator_id = :g FOR UPDATE');
 		$d->execute(array('p' => $page_id, 'g' => $generator_id));
 		$row = $d->fetch(PDO::FETCH_ASSOC);
+		$before = $row ? labo_history_snapshot($db, 'page_modules', $row['id']) : null; // content history
 		$audit = null;
 		if ($on && !$row) {
 			$db->prepare('INSERT INTO page_modules (page_id, generator_id, position) SELECT :p, :g, COALESCE(MAX(position), 0) + 1 FROM page_modules WHERE page_id = :p2 AND logical_delete = 0')
@@ -85,7 +86,8 @@ function labo_matrix_set_page ($db, $generator_id, $page_id, $on) {
 			$db->prepare('UPDATE page_modules SET logical_delete = 1 WHERE id = :id')->execute(array('id' => $row['id']));
 			$audit = array('delete', $row['id'], array('logical_delete'));
 		}
-		if ($audit !== null && !labo_audit($db, $audit[0], array('table' => 'page_modules', 'row_id' => $audit[1], 'columns' => $audit[2]))) {
+		if ($audit !== null && (!labo_audit($db, $audit[0], array('table' => 'page_modules', 'row_id' => $audit[1], 'columns' => $audit[2]))
+			|| !labo_history_record($db, $audit[0], 'page_modules', $audit[1], $before, labo_history_snapshot($db, 'page_modules', $audit[1])))) {
 			throw new RuntimeException('matrix.audit_failed');
 		}
 		$db->commit();
@@ -120,6 +122,7 @@ function labo_matrix_set_right ($db, $role_id, $generator_id, $right, $on) {
 		$d = $db->prepare('SELECT * FROM module_permissions WHERE role_id = :r AND generator_id = :g FOR UPDATE');
 		$d->execute(array('r' => $role_id, 'g' => $generator_id));
 		$row = $d->fetch(PDO::FETCH_ASSOC);
+		$history_before = $row ? labo_history_snapshot($db, 'module_permissions', $row['id']) : null; // content history
 		$before = $row && (int) $row['logical_delete'] === 0 ? labo_matrix_rights_of($row) : labo_matrix_rights_of(null);
 		$after = $before;
 		$after[$right] = $on ? 1 : 0;
@@ -143,7 +146,8 @@ function labo_matrix_set_right ($db, $role_id, $generator_id, $right, $on) {
 					->execute($after + array('r' => $role_id, 'g' => $generator_id));
 				$audit = array('insert', $db->lastInsertId());
 			}
-			if (!labo_audit($db, $audit[0], array('table' => 'module_permissions', 'row_id' => $audit[1], 'columns' => $changed))) {
+			if (!labo_audit($db, $audit[0], array('table' => 'module_permissions', 'row_id' => $audit[1], 'columns' => $changed))
+				|| !labo_history_record($db, $audit[0], 'module_permissions', $audit[1], $history_before, labo_history_snapshot($db, 'module_permissions', $audit[1]))) {
 				throw new RuntimeException('matrix.audit_failed');
 			}
 		}

@@ -365,6 +365,10 @@ function labo_create_basis_tables ($mode) {
 	// interrupted here: maintenance/upgrade_person_audit.php installs them
 	require_once __DIR__ . '/../../inc/person_functions.php';
 	labo_person_audit_install($db, LABO_BASE_COLUMNS, false, $mode === 'page_with_modules');
+	// content history (inc/history_functions.php) and the tab Audit log of the page Maintenance
+	labo_history_install($db);
+	require_once __DIR__ . '/../../modules/inc/audit_view_functions.php';
+	labo_audit_view_install($db, false, $mode === 'page_with_modules');
 }
 
 // first lines of a basis table

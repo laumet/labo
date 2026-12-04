@@ -714,7 +714,8 @@ connection and the LABO_ENC_KEY of the web server.
 - tasks: upgrade_file_include, upgrade_generator_display, upgrade_save_include,
   upgrade_table_wizard, upgrade_person_audit, upgrade_maintenance_page,
   upgrade_modules_matrix, upgrade_logs_module, upgrade_roles_display,
-  audit_check (with the anchor of the last check), enc_key --check (the key is
+  upgrade_content_history, upgrade_audit_view, history_purge (with the days
+  to keep), audit_check (with the anchor of the last check), enc_key --check (the key is
   never shown; a new key is made on the command line only).
 The work of each task is in maintenance/maintenance_tasks.php; the scripts of
 the folder run the same functions from the command line (same options).
@@ -836,6 +837,58 @@ wizard creates and changes tables):
 		REFERENCES ON labo_db.* TO 'labo_app'@'localhost';
 DROP and TRUNCATE of audit_log stay possible with these rights: the anchor of
 audit_check.php finds them.
+The values of the changes are not in audit_log: see "Content history".
+
+Content history
+---------------
+
+Table content_history (inc/history_functions.php): the values before and after
+each write of a row, to follow the evolution of the content and find an old
+value again. One line per write: creation_date, actor_user_id, see_as_user_id,
+action (insert, update, delete, restore), generator_id, table_name, row_id,
+changes = {"column": {"old": ..., "new": ...}} for the columns whose value
+changed only (id, creation_date, modification_date not kept).
+- Written in the transaction of the write, with its audit line: if it can't
+  be written, the write is cancelled (ko-audit_failed). The rows are read in
+  the db before and after the write (SELECT ... FOR UPDATE): what is kept is
+  what was really written.
+- Writes: save_row (insert, update), delete_row (physical delete: the whole
+  row is kept as old values; logical delete: logical_delete 0 -> 1),
+  restore_row, the page Modules and rights (page_modules,
+  module_permissions). An update that changes nothing writes no line.
+- Encrypted columns (_enc): the cipher of the table is kept, never the clear
+  value; read with LABO_ENC_KEY, like the table (🔒 without the key). An
+  encrypted value saved again with the same value is not a change.
+- Columns whose name has password, secret or token: only "changed", never the
+  values.
+- Writes made outside LABO (SQL by hand, plugins writing their own tables) are
+  not in it.
+Read: tab "Audit log" of the page Maintenance, button "History" of a line.
+Kept until purged: task "Purge of the content history" of the page
+Maintenance (lines older than N days, 30 at least, with a dry run), or
+	php maintenance/history_purge.php --days=3650 [--dry-run]
+Right to be forgotten: labo_history_erase_row($db, $table, $row_id) removes the
+history of a row (its audit lines stay: they hold no value); to call from the
+erasure of a person (maintenance script to come).
+The app user needs DELETE on content_history for the purge (given by the
+GRANT above). Installed by the first setup; existing installation: task
+"Content history" of the page Maintenance, or
+	php maintenance/upgrade_content_history.php [--dry-run]
+
+Audit log tab
+-------------
+
+Tab "Audit log" of the page Maintenance, super-admins only (real role, never
+"see as"; modules/inc/audit_view_functions.php, modules/inc/audit_view.php,
+modules/js/audit_view.js): the lines of audit_log, newest first, with the
+names of the users and the module. Filters: action, table, row, user (actor
+or user previewed by "see as"), dates, number of lines (100, 500, 2000).
+"History" on a line of a write shows the content history of its row (all the
+changes of the row, newest first: column, before, after); each opening is
+written in the audit log (view_row, "content history"), the values being
+personal data. Read only. Installed by the first setup; existing
+installation: task "Audit log tab" of the page Maintenance, or
+	php maintenance/upgrade_audit_view.php [--dry-run]
 
 Movable splashes
 ----------------

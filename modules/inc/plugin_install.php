@@ -359,3 +359,33 @@ function labo_install_page_module ($db, $page_id, $generator_id, $label, $dry_ru
 	}
 	return $done;
 }
+
+// a module without table on the page Maintenance (Logs, Audit log): its generator line (found by file_include),
+// in page_with_modules on the page of slug maintenance with the rights of sa; safe to run again
+function labo_install_maintenance_module ($db, array $line, $label, $dry_run = false, $page_mode = null) {
+	$page_mode = $page_mode === null ? labo_page_mode() : $page_mode;
+	$done = array();
+	$d = $db->prepare('SELECT id FROM generator WHERE file_include = :f ORDER BY id LIMIT 1');
+	$d->execute(array('f' => $line['file_include']));
+	$id = $d->fetchColumn();
+	if ($id === false) {
+		$done[] = 'generator line ' . $label . ': ' . ($dry_run ? 'would be added' : 'added');
+		if (!$dry_run) {
+			$line = array_intersect_key($line, array_flip(labo_plugin_table_columns($db, 'generator')));
+			$keys = array_keys($line);
+			$db->prepare('INSERT INTO generator (' . implode(', ', $keys) . ') VALUES (:' . implode(', :', $keys) . ')')->execute($line);
+			$id = $db->lastInsertId();
+		}
+	} else {
+		$done[] = 'generator line ' . $label . ': already there';
+	}
+	if (!$page_mode) {
+		return $done;
+	}
+	$page_id = $db->query('SELECT id FROM pages WHERE slug = "maintenance"')->fetchColumn();
+	if ($page_id === false) {
+		$done[] = 'page Maintenance not found: run the task "Maintenance page" first';
+		return $done;
+	}
+	return array_merge($done, labo_install_page_module($db, $page_id, $id, $label, $dry_run));
+}

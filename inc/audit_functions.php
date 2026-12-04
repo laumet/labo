@@ -8,6 +8,8 @@
 // without the table audit_log (installation not upgraded): the event is written in logs/audit.log
 // readme: "Audit log"
 
+require_once __DIR__ . '/history_functions.php'; // content history, written with the audit line of a write
+
 const LABO_AUDIT_TABLE = 'audit_log';
 const LABO_AUDIT_ACTIONS = array('login_ok', 'login_failed', 'logout', 'view', 'view_row', 'insert', 'update', 'delete', 'restore',
 	'export', 'pdf', 'see_as', 'person_erase', 'maintenance');
@@ -206,10 +208,15 @@ function labo_audit_check ($db) {
 }
 
 // a write and its audit line in one transaction (delete, restore...): false if the write or the line failed (nothing written)
+// insert, update, delete, restore of a row (context table and row_id): its content history too (inc/history_functions.php)
 function labo_audit_write ($db, $sql, array $params, $action, array $context) {
 	try {
 		$db->beginTransaction();
-		if (!$db->prepare($sql)->execute($params) || !labo_audit($db, $action, $context)) {
+		$history = in_array($action, array('insert', 'update', 'delete', 'restore'), true) && !empty($context['table']) && isset($context['row_id']);
+		$before = $history ? labo_history_snapshot($db, $context['table'], $context['row_id']) : null;
+		if (!$db->prepare($sql)->execute($params) || !labo_audit($db, $action, $context)
+			|| ($history && !labo_history_record($db, $action, $context['table'], $context['row_id'], $before,
+				labo_history_snapshot($db, $context['table'], $context['row_id']), $context))) {
 			$db->rollBack();
 			labo_audit_release($db);
 			return false;

@@ -24,7 +24,7 @@ $t = function ($key, $tag = 'span', $attributes = '') use ($h) {
 		<?php echo $t('maintenance.task.' . $name . '.help', 'p'); ?>
 <?php if (isset($task['input'])) { ?>
 		<label class="maintenance_input"><?php echo $t('maintenance.input.' . $task['input']); ?>
-			<input type="text" class="maintenance_value" autocomplete="off" spellcheck="false" placeholder="12:9f9d4e20..."></label>
+			<input type="text" class="maintenance_value" autocomplete="off" spellcheck="false" placeholder="<?php echo $h(isset($task['placeholder']) ? $task['placeholder'] : ''); ?>"></label>
 <?php } ?>
 		<div class="maintenance_buttons">
 <?php if ($task['dry_run']) { ?>

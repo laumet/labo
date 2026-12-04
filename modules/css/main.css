@@ -539,3 +539,32 @@ modulesplash.splash_moved .module_splash_box, .lab_opener_splash.splash_moved .l
 	#labo_logs .logs_table tr { display: block; padding: 0.4rem 0; border-bottom: 1px solid #ccc; }
 	#labo_logs .logs_table td { display: block; border: none; padding: 0.1rem 0.3rem; }
 }
+
+/* audit log tab (modules/generator_table_actions/page_audit_view.php, js/audit_view.js) */
+#labo_audit_view .audit_view_tools { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; margin: 0 0 0.6rem; }
+#labo_audit_view .audit_view_tools label { display: flex; gap: 0.4rem; align-items: center; }
+#labo_audit_view .audit_view_warning { color: #b9770e; }
+#labo_audit_view .audit_view_status { margin: 0 0 0.5rem; color: #555; }
+#labo_audit_view .audit_view_status[hidden], #labo_audit_view .audit_view_history[hidden] { display: none; }
+#labo_audit_view .audit_view_ko { color: #c0392b; }
+#labo_audit_view .audit_view_output, #labo_audit_view .audit_view_history { overflow-x: auto; }
+#labo_audit_view .audit_view_history { margin: 0 0 1.2rem; padding: 0.6rem 0.8rem; border-radius: var(--pad); background: var(--light); }
+#labo_audit_view .audit_view_history h3 { display: flex; justify-content: space-between; align-items: center; margin: 0 0 0.5rem; }
+#labo_audit_view .audit_view_table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+#labo_audit_view .audit_view_table th, #labo_audit_view .audit_view_table td { text-align: left; vertical-align: top; padding: 0.3rem 0.5rem; border-bottom: 1px solid #ddd; }
+#labo_audit_view .audit_view_table th { background: white; }
+#labo_audit_view .audit_view_history .audit_view_table td { background: white; white-space: pre-wrap; word-break: break-word; }
+#labo_audit_view .audit_view_time { white-space: nowrap; font-family: monospace; }
+#labo_audit_view .audit_view_column, #labo_audit_view .audit_view_columns { font-family: monospace; word-break: break-word; }
+#labo_audit_view .audit_view_action { font-weight: bold; }
+#labo_audit_view .audit_view_insert, #labo_audit_view .audit_view_restore { color: #2e7d6f; }
+#labo_audit_view .audit_view_update { color: #1f5f8b; }
+#labo_audit_view .audit_view_delete, #labo_audit_view .audit_view_login_failed { color: #c0392b; }
+#labo_audit_view .audit_view_null, #labo_audit_view .audit_view_hidden { color: #999; font-style: italic; }
+#labo_audit_view tr.audit_view_first td { border-top: 2px solid #bbb; }
+@media (max-width: 700px) {
+	#labo_audit_view .audit_view_table thead { display: none; }
+	#labo_audit_view .audit_view_table tr { display: block; padding: 0.4rem 0; border-bottom: 1px solid #ccc; }
+	#labo_audit_view .audit_view_table td { display: block; border: none; padding: 0.1rem 0.3rem; }
+	#labo_audit_view .audit_view_table td[data-label]:not(:empty)::before { content: attr(data-label) ": "; color: #888; font-family: sans-serif; font-style: normal; }
+}

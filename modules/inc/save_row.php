@@ -214,6 +214,8 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		$audit_columns = $update
 			? labo_audit_changed_columns($db, $generator['table_name'], $_POST['row_id'], $audit_plain)
 			: array_keys(array_filter($audit_plain, function ($v) { return $v !== null && $v !== ''; }));
+		// content history (inc/history_functions.php): the row before the write
+		$history_before = $update ? labo_history_snapshot($db, $generator['table_name'], $_POST['row_id']) : null;
 		$db_exec = $db->prepare($db_request);
 		if (!$db_exec->execute($db_values)) {
 			$db->rollBack();
@@ -224,11 +226,15 @@ if (is_countable($inputs) && count($inputs) > 0) {
 			$db->rollBack();
 			labo_row_scope_refused($generator, $written_id, $update ? 'update out of the scope' : 'insert out of the scope');
 		}
-		// audit log (inc/audit_functions.php): committed with the row, or the row is not written
-		if (!labo_audit($db, $update ? 'update' : 'insert', array(
+		// audit log (inc/audit_functions.php) and content history (inc/history_functions.php): committed with the row,
+		// or the row is not written
+		$audit_context = array(
 			'see_as_user_id' => isset($_POST['see_as']) && $_POST['see_as'] != $_SESSION['user']['id'] ? $_POST['see_as'] : null,
 			'generator_id' => $generator['id'], 'table' => $generator['table_name'], 'row_id' => $written_id, 'columns' => $audit_columns
-		))) {
+		);
+		if (!labo_audit($db, $update ? 'update' : 'insert', $audit_context)
+			|| !labo_history_record($db, $update ? 'update' : 'insert', $generator['table_name'], $written_id, $history_before,
+				labo_history_snapshot($db, $generator['table_name'], $written_id), $audit_context)) {
 			$db->rollBack();
 			labo_audit_release($db);
 			exit('ko-audit_failed');

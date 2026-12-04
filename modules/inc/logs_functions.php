@@ -121,27 +121,5 @@ function labo_logs_generator_line () {
 // installs the module (first setup, maintenance task upgrade_logs_module; safe to run again)
 // page_with_modules: on the page Maintenance (slug maintenance), rights of sa
 function labo_logs_install ($db, $dry_run = false, $page_mode = null) {
-	$page_mode = $page_mode === null ? labo_page_mode() : $page_mode;
-	$done = array();
-	$id = $db->query('SELECT id FROM generator WHERE file_include = "logs" ORDER BY id LIMIT 1')->fetchColumn();
-	if ($id === false) {
-		$done[] = 'generator line Logs: ' . ($dry_run ? 'would be added' : 'added');
-		if (!$dry_run) {
-			$line = array_intersect_key(labo_logs_generator_line(), array_flip(labo_plugin_table_columns($db, 'generator')));
-			$keys = array_keys($line);
-			$db->prepare('INSERT INTO generator (' . implode(', ', $keys) . ') VALUES (:' . implode(', :', $keys) . ')')->execute($line);
-			$id = $db->lastInsertId();
-		}
-	} else {
-		$done[] = 'generator line Logs: already there';
-	}
-	if (!$page_mode) {
-		return $done;
-	}
-	$page_id = $db->query('SELECT id FROM pages WHERE slug = "maintenance"')->fetchColumn();
-	if ($page_id === false) {
-		$done[] = 'page Maintenance not found: run the task "Maintenance page" first';
-		return $done;
-	}
-	return array_merge($done, labo_install_page_module($db, $page_id, $id, 'Logs', $dry_run));
+	return labo_install_maintenance_module($db, labo_logs_generator_line(), 'Logs', $dry_run, $page_mode);
 }
