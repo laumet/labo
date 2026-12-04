@@ -618,6 +618,25 @@ The visual editor of the display shows one input per language for "Libellé
 affiché", "Texte indicatif" and the texts of the select and radio options (order of LABO_LANGS: en, fr, de; the same text
 everywhere is saved as plain text).
 
+Phone (screens up to 700px)
+---------------------------
+
+modules/css/main.css, section PHONE (one media query, max-width: 700px; the
+application head has the viewport meta):
+- the menu is closed: the hooker at the left (#menu_resizer, no drag, no
+  saved width or zoom on a phone) opens it over the page, 75% of the width;
+  a choice, a click out of it or Escape closes it. Its entries are also tiles (icon, title under it) under the content of the homepage, the
+  bottom section of the menu in the sand color, the roles first when there
+  are several (single_generator_per_page). The tiles are built from the menu
+  (js/script.js labHomeTiles): a tile clicks its entry, so the rights, the
+  order and the translations are those of the menu;
+- the bar: favicon (a click goes back to the homepage, also on a screen),
+  plugin buttons, modules of the page (scrolled with the finger), settings
+  button (see as, languages, log out in its panel, closed by a click out of
+  it or Escape). On a screen the panel is display: contents, the bar is
+  unchanged.
+The editor (table / row modes) is not adapted yet.
+
 Input module (a module in a splash)
 -----------------------------------
 

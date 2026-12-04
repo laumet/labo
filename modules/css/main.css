@@ -38,6 +38,11 @@ body {background: var(--bg); position:relative; height: 100%;}
 .bar_scroll:hover { background: rgba(103, 174, 170, 0.2); }
 #bar_modules_box.more_left .bar_scroll_left, #bar_modules_box.more_right .bar_scroll_right { display: block; }
 #bar_see_as, #labo_bar .lang_switcher, #bar_exit { flex: 0 0 auto; }
+/* settings button and its panel: only on a phone (below); on a screen the panel is not a box, its content stays in the bar */
+#bar_settings { display: none; }
+#bar_settings_panel { display: contents; }
+.bar_exit_text { display: none; }
+#bar_exit { display: block; }
 #bar_see_as select { max-width: 14rem; padding: 0.3rem; color: var(--bar-color); background: var(--bar-bg); border: 1px solid var(--bar-color); border-radius: 0.4rem; font-weight: bold; }
 #labo_bar .lang_switcher .lang_box { color: var(--bar-color); border-color: var(--bar-color); }
 #labo_bar .lang_switcher .lang_box.active { color: var(--dark); background-color: var(--bar-color); }
@@ -379,4 +384,56 @@ row.highlighted {background-color : var(--main);}
 /* STANDARD CLASSES */
 .strong {
   font-weight: bold;
+}
+
+/* PHONE ////////////////////////////////////////////////////////////////////////////////////////////////
+   the menu is closed: its entries are tiles under the homepage (#labo_home_tiles, js/script.js labHomeTiles);
+   the menu: closed, a hooker at the left opens it over the page (75% of the width);
+   the bar: favicon (back to the homepage) | plugins | modules (touch scroll) | settings (see as, languages, log out);
+   the widths, zooms and resizer of the menu are not used (!important: they are also set inline by the settings) */
+#labo_home_tiles { display: none; }
+@media (max-width: 700px) {
+  body { --menu-w: 0px !important; --bar-left-w: 3.5rem !important; --menu-zoom: 1 !important; --bar: 3.5rem !important; }
+  /* the menu: closed, opened over the page (75% of the width) by the hooker at the left (js/script.js labMenuResizer) */
+  menu { display: none !important; }
+  body.menu_open menu { display: flex !important; z-index: 26; left: 0; top: var(--bar); width: 75vw; height: calc(100dvh - var(--bar));
+    box-shadow: 0 0 0 100vmax rgba(31, 31, 61, 0.45); }
+  #menu_resizer, #menu_resizer.hooker { left: 0; top: calc(50% + var(--bar) / 2 - 2rem); z-index: 27; width: 1.4rem; height: 4rem; cursor: pointer; touch-action: manipulation;
+    background: var(--second); border-radius: 0 0.5rem 0.5rem 0; box-shadow: rgba(0, 0, 0, 0.3) 2px 0 6px; }
+  #menu_resizer::before { content: ""; position: absolute; left: calc(50% - 2px); top: 1.2rem; width: 4px; height: 1.6rem; border-left: 1px solid var(--light); border-right: 1px solid var(--light); }
+  body.menu_open #menu_resizer { left: 75vw; background: var(--main); }
+  #labo_bar { gap: 0.4rem; padding-right: 0.3rem; }
+  #bar_left { cursor: pointer; }
+  #bar_plugins { gap: 0.2rem; }
+  .bar_scroll { display: none !important; }
+  #labo_bar headertab { display: flex; align-items: center; min-height: 2.5rem; }
+  #bar_settings { display: block; flex: 0 0 2.75rem; height: 2.75rem; padding: 0; border: 0; cursor: pointer; background: var(--bar-color);
+    mask: url(../icons/settings.svg) center / 1.7rem no-repeat; -webkit-mask: url(../icons/settings.svg) center / 1.7rem no-repeat; }
+  #labo_bar.settings_open #bar_settings { background: var(--dark); }
+  #bar_settings_panel { display: none; position: fixed; top: var(--bar); right: 0.5rem; z-index: 30; width: min(18rem, calc(100vw - 1rem));
+    flex-direction: column; align-items: stretch; gap: 1rem; padding: 1rem; background: var(--light); color: var(--dark);
+    border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.3) 0 6px 18px; }
+  #labo_bar.settings_open #bar_settings_panel { display: flex; }
+  #bar_see_as:empty { display: none; }
+  #bar_see_as select { width: 100%; max-width: none; min-height: 2.75rem; font-size: 1rem; }
+  #labo_bar .lang_switcher { display: flex; gap: 0.5rem; }
+  #labo_bar .lang_switcher .lang_box { flex: 1 1 0; min-height: 2.75rem; font-size: 1rem; }
+  #bar_exit { display: flex; align-items: center; gap: 0.8rem; min-height: 2.75rem; color: var(--dark); text-decoration: none; font-weight: bold; }
+  #bar_exit exit { flex: 0 0 2rem; }
+  .bar_exit_text { display: inline; }
+  editor { margin-left: 0; padding: 1rem 0.6rem 5rem; }
+  editor h1 { font-size: 160%; }
+  /* tiles of the menu under the homepage: icon, title under it; the bottom section of the menu in the sand color */
+  #labo_home_tiles { display: block; margin-top: 1.5rem; }
+  .home_roles { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+  editor .home_role { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--second); border-radius: 1.4rem; background: var(--light); color: var(--dark); font-size: 1rem; cursor: pointer; }
+  .home_role[aria-pressed="true"] { background: var(--second); color: var(--light); font-weight: bold; }
+  .home_tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.7rem; }
+  .home_tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; min-height: 6.5rem; padding: 0.9rem 0.4rem;
+    border: 0; border-radius: var(--pad); background: var(--second); color: var(--light); text-align: center; cursor: pointer; }
+  .home_tile:active { transform: scale(0.97); }
+  .home_tile_bottom { background: var(--main); color: var(--dark); }
+  .home_tile blocicon { flex: 0 0 auto; width: 2.4rem; height: 2.4rem; }
+  .home_tile blocicon.bloc_letters { display: block; font-size: 1.4rem !important; line-height: 2.4rem; }
+  editor .home_tile .bloc_title { font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
 }

@@ -61,7 +61,100 @@ function labSetContent (html) {
         barSeeAs.appendChild(s);
         // change: delegated event (below setEditor)
     });
+    labHomeTiles();
 }
+
+// PHONE (main.css, max-width 700px) ////////////////////////////
+// the menu is closed: its entries are tiles under the content of the homepage (hidden on a larger screen);
+// a tile clicks its entry of the menu, so the rights, the order and the translations stay those of the menu
+function labHomeTiles () {
+    if (typeof generator !== 'string' || generator.indexOf('homepage_') !== 0) { return; }
+    let section = document.querySelector('menu section[activerole]');
+    if (section == null) { return; }
+    let role = section.getAttribute('role');
+    let box = document.createElement('div');
+    box.id = 'labo_home_tiles';
+    // single_generator_per_page with several roles: the roles first (tabs of the menu)
+    let tabs = document.querySelector('menu tabs:not(.hidden)');
+    if (tabs != null) {
+        let roles = document.createElement('div');
+        roles.className = 'home_roles';
+        tabs.querySelectorAll('tab[role]:not(.hidden)').forEach(t => {
+            let b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'home_role';
+            b.dataset.role = t.getAttribute('role');
+            if (t.hasAttribute('activeRole')) { b.setAttribute('aria-pressed', 'true'); }
+            b.textContent = t.textContent.trim();
+            roles.appendChild(b);
+        });
+        box.appendChild(roles);
+    }
+    let tiles = document.createElement('div');
+    tiles.className = 'home_tiles';
+    // single_generator_per_page: one section per section number of the role
+    let entries = [...document.querySelectorAll('menu spaces section[activerole] bloc[index]')].map(b => [b, false])
+        .concat([...document.querySelectorAll('menu menubottom bloc[index]')].filter(b => b.getAttribute('role') === role).map(b => [b, true]));
+    entries.forEach(([b, bottom]) => {
+        if (b.getAttribute('index').indexOf('homepage_') === 0) { return; }
+        let tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'home_tile' + (bottom ? ' home_tile_bottom' : '');
+        tile.dataset.index = b.getAttribute('index');
+        let icon = b.querySelector('blocicon');
+        let title = b.querySelector('.bloc_title');
+        if (icon != null) { tile.appendChild(icon.cloneNode(true)); }
+        if (title != null) { tile.appendChild(title.cloneNode(true)); }
+        tiles.appendChild(tile);
+    });
+    if (tiles.children.length > 0) { box.appendChild(tiles); }
+    if (box.children.length > 0) { editor.appendChild(box); }
+}
+
+function labMenuEntry (index) {
+    return document.querySelector('menu bloc[index="' + CSS.escape(index) + '"]');
+}
+
+labOn('click', '#labo_home_tiles .home_tile', (el) => {
+    let b = labMenuEntry(el.dataset.index);
+    if (b != null) { b.click(); window.scrollTo(0, 0); }
+});
+labOn('click', '#labo_home_tiles .home_role', (el) => {
+    let t = document.querySelector('menu tab[role="' + CSS.escape(el.dataset.role) + '"]');
+    if (t != null) { t.click(); }
+});
+// the logo (favicon on a phone): back to the homepage
+labOn('click', '#bar_left', () => {
+    let home = document.querySelector('menu section[activerole] bloc[index^="homepage_"]');
+    if (home != null) { home.click(); }
+});
+// the menu on a phone: closed, opened over the page by the hooker (#menu_resizer), closed by a choice or a click out of it
+function labPhone () {
+    return window.matchMedia('(max-width: 700px)').matches;
+}
+function labPhoneMenu (open) {
+    document.body.classList.toggle('menu_open', open);
+}
+labOn('click', '#menu_resizer', () => { if (labPhone()) { labPhoneMenu(!document.body.classList.contains('menu_open')); } });
+labOn('click', 'menu bloc[index]', () => { if (labPhone()) { labPhoneMenu(false); } });
+labOn('click', 'body', (el, e) => {
+    if (document.body.classList.contains('menu_open') && !e.target.closest('menu, #menu_resizer')) { labPhoneMenu(false); }
+});
+window.matchMedia('(max-width: 700px)').addEventListener('change', (e) => { if (!e.matches) { labPhoneMenu(false); } });
+
+// settings button of the bar (phone): see as, languages, log out
+function labBarSettings (open) {
+    let bar = document.getElementById('labo_bar');
+    let button = document.getElementById('bar_settings');
+    if (bar == null || button == null) { return; }
+    bar.classList.toggle('settings_open', open);
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+labOn('click', '#bar_settings', () => labBarSettings(!document.getElementById('labo_bar').classList.contains('settings_open')));
+labOn('click', 'body', (el, e) => {
+    if (!e.target.closest('#bar_settings, #bar_settings_panel')) { labBarSettings(false); }
+});
+labOn('keydown', 'body', (el, e) => { if (e.key === 'Escape') { labBarSettings(false); labPhoneMenu(false); } });
 
 // see as selector of the module of an element (null if the module has none)
 function labSeeAs (el) {
@@ -1653,7 +1746,7 @@ function labMenuResizer () {
     }
 
     handle.addEventListener('pointerdown', (e) => {
-        if (e.button != 0) { return; }
+        if (e.button != 0 || labPhone()) { return; }
         e.preventDefault();
         handle.setPointerCapture(e.pointerId);
         document.body.classList.add('menu_resizing');
@@ -1694,7 +1787,7 @@ function labMenuResizer () {
     });
 
     handle.addEventListener('dblclick', () => {
-        if (handle.classList.contains('hooker')) { return; }
+        if (handle.classList.contains('hooker') || labPhone()) { return; }
         apply(20); // default of main.css
         save(null);
     });

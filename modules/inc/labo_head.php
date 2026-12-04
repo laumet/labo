@@ -1,12 +1,14 @@
 <?php
 include __DIR__ . '/../../inc/head_basis_start.php';
 ?>
+		<!-- phone: the width of the device, main.css "PHONE" below 700px -->
+		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title><?php echo labo_brand_html('name'); ?></title>
 		
 		<base href="<?php echo labo_url('modules/'); ?>">
 
 		<link rel="stylesheet" href="../css/labo_basis.css?a=0">
-		<link rel="stylesheet" href="css/main.css?a=22">
+		<link rel="stylesheet" href="css/main.css?a=23">
 		<link rel="stylesheet" href="<?php echo labo_brand_url('colors_labo.css'); ?>">
 		<?php echo labo_user_settings_css(); ?>
 		<?php

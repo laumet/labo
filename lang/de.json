@@ -94,6 +94,7 @@
     "plugins.invalid": "Die Plugin-Datei enthält Fehler.",
     "plugins.changed": "Der Plan hat sich geändert. Bitte prüfen und erneut versuchen.",
     "bar.logout": "Abmelden",
+    "bar.settings": "Einstellungen: ansehen als, Sprache, Abmelden",
     "bar.menu_resize": "Ziehen, um die Breite zu ändern, Doppelklick zum Zurücksetzen",
     "opener.edit": "Bearbeiten",
     "opener.reset": "Zurück zum gespeicherten Wert",
