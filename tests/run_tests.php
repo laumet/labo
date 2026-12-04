@@ -578,6 +578,28 @@ check('no setting => only the empty style of the module zooms', labo_user_settin
 $_SESSION = $saved_session;
 check('users table has the settings column', strpos(labo_basis_tables_sql('page_with_modules')['users'], 'settings TEXT') !== false);
 
+section('Assist services (translate)');
+require_once __DIR__ . '/../modules/inc/assist_functions.php';
+$assist_file = sys_get_temp_dir() . '/labo_assist_test_' . getmypid() . '.json';
+file_put_contents($assist_file, '{"assist": {"roles": ["ed"], "limit": 2, "period": 60, "max_length": "x"}}');
+check('assist settings: file values, defaults for the missing or bad ones', labo_assist_settings($assist_file) === array('roles' => array('ed'), 'limit' => 2, 'period' => 60, 'max_length' => 2000));
+check('assist settings: no file => defaults', labo_assist_settings('/no/such/file.json') === LABO_ASSIST_DEFAULTS);
+unlink($assist_file);
+function labo_test_translate ($text, $from, $to) { return array('en' => ' Level ', 'de' => '', 'it' => 'x', 'fr' => array('no')); }
+check('assist: unknown service or not callable refused', labo_assist_register('summarize', 'labo_test_translate') === false && labo_assist_register('translate', 'no_such_function') === false);
+check('assist: a provider registered, the first one kept', labo_assist_register('translate', 'labo_test_translate', 'Test') === true && labo_assist_register('translate', 'strtoupper', 'Other') === false && labo_assist_registry()['translate']['name'] === 'Test');
+check('assist: only the languages asked, trimmed, not empty', labo_assist_clean_translation(labo_test_translate('Niveau', 'fr', array('en', 'de')), array('en', 'de', 'fr')) === array('en' => 'Level') && labo_assist_clean_translation('text', array('en')) === array());
+$saved_session = $_SESSION;
+$_SESSION = array('roles' => array('ad'));
+check('assist: allowed for the default roles sa / ad', labo_assist_allowed() === true);
+$_SESSION = array('roles' => array('ed', 'max_level' => 3));
+check('assist: not allowed for another role, no service shown', labo_assist_allowed() === false && labo_assist_available() === array());
+$_SESSION = array();
+$limit = labo_assist_settings()['limit'];
+for ($i = 0; $i < $limit; $i++) { labo_assist_take_call(1000); }
+check('assist: limit of calls in the period', labo_assist_take_call(1000) === false && labo_assist_take_call(1000 + labo_assist_settings()['period']) === true);
+$_SESSION = $saved_session;
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

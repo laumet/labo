@@ -9,6 +9,77 @@
 // json of the generator display: the visual editor of js/generator-display-editor.js in the splash
 // called by setEditor (js/script.js) for the content or the row just shown
 
+// ASSIST (modules/inc/assist_functions.php): services given by a plugin, listed by the server in <meta name="labo-assist">
+function labAssistHas (service) {
+    let meta = document.querySelector('meta[name="labo-assist"]');
+    return meta !== null && meta.content.split(' ').indexOf(service) !== -1;
+}
+
+// translate: fills the empty inputs of a group (input.lang = language) from a filled one
+// source: the input given (last focused) if filled, else the language of the page, else the first filled
+// done(message, isError) shows the result; the inputs filled get an input event (listeners of the group)
+function labAssistTranslate (inputs, source, done) {
+    let byLang = {};
+    inputs.forEach((i) => { if (i.lang && !i.readOnly && !i.disabled) { byLang[i.lang] = i; } });
+    let filled = Object.keys(byLang).filter(l => byLang[l].value.trim() !== '');
+    let from = source && byLang[source.lang] === source && source.value.trim() !== '' ? source.lang
+        : (filled.indexOf(labLang) !== -1 ? labLang : filled[0]);
+    if (!from) { done(labT('assist.nothing_to_translate'), true); return Promise.resolve(); }
+    let to = Object.keys(byLang).filter(l => l !== from && byLang[l].value.trim() === '');
+    if (to.length === 0) { done(labT('assist.all_filled'), false); return Promise.resolve(); }
+
+    let f = new FormData();
+    f.append('to_do', 'assist');
+    f.append('service', 'translate');
+    f.append('text', byLang[from].value.trim());
+    f.append('from', from);
+    f.append('to', to.join(','));
+    done(labT('assist.translating'), false);
+    return new Promise((resolve) => {
+        ajaxPost(labSwapUrl, f, (r) => {
+            if (r.substr(0, 3) !== 'ok-') {
+                // ko-assist_limit => assist.limit
+                done(labT(r.indexOf('ko-assist_') === 0 ? 'assist.' + r.substr(10) : r.substr(3)), true);
+                resolve();
+                return;
+            }
+            let texts = {};
+            try { texts = JSON.parse(r.substr(3)).texts || {}; } catch (err) { done(labT('assist.failed'), true); resolve(); return; }
+            Object.keys(texts).forEach((l) => {
+                // a field written by the user meanwhile is kept
+                if (byLang[l] && byLang[l].value.trim() === '') {
+                    byLang[l].value = texts[l];
+                    byLang[l].dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+            done(labT('assist.translated').replace('{lang}', from.toUpperCase()), false);
+            resolve();
+        }, false, (key) => {
+            done(labT(key), true);
+            resolve();
+        });
+    });
+}
+
+// translate button of a group of language inputs; inputs() gives the inputs, status(message, isError) shows the result
+function labAssistTranslateButton (className, inputs, status) {
+    let button = document.createElement('span');
+    button.className = className + ' lab_assist_translate';
+    button.setAttribute('role', 'button');
+    labSetText(button, 'assist.translate', 'data-i18n-title');
+    let last = null;
+    button.labRemember = (input) => { last = input; };
+    button.addEventListener('mousedown', (e) => e.preventDefault()); // the focused input stays the source
+    button.addEventListener('click', () => {
+        if (button.classList.contains('busy')) { return; }
+        button.classList.add('busy');
+        let group = inputs();
+        let source = last && group.indexOf(last) !== -1 ? last : (group.indexOf(document.activeElement) !== -1 ? document.activeElement : null);
+        labAssistTranslate(group, source, status).then(() => button.classList.remove('busy'));
+    });
+    return button;
+}
+
 function labSetupOpeners (container) {
     if (!container) { return; }
     container.querySelectorAll('textarea.json_editor, input.lang_text').forEach((field) => {
@@ -136,13 +207,26 @@ function labOpenField (field, preview) {
     let status = splash.querySelector('.lab_opener_status');
     let read = null; // returns the new value, or null if it can't be valid
 
+    // translate (assist service of a plugin): lang_text and closed json with languages, fills the empty languages
+    let langInputs = () => [...body.querySelectorAll('.lab_opener_lang input[lang]:not([readonly])')];
+    let translate = labAssistTranslateButton('lab_opener_translate', langInputs, (message, isError) => {
+        status.textContent = message;
+        status.classList.toggle('lab_opener_info', !isError);
+    });
+    translate.hidden = true;
+    splash.querySelector('.lab_opener_tools').prepend(translate);
+    body.addEventListener('focusin', (e) => { if (e.target.matches('.lab_opener_lang input[lang]')) { translate.labRemember(e.target); } });
+
     function build (value) {
         body.innerHTML = '';
         status.textContent = '';
+        translate.hidden = true;
         if (field.classList.contains('lang_text')) {
             read = buildLangText(value);
+            translate.hidden = !labAssistHas('translate') || langInputs().length < 2;
         } else if (labOpenerKeys(field).length > 0) {
             read = buildKeys(value, labOpenerKeys(field));
+            translate.hidden = !labAssistHas('translate') || langInputs().length < 2;
         } else if (field.getAttribute('table') === 'generator' && field.getAttribute('column') === 'display' && typeof setupGeneratorDisplayEditors === 'function') {
             read = buildDisplay(value);
         } else {

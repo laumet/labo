@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- translate (assist service): two speech bubbles "A" and "文"-like strokes, black like the other icons; replace it freely -->
+<svg xmlns="http://www.w3.org/2000/svg" width="6mm" height="6mm" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M2.5 3.5h11v8h-5l-3.5 3v-3h-2.5z"/>
+  <path d="M5.5 10l2.5-5 2.5 5M6.4 8.3h3.2"/>
+  <path d="M10.5 13.5v3h3v3l3.5-3h4.5v-8h-6"/>
+  <path d="M14.5 11.5h5M17 10.5v1M15.3 11.5c.4 1.8 1.8 3.2 3.7 3.8M18.7 11.5c-.4 1.8-1.8 3.2-3.7 3.8"/>
+</svg>

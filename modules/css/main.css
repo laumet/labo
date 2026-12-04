@@ -224,6 +224,14 @@ textarea.json_editor + .field_opener .field_opener_preview { font-family: monosp
 .lab_opener_lang input { flex: 1 1 auto; width: auto !important; padding: 0.3rem; font-size: 1.1rem; }
 .lab_opener_key span { flex: 0 0 auto; min-width: 2.5rem; max-width: 40%; overflow-wrap: anywhere; }
 .lab_opener_status { min-height: 1.2em; margin-top: 0.5rem; color: #b00; }
+.lab_opener_status.lab_opener_info { color: var(--second); }
+/* translate (assist service of a plugin, js/field_opener.js labAssistTranslateButton) */
+.lab_assist_translate { background: url("../icons/translate.svg") center / contain no-repeat; cursor: pointer; }
+.lab_opener_translate { background-image: url("../icons/translate.svg") !important; }
+.lab_assist_translate[hidden] { display: none; }
+.lab_assist_translate.busy { opacity: 0.35; cursor: progress; animation: lab_assist_busy 1s ease-in-out infinite alternate; }
+@keyframes lab_assist_busy { to { opacity: 0.8; } }
+.generator-display-translate { flex: 0 0 1.4rem; height: 1.4rem; align-self: center; }
 
 splashfilegalery fileelement[selected] { border: 4px solid greenyellow; }
 listfilegalery fileelement img {height: 3rem; width: auto; padding-right: 1rem; }

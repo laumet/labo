@@ -161,6 +161,17 @@ function setupGeneratorDisplayEditors(container) {
                 inputs[lang] = input;
                 box.appendChild(input);
             });
+            // translate the empty languages (assist service of a plugin, js/field_opener.js)
+            if (langs.length > 1 && typeof labAssistHas === 'function' && labAssistHas('translate')) {
+                const group = () => langs.map(l => inputs[l]);
+                const button = labAssistTranslateButton('generator-display-translate', group, (message, isError) => {
+                    // an error of the service doesn't make the display invalid
+                    status.textContent = message;
+                    status.dataset.invalid = isError ? 'true' : 'false';
+                });
+                box.addEventListener('focusin', e => { if (e.target.lang) { button.labRemember(e.target); } });
+                box.appendChild(button);
+            }
             return box;
         }
 

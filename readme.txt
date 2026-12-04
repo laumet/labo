@@ -446,6 +446,52 @@ The visual editor of the display shows one input per language for "Libellé
 affiché", "Texte indicatif" and the texts of the select and radio options (order of LABO_LANGS: en, fr, de; the same text
 everywhere is saved as plain text).
 
+Assist services (translation by a plugin)
+-----------------------------------------
+
+LABO defines the services, the rights, the limits and the buttons; a plugin
+gives the work (an AI API or anything else). Service known: translate.
+
+Button: the translate icon (modules/icons/translate.svg) appears only when a
+plugin gives the service AND the user is allowed:
+- in the splash of a lang_text or a closed json with languages (top right);
+- after each group of language inputs of the visual display editor (labels,
+  placeholders, options).
+It fills the EMPTY languages from the field selected (last focused), else the
+language of the page, else the first filled one. Nothing is saved: check, then
+valid and save the row as usual.
+
+Provider given with LABO: plugins/ai (any OpenAI-compatible API, e.g.
+Infomaniak AI Tools), configured by the server variables AI_API_URL,
+AI_API_TOKEN and AI_MODEL, see plugins/ai/readme.txt.
+
+Another provider plugin: plugins/my_plugin/assist_provider.php
+
+	<?php
+	// no API key => no registration, the buttons stay hidden
+	if (getenv('MY_AI_TOKEN') === false) { return; }
+	labo_assist_register('translate', 'my_plugin_translate', 'My provider');
+	function my_plugin_translate ($text, $from, $to) {
+		// $text: the text, $from: 'fr', $to: array('en', 'de')
+		// return array('en' => '...', 'de' => '...'); throw an exception on failure
+	}
+
+The first plugin registering a service is used. Keep the API key out of the
+project files (environment variable of the server, like the database).
+
+Server: to_do=assist (modules/inc/assist.php), helpers in
+modules/inc/assist_functions.php. Checks: a provider exists, the real roles of
+the user, the size of the text, the number of calls (counted in the session).
+Settings (optional), default/labo_settings.json:
+
+	"assist": {"roles": ["sa", "ad"], "limit": 30, "period": 600, "max_length": 2000}
+
+roles: real roles allowed (default sa, ad), limit: calls per user in period
+seconds, max_length: characters sent at most.
+Every call is logged in the channel plugin: service, provider, user id, size,
+languages, duration, error. The texts are never logged. Only the text being
+translated is sent to the provider.
+
 Save actions
 ------------
 

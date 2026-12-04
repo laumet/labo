@@ -99,5 +99,16 @@
     "opener.valid": "Valider",
     "opener.close": "Fermer sans modifier",
     "opener.invalid_json": "JSON invalide :",
-    "file_include_not_found": "Le fichier de ce module est introuvable."
+    "file_include_not_found": "Le fichier de ce module est introuvable.",
+    "assist.translate": "Traduire dans les langues vides (depuis le champ sélectionné, sinon la langue de la page)",
+    "assist.translating": "Traduction en cours…",
+    "assist.translated": "Traduit depuis {lang} : vérifiez avant de valider.",
+    "assist.nothing_to_translate": "Écrivez d'abord le texte dans une langue.",
+    "assist.all_filled": "Toutes les langues sont remplies : videz un champ pour le traduire.",
+    "assist.not_available": "Aucun service de traduction n'est disponible.",
+    "assist.not_allowed": "Vous n'êtes pas autorisé à utiliser le service de traduction.",
+    "assist.bad_request": "La demande de traduction n'est pas valable.",
+    "assist.too_long": "Le texte est trop long pour être traduit.",
+    "assist.limit": "Trop de traductions en peu de temps : réessayez dans quelques minutes.",
+    "assist.failed": "Le service de traduction n'a pas répondu correctement. Réessayez plus tard."
 }

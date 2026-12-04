@@ -99,5 +99,16 @@
     "opener.valid": "Bestätigen",
     "opener.close": "Schliessen ohne Änderung",
     "opener.invalid_json": "Ungültiges JSON:",
-    "file_include_not_found": "Die Datei dieses Moduls wurde nicht gefunden."
+    "file_include_not_found": "Die Datei dieses Moduls wurde nicht gefunden.",
+    "assist.translate": "In die leeren Sprachen übersetzen (aus dem gewählten Feld, sonst aus der Sprache der Seite)",
+    "assist.translating": "Wird übersetzt…",
+    "assist.translated": "Aus {lang} übersetzt: vor dem Bestätigen prüfen.",
+    "assist.nothing_to_translate": "Schreiben Sie den Text zuerst in einer Sprache.",
+    "assist.all_filled": "Alle Sprachen sind ausgefüllt: leeren Sie ein Feld, um es zu übersetzen.",
+    "assist.not_available": "Kein Übersetzungsdienst verfügbar.",
+    "assist.not_allowed": "Sie dürfen den Übersetzungsdienst nicht verwenden.",
+    "assist.bad_request": "Die Übersetzungsanfrage ist ungültig.",
+    "assist.too_long": "Der Text ist zu lang für eine Übersetzung.",
+    "assist.limit": "Zu viele Übersetzungen in kurzer Zeit: versuchen Sie es in einigen Minuten erneut.",
+    "assist.failed": "Der Übersetzungsdienst hat nicht korrekt geantwortet. Versuchen Sie es später erneut."
 }

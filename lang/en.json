@@ -99,5 +99,16 @@
     "opener.valid": "Validate",
     "opener.close": "Close without changing",
     "opener.invalid_json": "Invalid JSON:",
-    "file_include_not_found": "The file of this module was not found."
+    "file_include_not_found": "The file of this module was not found.",
+    "assist.translate": "Translate into the empty languages (from the field selected, else the language of the page)",
+    "assist.translating": "Translating…",
+    "assist.translated": "Translated from {lang}: check before validating.",
+    "assist.nothing_to_translate": "Write the text in one language first.",
+    "assist.all_filled": "All the languages are filled: empty a field to translate into it.",
+    "assist.not_available": "No translation service is available.",
+    "assist.not_allowed": "You are not allowed to use the translation service.",
+    "assist.bad_request": "The translation request is not valid.",
+    "assist.too_long": "The text is too long to be translated.",
+    "assist.limit": "Too many translations in a short time: try again in a few minutes.",
+    "assist.failed": "The translation service did not answer correctly. Try again later."
 }

@@ -43,6 +43,10 @@ switch ($_POST['to_do']) {
 	case 'save_settings' :
 		include 'inc/save_settings.php';
 		break;
+	case 'assist' :
+		// services given by a plugin (translation...), modules/inc/assist_functions.php
+		include 'inc/assist.php';
+		break;
 	case 'plugins_manage' :
 		include 'inc/plugins_manage.php';
 		break;
