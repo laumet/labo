@@ -710,7 +710,18 @@ check('enc: row FETCH_BOTH (name and numeric key) decrypted, other columns untou
 putenv('LABO_ENC_KEY=' . base64_encode(random_bytes(32)));
 labo_enc_key(true);
 check('enc: other key => locked', labo_decrypt($enc_a, 'notes_enc') === LABO_ENC_LOCKED);
-check('enc: a module is never filtered in SQL on an encrypted column', labo_content_filter_column(json_encode(array('1' => array('column_name' => 'notes_enc'))), 'notes_enc') === null);
+check('enc: filter of a module on an encrypted column shown (compared once decrypted)', labo_content_filter_column(json_encode(array('1' => array('column_name' => 'notes_enc'))), 'notes_enc') === 'notes_enc' && labo_content_filter_column(json_encode(array('1' => array('column_name' => 'notes_enc'))), 'iban_enc') === null);
+$enc_rows = array(array('id' => 1, 'notes_enc' => 'Dupont'), array('id' => 2, 'notes_enc' => 'Dupont-2'), array('id' => 3, 'notes_enc' => LABO_ENC_LOCKED), array('id' => 4, 'notes_enc' => '42'));
+check('enc: server-side search on decrypted rows (exact, contains, locked never found)', array_column(labo_enc_filter_rows($enc_rows, 'tb.notes_enc', 'Dupont'), 'id') === array(1) && array_column(labo_enc_filter_rows($enc_rows, 'notes_enc', 42), 'id') === array(4)
+	&& array_column(labo_enc_search_rows($enc_rows, 'notes_enc', 'dupONT'), 'id') === array(1, 2) && labo_enc_filter_rows($enc_rows, 'notes_enc', LABO_ENC_LOCKED) === array() && count(labo_enc_search_rows($enc_rows, 'notes_enc', '')) === 4);
+$enc_base_ctx = $wz_ctx;
+$enc_base_ctx['tables']['base'] = array('id', 'creation_date', 'modification_date', 'logical_delete', 'can_not_be_deleted', 'owner');
+$enc_base_plan = labo_wizard_plan(array('table' => 'pupils', 'columns' => array(array('name' => 'lastname', 'label' => 'Name', 'type' => 'text'), array('name' => 'notes_enc', 'label' => 'Notes', 'type' => 'textarea')), 'module' => array('create' => false)), $enc_base_ctx);
+check('wizard: new table copied from the table base, then its columns added', $enc_base_plan['errors'] === array() && $enc_base_plan['statements'][0] === 'CREATE TABLE `pupils` LIKE `base`'
+	&& strpos($enc_base_plan['statements'][1], 'ALTER TABLE `pupils`') === 0 && strpos($enc_base_plan['statements'][1], 'ADD COLUMN `lastname` VARCHAR(255) NULL DEFAULT NULL') !== false && strpos($enc_base_plan['statements'][1], 'ADD COLUMN `notes_enc` TEXT NULL') !== false);
+check('wizard: a column of base can not be added again', count(labo_wizard_plan(array('table' => 'pupils', 'columns' => array(array('name' => 'owner', 'label' => 'x', 'type' => 'text')), 'module' => array('create' => false)), $enc_base_ctx)['errors']) === 1);
+$enc_base_ctx['tables']['base'] = array('creation_date');
+check('wizard: a table base without id or logical_delete is refused', count(labo_wizard_plan(array('table' => 'pupils', 'columns' => array(array('name' => 'lastname', 'label' => 'x', 'type' => 'text')), 'module' => array('create' => false)), $enc_base_ctx)['errors']) === 1);
 $enc_save = file_get_contents($root . '/modules/inc/save_row.php');
 check('enc: save_row encrypts, refuses without key, keeps a locked value', strpos($enc_save, 'labo_encrypt(') !== false && strpos($enc_save, "exit('ko-enc_key_missing')") !== false && strpos($enc_save, 'LABO_ENC_LOCKED') !== false);
 $enc_req = array('table' => 'secrets', 'columns' => array(

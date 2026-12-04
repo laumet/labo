@@ -274,9 +274,12 @@ Four steps:
 	link         INT            db_selector of another table (id, text column)
 	lang_text    TEXT           text per language
 	json         LONGTEXT       json
-   the base columns (id, creation_date, modification_date, logical_delete,
-   can_not_be_deleted) are always added; required = attribute required of
-   the field (the column accepts NULL);
+   the table is a copy of the model table base (CREATE TABLE x LIKE base,
+   then ALTER TABLE x ADD COLUMN...): every table has the base columns
+   (id, creation_date, modification_date, logical_delete,
+   can_not_be_deleted, and any column added to base); base must have id and
+   logical_delete; without base, the same columns are written by the wizard;
+   required = attribute required of the field (the column accepts NULL);
 3. module (optional): title, display (table / row / column), what it allows
    (edit, add, filter, delete: no / hide / for ever); page_with_modules: page
    (or a new page, last of the menu above the bottom section) and the roles
@@ -330,10 +333,18 @@ changed in the db) the field shows 🔒 and is disabled, a 🔒 posted is never
 saved, and a row with an encrypted value is refused (ko-enc_key_missing,
 logs/security.log).
 
-What an encrypted column can't do (each value has its own cipher):
-- be compared by the server: no filter of a module (input module) on it, no
-  WHERE, ORDER BY, JOIN, UNIQUE or index on it; the filter and the sorter of
-  the page work in the browser, on the decrypted values;
+Searching (each value has its own cipher, SQL can't compare it):
+- in the browser: the filter and the sorter of the page work on the
+  decrypted values;
+- on the server: the rows are read, decrypted, then compared in PHP. The
+  filter of an input module on an encrypted column works this way (exact
+  value); code of a project uses labo_enc_filter_rows($rows, $column, $value)
+  (exact) or labo_enc_search_rows($rows, $column, $text) (contains, case
+  ignored) on rows decrypted by labo_decrypt_rows. Every row read is
+  decrypted: limit the rows with a condition on clear columns first
+  (request_where of the module: dates, a group...);
+- never in SQL: no WHERE, ORDER BY, JOIN, UNIQUE or index on the column.
+What an encrypted column can't do:
 - yes / no and links (compared and joined): the table wizard refuses them;
 - be sent to the AI: its text is never in a prompt nor in the chips of an AI
   field, and its opener has no translate button.
@@ -341,7 +352,8 @@ Table wizard: option Encrypted of a column (adds _enc to the name, column
 TEXT or LONGTEXT: the cipher is longer than the value).
 Plugins reading a table themselves (pdf: define_content.php of the project)
 decrypt the rows with labo_decrypt_rows($rows).
-Not yet: blind index (search of an exact value on an encrypted column).
+Not yet: blind index (exact search in SQL on an encrypted column, without
+reading the rows).
 
 Icons of the generator lines
 ----------------------------

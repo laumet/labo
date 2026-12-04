@@ -111,7 +111,7 @@ function labWizardStepError (w, n) {
         let names = [];
         for (let [i, r] of rows.entries()) {
             let name = r.querySelector('.wizard_c_name').value.trim();
-            if (!labWizardNameOk(name) || ctx.base_columns.includes(name)) { return labT('wizard.error.column_name').replace('{n}', i + 1).replace('{column}', name); }
+            if (!labWizardNameOk(name) || ctx.base_columns.map(c => c.toLowerCase()).includes(name)) { return labT('wizard.error.column_name').replace('{n}', i + 1).replace('{column}', name); }
             if (names.includes(name)) { return labT('wizard.error.column_twice').replace('{column}', name); }
             if (/_enc$/.test(name) && !ctx.enc_types.includes(r.querySelector('.wizard_c_type').value)) { return labT('wizard.error.enc_type').replace('{column}', name); }
             names.push(name);
@@ -167,7 +167,7 @@ function labWizardAddColumn (w) {
     });
     // tables that can be linked: with an id
     let linkTable = row.querySelector('.wizard_c_link_table');
-    Object.keys(ctx.tables).filter(t => ctx.tables[t].includes('id')).forEach(t => {
+    Object.keys(ctx.tables).filter(t => t !== ctx.model_table && ctx.tables[t].includes('id')).forEach(t => {
         let o = document.createElement('option');
         o.value = t;
         o.textContent = t;

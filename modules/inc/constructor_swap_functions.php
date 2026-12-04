@@ -948,10 +948,6 @@ function labo_content_filter_column ($display, $column) {
     if ($column === 'id') {
         return $column;
     }
-    // an encrypted column can't be compared in SQL (each value has its own cipher)
-    if (labo_enc_column($column)) {
-        return null;
-    }
     $display = is_array($display) ? $display : json_decode((string) $display, true);
     if (is_array($display)) {
         foreach ($display as $d) {
@@ -1307,13 +1303,20 @@ function defineContent($generator_index) {
     // module opened in a splash by an input module: only the rows whose column equals the value (labo_module_splash_content)
     $filter_values = array();
     $filter_sql = '';
+    $filter_enc = null;
     if (!empty($labo_content_filter)) {
         $filter_column = labo_content_filter_column($selector['display'], $labo_content_filter['column']);
         if ($filter_column === null) {
             exit('ko-request_not_valid (content filter)');
         }
-        $filter_sql = 'tb.`' . $filter_column . '` = :labo_filter_value';
-        $filter_values = array('labo_filter_value' => $labo_content_filter['value']);
+        if (labo_enc_column($filter_column)) {
+            // encrypted column: each value has its own cipher, the rows are compared once decrypted (below);
+            // request_where of the module (dates...) keeps the number of rows read small
+            $filter_enc = $filter_column;
+        } else {
+            $filter_sql = 'tb.`' . $filter_column . '` = :labo_filter_value';
+            $filter_values = array('labo_filter_value' => $labo_content_filter['value']);
+        }
     }
 
     $rows = false;
@@ -1372,6 +1375,9 @@ function defineContent($generator_index) {
             exit('ko-request_not_valid (content filter)');
         }
         $rows = labo_decrypt_rows($d_rows->fetchAll(PDO::FETCH_ASSOC));
+        if ($filter_enc !== null) {
+            $rows = labo_enc_filter_rows($rows, $filter_enc, $labo_content_filter['value']);
+        }
         
         /*
         echo 'ok-';

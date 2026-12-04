@@ -36,6 +36,29 @@ const LABO_WIZARD_ENC_FIELDS = array(
 );
 const LABO_WIZARD_MAX_COLUMNS = 60;
 const LABO_WIZARD_BASE_COLUMNS = array('id', 'creation_date', 'modification_date', 'logical_delete', 'can_not_be_deleted');
+// model of every table (account/inc/first_setup.php): a new table is "CREATE TABLE x LIKE base", then its columns are added,
+// so all tables keep the same base columns (id, dates, logical_delete...) even when base is changed
+const LABO_WIZARD_MODEL_TABLE = 'base';
+
+// base columns of a new table: the columns of the table base, LABO_WIZARD_BASE_COLUMNS without it
+function labo_wizard_base_columns ($ctx) {
+	return isset($ctx['tables'][LABO_WIZARD_MODEL_TABLE]) ? $ctx['tables'][LABO_WIZARD_MODEL_TABLE] : LABO_WIZARD_BASE_COLUMNS;
+}
+
+// statements creating the table: from the table base when it exists
+function labo_wizard_table_statements ($table, $columns, $ctx) {
+	if (!isset($ctx['tables'][LABO_WIZARD_MODEL_TABLE])) {
+		return array(labo_plugin_table_sql($table, $columns));
+	}
+	$add = array();
+	foreach ($columns as $column => $type) {
+		$add[] = "\n\tADD COLUMN `" . $column . '` ' . $type;
+	}
+	return array(
+		'CREATE TABLE `' . $table . '` LIKE `' . LABO_WIZARD_MODEL_TABLE . '`',
+		'ALTER TABLE `' . $table . '`' . implode(',', $add)
+	);
+}
 // names that LABO sends with the values of a row (save_row, get_content...): a column can't have them
 const LABO_WIZARD_LABO_NAMES = array('to_do', 'index', 'row_id', 'row', 'labo_page', 'labo_row_id', 'labo_filter_value', 'see_as', 'splash',
 	'token', 'plan', 'do', 'plugin', 'plugin_job', 'module_splash', 'filter_on', 'filter_value', 'with', 'wizard');
@@ -166,7 +189,7 @@ function labo_wizard_input ($column, $ctx) {
 //   $req: table, columns [name, label, type, required, options, link_table, link_text],
 //         module [create, title, form, can_edit, can_add, can_delete, can_filter, page, page_title, roles, user_type, section]
 function labo_wizard_plan ($req, $ctx) {
-	$plan = array('errors' => array(), 'table' => '', 'columns' => array(), 'sql' => '', 'display' => array(), 'module' => null);
+	$plan = array('errors' => array(), 'table' => '', 'columns' => array(), 'sql' => '', 'statements' => array(), 'display' => array(), 'module' => null);
 	$error = function ($key, $values = array()) use (&$plan) {
 		$text = labo_t('wizard.error.' . $key);
 		foreach ($values as $k => $v) {
@@ -189,6 +212,12 @@ function labo_wizard_plan ($req, $ctx) {
 	}
 	$plan['table'] = $table;
 
+	// the model table must give what LABO needs in every table
+	$base_columns = labo_wizard_base_columns($ctx);
+	if (!in_array('id', $base_columns, true) || !in_array('logical_delete', $base_columns, true)) {
+		$error('base_table', array('table' => LABO_WIZARD_MODEL_TABLE));
+	}
+
 	// columns
 	$columns = isset($req['columns']) && is_array($req['columns']) ? array_values($req['columns']) : array();
 	if (count($columns) === 0) {
@@ -205,7 +234,7 @@ function labo_wizard_plan ($req, $ctx) {
 		}
 		$name = isset($c['name']) && is_string($c['name']) ? trim($c['name']) : '';
 		$type = isset($c['type']) && is_string($c['type']) ? $c['type'] : '';
-		if (!labo_wizard_name_ok($name) || in_array($name, LABO_WIZARD_BASE_COLUMNS, true) || in_array($name, LABO_WIZARD_LABO_NAMES, true)) {
+		if (!labo_wizard_name_ok($name) || in_array(strtolower($name), array_map('strtolower', $base_columns), true) || in_array($name, LABO_WIZARD_LABO_NAMES, true)) {
 			$error('column_name', array('n' => $n, 'column' => $name));
 			continue;
 		}
@@ -255,7 +284,8 @@ function labo_wizard_plan ($req, $ctx) {
 		);
 	}
 	if (count($plan['errors']) === 0) {
-		$plan['sql'] = labo_plugin_table_sql($table, $plan['columns']);
+		$plan['statements'] = labo_wizard_table_statements($table, $plan['columns'], $ctx);
+		$plan['sql'] = implode(";\n\n", $plan['statements']) . ';';
 	}
 
 	// module (generator line)
@@ -327,7 +357,7 @@ function labo_wizard_plan ($req, $ctx) {
 // creation (the plan has no error): the table, then the module, its page and its rights in one transaction
 // a CREATE TABLE can't be in a transaction (MySQL commits it): if the module fails, the table stays (said to the user)
 function labo_wizard_create ($db, $plan) {
-	if (count($plan['errors']) > 0 || $plan['sql'] === '') {
+	if (count($plan['errors']) > 0 || count($plan['statements']) === 0) {
 		throw new RuntimeException('wizard.invalid');
 	}
 	$d_exists = $db->prepare('SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = :t');
@@ -335,7 +365,17 @@ function labo_wizard_create ($db, $plan) {
 	if ((int) $d_exists->fetchColumn() > 0) {
 		throw new RuntimeException('wizard.table_exists');
 	}
-	$db->exec($plan['sql']);
+	$db->exec($plan['statements'][0]);
+	// columns added to the copy of base: if it fails, the new empty table is removed
+	try {
+		for ($i = 1; $i < count($plan['statements']); $i++) {
+			$db->exec($plan['statements'][$i]);
+		}
+	} catch (Throwable $e) {
+		$db->exec('DROP TABLE `' . $plan['table'] . '`');
+		labo_log('database', 'Table wizard: columns not added.', array('table' => $plan['table'], 'error' => $e->getMessage()));
+		throw new RuntimeException('wizard.table_failed');
+	}
 	$result = array('table' => $plan['table'], 'generator_id' => null, 'page_id' => null);
 	if ($plan['module'] === null) {
 		return $result;

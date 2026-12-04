@@ -134,6 +134,31 @@ function labo_decrypt_rows ($rows) {
 	return $rows;
 }
 
+// search on an encrypted column, server side: the rows (already decrypted) whose column equals the value
+// (exact, as a SQL filter); limit first the rows read by a condition on clear columns (dates...)
+function labo_enc_filter_rows ($rows, $column, $value) {
+	if (!is_array($rows)) {
+		return $rows;
+	}
+	$column = labo_enc_bare_column($column);
+	$value = (string) $value;
+	return array_values(array_filter($rows, function ($row) use ($column, $value) {
+		return is_array($row) && isset($row[$column]) && $row[$column] !== LABO_ENC_LOCKED && (string) $row[$column] === $value;
+	}));
+}
+
+// search in a text: the rows whose encrypted column contains the text (case ignored)
+function labo_enc_search_rows ($rows, $column, $text) {
+	if (!is_array($rows) || $text === '' || $text === null) {
+		return $rows;
+	}
+	$column = labo_enc_bare_column($column);
+	$text = mb_strtolower((string) $text);
+	return array_values(array_filter($rows, function ($row) use ($column, $text) {
+		return is_array($row) && isset($row[$column]) && $row[$column] !== LABO_ENC_LOCKED && mb_strpos(mb_strtolower((string) $row[$column]), $text) !== false;
+	}));
+}
+
 // one line in the log by message and request (a module of 200 rows must not write 200 lines)
 function labo_enc_log ($message, array $context = array()) {
 	static $done = array();
