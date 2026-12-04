@@ -323,8 +323,8 @@ Rules:
   synthetic event needs new Event('change', { bubbles: true });
 - a handler calling e.stopPropagation() stops the routing; an element
   listener calling e.stopPropagation() hides the event from the routes;
-- frequent or temporary events (mousemove, drag, keys of an open splash) stay
-  on their element.
+- frequent or temporary events (mousemove of a resize, keys of an open
+  splash) stay on their element.
 Migrated (js/script.js, below setEditor):
 - the fields of the rows (input / keyup / change => the row is marked to be
   saved, the limits of the number inputs) and the groups of checkboxes;
@@ -337,13 +337,19 @@ Migrated (js/script.js, below setEditor):
 - the menu (tabs of the roles, blocs), the see as selectors, the tabs of the
   modules of a page (top bar) and the tabs inside a module;
 - the header inputs "complete all" (they fill the rows of their own module);
-- the edit icons of the openers and the buttons "generate with AI"
-  (js/field_opener.js).
+- the edit icons of the openers, the buttons "generate with AI" and the
+  translate buttons (js/field_opener.js);
+- the visual display editor (js/generator-display-editor.js): buttons,
+  controls, drag and drop of the fields, raw JSON. Its state stays in the
+  closures of each editor, given to the routes by properties of the elements
+  (labClick, labInput, labChange, labDrop, labRawInput, labRawUpdate); the
+  routes are registered at the first editor (the file is loaded in the head,
+  before labo_events.js).
 Kept on their element (one element, or only while a splash is open): the
 global splashcloser, the arrows of the module tabs, the menu resizer, the
 keys and buttons of the splashes, the file gallery, the internal events of
-the visual display editor and of the text editor (Quill), the document
-listeners of the zoom and of the language switcher.
+the text editor (Quill), the document listeners of the zoom and of the
+language switcher.
 
 Radio buttons: their name is unique in the page (column_row_token: two
 modules can show the same column of the same row id, and a radio group is all

@@ -5,6 +5,70 @@ const generatorDisplayInputTypes = [
 ];
 
 let generatorDisplayDatalistCounter = 0;
+let generatorDisplayRoutes = false;
+
+// EVENTS: delegated (js/labo_events.js), registered once at the first editor
+// the state of an editor stays in its closures, given to the routes by properties of the elements:
+//   labClick (buttons), labInput / labChange (controls), labDrop (cards), labRawInput / labRawUpdate (raw textarea)
+// registered here and not when the file loads: this file is loaded in the head, before js/labo_events.js
+function setupGeneratorDisplayRoutes() {
+    if (generatorDisplayRoutes) { return; }
+    generatorDisplayRoutes = true;
+    const editor = '.generator-display-editor ';
+    labOn('click', editor + 'button', el => { if (el.labClick) { el.labClick(); } });
+    labOn('input', editor + ':is(input, textarea)', el => { if (el.labInput) { el.labInput(); } });
+    labOn('change', editor + ':is(select, textarea)', el => { if (el.labChange) { el.labChange(); } });
+    // translate button of a language group: the last focused input is the source
+    labOn('focusin', '.generator-display-langs > input[lang]', el => {
+        const button = el.parentElement.querySelector('.lab_assist_translate');
+        if (button) { button.labRemember(el); }
+    });
+
+    // reorder the fields by dragging the handle of a card
+    const card = editor + '.generator-display-field';
+    const insertAfter = (el, e) => {
+        const bounds = el.getBoundingClientRect();
+        return e.clientY > bounds.top + bounds.height / 2;
+    };
+    labOn('dragstart', card, (el, e) => {
+        if (!e.target.closest('.generator-display-drag-handle')) {
+            e.preventDefault();
+            return;
+        }
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(el.labIndex));
+        el.classList.add('is-dragging');
+    });
+    labOn('dragover', card, (el, e) => {
+        if (!e.dataTransfer.types.includes('text/plain')) { return; }
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        const after = insertAfter(el, e);
+        el.classList.toggle('drop-before', !after);
+        el.classList.toggle('drop-after', after);
+    });
+    labOn('dragleave', card, (el, e) => {
+        if (!el.contains(e.relatedTarget)) {
+            el.classList.remove('drop-before', 'drop-after');
+        }
+    });
+    labOn('drop', card, (el, e) => {
+        e.preventDefault();
+        const after = insertAfter(el, e);
+        el.classList.remove('drop-before', 'drop-after');
+        if (el.labDrop) { el.labDrop(Number(e.dataTransfer.getData('text/plain')), after); }
+    });
+    labOn('dragend', card, el => {
+        el.closest('.generator-display-fields').querySelectorAll('.is-dragging, .drop-before, .drop-after').forEach(item => {
+            item.classList.remove('is-dragging', 'drop-before', 'drop-after');
+        });
+    });
+
+    // raw JSON (the textarea of the row, shown by the raw toggle)
+    labOn('input', 'textarea.generator-display-raw', el => { if (el.labRawInput) { el.labRawInput(); } });
+    labOn('change', 'textarea.generator-display-raw', el => { if (el.labRawUpdate) { el.labRawUpdate(); } });
+    labOn('focusout', 'textarea.generator-display-raw', el => { if (el.labRawUpdate) { el.labRawUpdate(); } });
+}
 
 // tables of the database, from the table_name select (db_selector) of the same generator row
 function getGeneratorTableNames(textarea) {
@@ -18,6 +82,7 @@ function getGeneratorTableNames(textarea) {
 
 function setupGeneratorDisplayEditors(container) {
     if (!container) { return; }
+    setupGeneratorDisplayRoutes();
 
     // fields with an opener (js/field_opener.js) are edited in its splash, never inline
     container.querySelectorAll('textarea.json_editor[table="generator"][column="display"]:not([data-opener="true"])').forEach(textarea => {
@@ -123,7 +188,7 @@ function setupGeneratorDisplayEditors(container) {
             button.type = 'button';
             button.textContent = label;
             button.disabled = disabled;
-            button.addEventListener('click', action);
+            button.labClick = action;
             return button;
         }
 
@@ -150,14 +215,14 @@ function setupGeneratorDisplayEditors(container) {
                 input.placeholder = lang.toUpperCase();
                 input.title = lang.toUpperCase();
                 input.value = object ? (object[lang] == null ? '' : String(object[lang])) : (value == null ? '' : String(value));
-                input.addEventListener('input', () => {
+                input.labInput = () => {
                     const values = {};
                     langs.forEach(l => { if (inputs[l].value.trim() !== '') { values[l] = inputs[l].value.trim(); } });
                     const texts = Object.values(values);
                     if (texts.length === 0) { onChange(''); return; }
                     if (texts.length === langs.length && texts.every(t => t === texts[0])) { onChange(texts[0]); return; }
                     onChange(values);
-                });
+                };
                 inputs[lang] = input;
                 box.appendChild(input);
             });
@@ -169,7 +234,7 @@ function setupGeneratorDisplayEditors(container) {
                     status.textContent = message;
                     status.dataset.invalid = isError ? 'true' : 'false';
                 });
-                box.addEventListener('focusin', e => { if (e.target.lang) { button.labRemember(e.target); } });
+                // focusin of the inputs: delegated (setupGeneratorDisplayRoutes)
                 box.appendChild(button);
             }
             return box;
@@ -187,7 +252,7 @@ function setupGeneratorDisplayEditors(container) {
             const input = document.createElement('input');
             input.type = 'text';
             input.value = value == null ? '' : String(value);
-            input.addEventListener('input', () => onChange(input.value));
+            input.labInput = () => onChange(input.value);
             return input;
         }
 
@@ -273,7 +338,7 @@ function setupGeneratorDisplayEditors(container) {
             summary.textContent = 'Modifier cet élément JSON';
             const jsonEditor = document.createElement('textarea');
             jsonEditor.value = JSON.stringify(entry, null, 2);
-            jsonEditor.addEventListener('change', () => {
+            jsonEditor.labChange = () => {
                 try {
                     const updated = JSON.parse(jsonEditor.value);
                     if (!updated || typeof updated !== 'object' || Array.isArray(updated)) {
@@ -285,7 +350,7 @@ function setupGeneratorDisplayEditors(container) {
                 } catch (error) {
                     setStatus(error.message, true);
                 }
-            });
+            };
             details.append(summary, jsonEditor);
             card.appendChild(details);
         }
@@ -301,7 +366,7 @@ function setupGeneratorDisplayEditors(container) {
                     control = document.createElement('textarea');
                     control.value = currentValue == null ? '' :
                         typeof currentValue === 'object' ? JSON.stringify(currentValue, null, 2) : String(currentValue);
-                    control.addEventListener('input', () => {
+                    control.labInput = () => {
                         if (control.value === '') {
                             delete entry.input[key];
                         } else if (options.json) {
@@ -316,7 +381,7 @@ function setupGeneratorDisplayEditors(container) {
                             entry.input[key] = control.value;
                         }
                         syncTextarea();
-                    });
+                    };
                 } else if (options.langs) {
                     control = makeLangTextInput(currentValue ?? '', value => {
                         if (value === '') {
@@ -401,10 +466,10 @@ function setupGeneratorDisplayEditors(container) {
                     option.selected = entry.input.save_method.type === value;
                     method.appendChild(option);
                 });
-                method.addEventListener('change', () => {
+                method.labChange = () => {
                     entry.input.save_method.type = method.value;
                     syncTextarea();
-                });
+                };
                 settings.appendChild(makeLabeledControl('Enregistrement des valeurs', method));
                 const separator = makeTextInput(entry.input.save_method.attribute ?? ',', value => {
                     entry.input.save_method.attribute = value;
@@ -470,44 +535,13 @@ function setupGeneratorDisplayEditors(container) {
                 heading.append(name, actions);
                 card.appendChild(heading);
 
-                card.addEventListener('dragstart', event => {
-                    if (!event.target.closest('.generator-display-drag-handle')) {
-                        event.preventDefault();
-                        return;
-                    }
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', String(index));
-                    card.classList.add('is-dragging');
-                });
-                card.addEventListener('dragover', event => {
-                    if (!event.dataTransfer.types.includes('text/plain')) { return; }
-                    event.preventDefault();
-                    event.dataTransfer.dropEffect = 'move';
-                    const bounds = card.getBoundingClientRect();
-                    const insertAfter = event.clientY > bounds.top + bounds.height / 2;
-                    card.classList.toggle('drop-before', !insertAfter);
-                    card.classList.toggle('drop-after', insertAfter);
-                });
-                card.addEventListener('dragleave', event => {
-                    if (!card.contains(event.relatedTarget)) {
-                        card.classList.remove('drop-before', 'drop-after');
-                    }
-                });
-                card.addEventListener('drop', event => {
-                    event.preventDefault();
-                    const sourceIndex = Number(event.dataTransfer.getData('text/plain'));
-                    const bounds = card.getBoundingClientRect();
-                    const insertAfter = event.clientY > bounds.top + bounds.height / 2;
-                    card.classList.remove('drop-before', 'drop-after');
+                // drag events: delegated (setupGeneratorDisplayRoutes)
+                card.labIndex = index;
+                card.labDrop = (sourceIndex, insertAfter) => {
                     if (Number.isInteger(sourceIndex) && sourceIndex >= 0 && sourceIndex < entries.length) {
                         moveEntryTo(sourceIndex, index, insertAfter);
                     }
-                });
-                card.addEventListener('dragend', () => {
-                    fields.querySelectorAll('.is-dragging, .drop-before, .drop-after').forEach(item => {
-                        item.classList.remove('is-dragging', 'drop-before', 'drop-after');
-                    });
-                });
+                };
 
                 if (!Object.prototype.hasOwnProperty.call(entry, 'column_name')) {
                     const hint = document.createElement('p');
@@ -551,11 +585,11 @@ function setupGeneratorDisplayEditors(container) {
                     option.selected = type === currentType;
                     typeControl.appendChild(option);
                 });
-                typeControl.addEventListener('change', () => {
+                typeControl.labChange = () => {
                     entry.input.type = typeControl.value;
                     renderFields();
                     syncTextarea();
-                });
+                };
                 grid.appendChild(makeLabeledControl('Type de champ', typeControl));
                 card.appendChild(grid);
 
@@ -571,14 +605,14 @@ function setupGeneratorDisplayEditors(container) {
                     rowsInput.type = 'number';
                     rowsInput.min = '1';
                     rowsInput.value = entry.input.rows ?? '';
-                    rowsInput.addEventListener('input', () => {
+                    rowsInput.labInput = () => {
                         if (rowsInput.value === '') {
                             delete entry.input.rows;
                         } else {
                             entry.input.rows = Number(rowsInput.value);
                         }
                         syncTextarea();
-                    });
+                    };
                     const textareaSettings = document.createElement('div');
                     textareaSettings.className = 'generator-display-grid';
                     textareaSettings.appendChild(makeLabeledControl('Nombre de lignes', rowsInput));
@@ -604,7 +638,7 @@ function setupGeneratorDisplayEditors(container) {
                 advancedSummary.textContent = 'Paramètres avancés de ce champ (JSON)';
                 const advancedInput = document.createElement('textarea');
                 advancedInput.value = JSON.stringify(entry.input, null, 2);
-                advancedInput.addEventListener('change', () => {
+                advancedInput.labChange = () => {
                     try {
                         const updated = JSON.parse(advancedInput.value);
                         if (!updated || typeof updated !== 'object' || Array.isArray(updated) ||
@@ -617,7 +651,7 @@ function setupGeneratorDisplayEditors(container) {
                     } catch (error) {
                         setStatus(error.message, true);
                     }
-                });
+                };
                 advanced.append(advancedSummary, advancedInput);
                 card.appendChild(advanced);
                 fields.appendChild(card);
@@ -652,7 +686,7 @@ function setupGeneratorDisplayEditors(container) {
             }
         }
 
-        rawToggle.addEventListener('click', () => {
+        rawToggle.labClick = () => {
             const rawMode = rawToggle.getAttribute('aria-expanded') !== 'true';
             rawToggle.setAttribute('aria-expanded', String(rawMode));
             rawToggle.textContent = rawMode ? 'Revenir à l’éditeur visuel' : 'Modifier le JSON brut';
@@ -671,9 +705,9 @@ function setupGeneratorDisplayEditors(container) {
             } else {
                 updateFromRaw();
             }
-        });
+        };
 
-        textarea.addEventListener('input', () => {
+        textarea.labRawInput = () => {
             if (rawToggle.getAttribute('aria-expanded') !== 'true') { return; }
             try {
                 decodeDisplay(textarea.value);
@@ -681,11 +715,10 @@ function setupGeneratorDisplayEditors(container) {
             } catch (error) {
                 setStatus(error.message, true);
             }
-        });
-        textarea.addEventListener('change', updateFromRaw);
-        textarea.addEventListener('blur', updateFromRaw);
+        };
+        textarea.labRawUpdate = updateFromRaw;
 
-        addFieldButton.addEventListener('click', () => {
+        addFieldButton.labClick = () => {
             entries.push({
                 column_name: '',
                 label: '',
@@ -693,7 +726,7 @@ function setupGeneratorDisplayEditors(container) {
             });
             renderFields();
             syncTextarea();
-        });
+        };
 
         try {
             entries = decodeDisplay(textarea.value || '{}');

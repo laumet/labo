@@ -69,16 +69,18 @@ function labAssistTranslateButton (className, inputs, status) {
     labSetText(button, 'assist.translate', 'data-i18n-title');
     let last = null;
     button.labRemember = (input) => { last = input; };
-    button.addEventListener('mousedown', (e) => e.preventDefault()); // the focused input stays the source
-    button.addEventListener('click', () => {
+    // mousedown / click: delegated events (below)
+    button.labTranslate = () => {
         if (button.classList.contains('busy')) { return; }
         button.classList.add('busy');
         let group = inputs();
         let source = last && group.indexOf(last) !== -1 ? last : (group.indexOf(document.activeElement) !== -1 ? document.activeElement : null);
         labAssistTranslate(group, source, status).then(() => button.classList.remove('busy'));
-    });
+    };
     return button;
 }
+labOn('mousedown', '.lab_assist_translate', (button, e) => e.preventDefault()); // the focused input stays the source
+labOn('click', '.lab_assist_translate', (button) => { if (button.labTranslate) { button.labTranslate(); } });
 
 function labSetupOpeners (container) {
     if (!container) { return; }
