@@ -861,6 +861,32 @@ check('matrix: actions for the real role sa, with the token of the page', strpos
 	&& strpos($mx_actions, "hash_equals(\$_SESSION['matrix_token']") !== false);
 check('matrix: changes written in the audit log', substr_count(file_get_contents($root . '/modules/inc/modules_matrix_functions.php'), '!labo_audit($db') === 2);
 
+section('Texts per language in display and display_on_db');
+$dl_lang = $_SESSION['lang'] ?? null;
+$_SESSION['lang'] = 'fr';
+$dl_title = '{"en":"Level","fr":"Niveau","de":"Stufe"}';
+check('display text: plain value unchanged', labo_display_text('Anna <b>x</b>') === 'Anna <b>x</b>' && labo_display_text(null) === '');
+check('display text: text of the page language, the others for the switcher', strpos(labo_display_text($dl_title), '>Niveau</span>') !== false
+	&& strpos(labo_display_text($dl_title), 'data-lang-text=') !== false && strpos(labo_display_text($dl_title), 'Stufe') !== false);
+$dl_html = createInput(array('column_name' => 'title', 'input' => array('type' => 'display')), '{"en":"Level","fr":"Modèle"}', 'roles', 1, true);
+check('display: a lang_text column shows the text of the page language, not the JSON', strpos($dl_html, '>Modèle</span>') !== false && strpos($dl_html, '>{') === false);
+$dl_html = createInput(array('column_name' => 'title', 'label' => 'Title', 'input' => array('type' => 'display')), '{"en":"Level","fr":"Modèle"}', 'roles', 1, true);
+check('display with a label (value encoded): accents kept as entities, shown right', strpos($dl_html, '>Mod&egrave;le</span>') !== false);
+class DlStatement { public $row; function execute ($v = array()) { return true; } function fetch ($m = null) { return $this->row; } function closeCursor () { return true; } }
+class DlDb { public $row; function prepare ($sql) { $s = new DlStatement(); $s->row = $this->row; return $s; } }
+$dl_db = $db ?? null;
+$db = new DlDb();
+$db->row = array('id' => 4, 'title' => $dl_title, 'code' => 'L4', 'note_enc' => null);
+$dl_format = array('column_name' => 'level_id', 'input' => array('type' => 'display_on_db', 'content_table' => 'levels', 'content_on_field' => 'id', 'content_display' => array('code', '_space', 'title', '_ - ', 'missing')));
+$dl_html = createInput($dl_format, '4', 'pupils', 1, true);
+check('display_on_db: title in the page language, plain columns and separators kept, missing column skipped', strpos($dl_html, 'L4 <span') !== false && strpos($dl_html, '>Niveau</span> - </div>') !== false);
+$_SESSION['lang'] = 'de';
+check('display_on_db: other language of the page', strpos(createInput($dl_format, '4', 'pupils', 1, true), '>Stufe</span>') !== false);
+$db->row = false;
+check('display_on_db: no line found, nothing shown', strpos(createInput($dl_format, '9', 'pupils', 1, true), 'on_db" ></div>') !== false);
+$db = $dl_db;
+$_SESSION['lang'] = $dl_lang;
+
 section('Movable splashes (modules/js/splash_move.js)');
 $sm_js = file_get_contents($root . '/modules/js/splash_move.js');
 $sm_scripts = file_get_contents($root . '/modules/inc/labo_scripts.php');

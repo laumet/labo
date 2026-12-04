@@ -615,6 +615,11 @@ Options are translated the same way:
 - db_selector (option_text_on) and db_checkboxes (text_on, title_on): the
   texts read in the database, when the column holds a translated JSON (saved
   by lang_text or a closed json @langs), e.g. roles.role_name.
+- display and display_on_db: a value of the row (display) or a column read in
+  content_table (display_on_db, "content_display": ["code", "_space",
+  "title"]) holding a translated JSON is shown in the language of the page
+  (labo_display_text); plain values as before. display_on_db reads the
+  encrypted columns (_enc) in clear.
 A checkbox has no text of its own: its label is translated as above.
 The titles of the generator lines (module tabs, h1, menu in single mode) and
 of the pages (menu) are read the same way: a JSON text saved there by an input

@@ -259,7 +259,8 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
             }
             $elt .= ' >';
             if ($value != '' && $value != '' ) {
-                $elt .= htmlspecialchars_decode($value);
+                // a text per language (column of a lang_text, closed json @langs): the text of the page language
+                $elt .= labo_display_text(htmlspecialchars_decode($value));
             }
             $elt .= '</div>';
             if ($mailto) {
@@ -277,7 +278,8 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 // get content on $value
                 $d_display = $db->prepare('SELECT * FROM ' . $format['input']['content_table'] . ' WHERE ' . $format['input']['content_on_field'] . ' = :' . $format['input']['content_on_field']);
                 $d_display->execute(array($format['input']['content_on_field'] => $value));
-                $display = $d_display->fetch();
+                // encrypted columns (_enc) read in clear, like the other reads
+                $display = labo_decrypt_row($d_display->fetch());
                 $d_display->closeCursor();
 
                 if ($display && is_countable($format['input']['content_display']) && count($format['input']['content_display']) > 0) {
@@ -293,8 +295,9 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                                 default :
                                     $elt .= substr($d_d, 1);    
                             }
-                        } else {
-                            $elt .= $display[$d_d];   
+                        } else if (array_key_exists($d_d, $display)) {
+                            // a title per language ({"fr": ..., "en": ...}): the text of the page language
+                            $elt .= labo_display_text($display[$d_d]);
                         }
                     }
                 }
@@ -1004,6 +1007,19 @@ function labo_content_filter_column ($display, $column) {
 }
 
 // content of a module for a splash (to_do get_content + module_splash): the module, filtered on filter_on = filter_value
+// text shown by the inputs display and display_on_db: a plain value as it is; a text per language
+// ({"fr": ..., "en": ...}, saved by lang_text or a closed json @langs) gives the text of the page language, in a span
+// the language switcher changes without reload (data-lang-text, js/labo_basis.js labTranslate)
+function labo_display_text ($value) {
+    if ($value === null) {
+        return '';
+    }
+    if (labo_text_langs($value) === null) {
+        return (string) $value;
+    }
+    return '<span' . labo_text_attr($value) . '>' . labo_text($value) . '</span>';
+}
+
 function labo_module_splash_content ($index) {
     global $content, $labo_content_filter;
     if (!ctype_digit((string) $index)) {
