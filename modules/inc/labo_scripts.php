@@ -3,3 +3,4 @@
 <script src="js/field_opener.js?a=9"></script>
 <script src="js/script.js?a=18"></script>
 <script src="js/module_splash.js?a=1"></script>
+<script src="js/table_wizard.js?a=1"></script>

@@ -269,6 +269,45 @@ modulesplash #counter_rows.counter_table { position: static; width: auto; }
 .module_splash_tab:hover { background: var(--second); color: var(--light); }
 .module_splash_tab_text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .module_splash_tab_close { flex: 0 0 1.1rem; height: 1.1rem; background: center / contain no-repeat; }
+/* table wizard (modules/generator_table_actions/page_table_wizard.php, js/table_wizard.js) */
+#labo_table_wizard { max-width: 70rem; }
+#labo_table_wizard [hidden] { display: none !important; }
+#labo_table_wizard .wizard_steps { display: flex; gap: 0.5rem; margin: 0 0 1.5rem; padding: 0; list-style: none; counter-reset: wizard; }
+#labo_table_wizard .wizard_steps li { counter-increment: wizard; padding: 0.4rem 1rem; border-radius: var(--pad); background: var(--light); color: #777; }
+#labo_table_wizard .wizard_steps li::before { content: counter(wizard) ". "; }
+#labo_table_wizard .wizard_steps li.active { background: var(--second); color: var(--light); font-weight: bold; }
+#labo_table_wizard .wizard_steps li.done { color: var(--second); cursor: pointer; }
+#labo_table_wizard .wizard_help { margin-bottom: 1rem; }
+#labo_table_wizard .wizard_hint { color: #666; font-size: 1rem !important; margin: 0.4rem 0; }
+#labo_table_wizard .wizard_hint * { font-size: 1rem !important; }
+#labo_table_wizard .wizard_status, #labo_table_wizard .wizard_errors { color: #b00020; min-height: 1.2em; }
+#labo_table_wizard .wizard_field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0.8rem 0; }
+#labo_table_wizard .wizard_check { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 1rem; }
+#labo_table_wizard input[type="text"], #labo_table_wizard input[type="number"], #labo_table_wizard select, #labo_table_wizard textarea { padding: 0.3rem; }
+#labo_table_wizard input.invalid { outline: 2px solid #b00020; }
+#labo_table_wizard .wizard_table { width: 20rem; font-family: monospace; }
+#labo_table_wizard .wizard_langs { display: inline-flex; gap: 0.3rem; }
+#labo_table_wizard .wizard_langs input { width: 9rem; }
+#labo_table_wizard .wizard_column { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 1rem; padding: 0.8rem; margin: 0.6rem 0; border: 1px solid #bbb; border-radius: var(--pad); background: var(--light); }
+#labo_table_wizard .wizard_c_n { align-self: center; min-width: 1.5rem; font-weight: bold; color: var(--second); }
+#labo_table_wizard .wizard_c_field, #labo_table_wizard .wizard_c_link label, #labo_table_wizard .wizard_c_options_box { display: flex; flex-direction: column; gap: 0.2rem; }
+#labo_table_wizard .wizard_c_field > span, #labo_table_wizard .wizard_c_extra span { font-size: 0.9rem !important; color: #666; }
+#labo_table_wizard .wizard_c_name { width: 11rem; font-family: monospace; }
+#labo_table_wizard .wizard_c_tools { margin-left: auto; display: flex; gap: 0.3rem; }
+#labo_table_wizard .wizard_c_extra { flex: 1 0 100%; }
+#labo_table_wizard .wizard_c_link { display: flex; gap: 1rem; }
+#labo_table_wizard .wizard_c_options { width: 30rem; max-width: 100%; }
+#labo_table_wizard .wizard_module { padding-left: 1.6rem; }
+#labo_table_wizard .wizard_summary ul { margin: 0.5rem 0 0.5rem 1.5rem; }
+#labo_table_wizard .wizard_details { margin: 0.6rem 0; }
+#labo_table_wizard pre { max-height: 20rem; overflow: auto; padding: 0.6rem; background: var(--light); font-size: 0.9rem !important; }
+#labo_table_wizard pre * { font-size: 0.9rem !important; }
+#labo_table_wizard button { padding: 0.4rem 1rem; cursor: pointer; }
+#labo_table_wizard .wizard_c_tools button { padding: 0.2rem 0.5rem; }
+#labo_table_wizard .wizard_nav { display: flex; gap: 1rem; margin-top: 1.5rem; }
+#labo_table_wizard .wizard_create { margin-top: 1rem; background: var(--second); color: var(--light); border: none; border-radius: var(--pad); font-weight: bold; }
+#labo_table_wizard .wizard_create:disabled { opacity: 0.4; cursor: not-allowed; }
+#labo_table_wizard .wizard_result { margin-top: 1rem; color: var(--second); font-weight: bold; }
 .generator-display-translate { flex: 0 0 1.4rem; height: 1.4rem; align-self: center; }
 
 splashfilegalery fileelement[selected] { border: 4px solid greenyellow; }

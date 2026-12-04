@@ -249,6 +249,54 @@ installation made before (with the DB_* variables):
 
 or run maintenance/upgrade_file_include.sql (page_with_modules).
 
+Table wizard
+------------
+
+A creation tool of LABO (not a plugin), super-admins only: module without
+table "Table wizard" (file_include table_wizard, icon table_wizard), in the
+bottom section of the menu (single_generator_per_page: section 999;
+page_with_modules: its own page, slug table_wizard, tab_order 1000).
+Four steps:
+1. name of the table (lower case letters, digits, _; not an existing table,
+   not a SQL word);
+2. columns: label (one per language), name (proposed from the label), kind
+   of field, required. Kinds and their columns:
+	text         VARCHAR(255)   input text
+	textarea     TEXT           textarea
+	text_editor  LONGTEXT       text editor
+	number       INT            number
+	decimal      DECIMAL(10,2)  number (step 0.01)
+	yes_no       INT 0/1        radio No / Yes
+	select       VARCHAR(100)   select (choices "value=text", one per line)
+	link         INT            db_selector of another table (id, text column)
+	lang_text    TEXT           text per language
+	json         LONGTEXT       json
+   the base columns (id, creation_date, modification_date, logical_delete,
+   can_not_be_deleted) are always added; required = attribute required of
+   the field (the column accepts NULL);
+3. module (optional): title, display (table / row / column), what it allows
+   (edit, add, filter, delete: no / hide / for ever); page_with_modules: page
+   (or a new page, last of the menu above the bottom section) and the roles
+   that get these rights (module_permissions); single_generator_per_page:
+   menu of a role and section;
+4. check: the plan of the server (errors, SQL, display), then Create. Reload
+   the page to see the new module in the menu.
+The server builds and checks the plan again for the creation (never the SQL
+of the page): modules/inc/table_wizard_functions.php (labo_wizard_plan,
+labo_wizard_create), modules/inc/table_wizard.php (to_do table_wizard, token
+of the session), page modules/generator_table_actions/page_table_wizard.php,
+script modules/js/table_wizard.js. The table is never changed or deleted
+afterwards by the wizard: change the module in GENERATOR.
+Installed by the first setup; an installation made before (with the DB_*
+variables):
+
+	php maintenance/upgrade_table_wizard.php --dry-run
+	php maintenance/upgrade_table_wizard.php
+
+Empty numbers: save_row writes NULL (not '') in a numeric or date column that
+accepts NULL (an empty number field, the empty choice of a db_selector): in
+strict mode MySQL refuses '' there and the row was not saved.
+
 Icons of the generator lines
 ----------------------------
 

@@ -50,6 +50,10 @@ switch ($_POST['to_do']) {
 	case 'plugins_manage' :
 		include 'inc/plugins_manage.php';
 		break;
+	case 'table_wizard' :
+		// creation tool: a table and its module (modules/inc/table_wizard_functions.php)
+		include 'inc/table_wizard.php';
+		break;
 	case 'plugin_job' :
 		if (!isset($_POST['plugin']) || !isset($_POST['plugin_job'])) {
 			exit('ko-incomplete_request');

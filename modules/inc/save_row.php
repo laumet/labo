@@ -142,6 +142,20 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		}
 	}
 
+	// an empty field of a numeric or date column (number, empty choice of a db_selector): NULL if the column accepts it
+	// (strict mode refuses '' in these columns, the row would not be saved)
+	$empty_keys = array_keys(array_filter($db_values, function ($v) { return $v === ''; }));
+	if (count($empty_keys) > 0) {
+		$d_types = $db->prepare('SELECT column_name AS c, data_type AS t, is_nullable AS n FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :t');
+		$d_types->execute(array('t' => $generator['table_name']));
+		foreach ($d_types->fetchAll(PDO::FETCH_ASSOC) as $col_type) {
+			if (in_array($col_type['c'], $empty_keys, true) && $col_type['n'] === 'YES'
+				&& in_array(strtolower($col_type['t']), array('tinyint', 'smallint', 'mediumint', 'int', 'bigint', 'decimal', 'float', 'double', 'date', 'datetime', 'timestamp', 'time', 'year'), true)) {
+				$db_values[$col_type['c']] = null;
+			}
+		}
+	}
+
 	// the row id has its own placeholder name: a column "id" in the display would otherwise use :id twice,
 	// which native prepares (connect_db.php) refuse (SQLSTATE HY093)
 	$db_request .= $update ? 

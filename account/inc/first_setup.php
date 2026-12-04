@@ -343,6 +343,11 @@ function labo_create_basis_tables ($mode) {
 	}
 
 	foreach (labo_basis_tables_sql($mode) as $table => $sql) {
+		if ($table === 'users') {
+			// the table wizard (module without table, its page in page_with_modules), before users ends the first opening
+			require_once __DIR__ . '/../../modules/inc/table_wizard_functions.php';
+			labo_table_wizard_install($db, false, $mode === 'page_with_modules');
+		}
 		$db->exec($sql);
 		labo_fill_basis_table($table, $mode);
 	}

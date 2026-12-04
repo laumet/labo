@@ -36,7 +36,13 @@ class FakeStatement {
 	public function __construct ($db, $sql) { $this->db = $db; $this->sql = $sql; }
 	public function execute ($values = array()) { $this->db->executed[] = array('sql' => $this->sql, 'values' => $values); return true; }
 	public function fetchColumn () { return $this->db->answer($this->sql); }
-	public function fetchAll ($mode = null) { return array(); }
+	public function fetchAll ($mode = null) {
+		// columns of a table (labo_plugin_table_columns): the columns of the generator and pages tables of the first setup
+		if (strpos($this->sql, 'information_schema.columns') !== false) {
+			return array_merge(array_keys(LABO_PLUGIN_ROW_DEFAULTS), array('can_not_be_deleted', 'slug', 'icon', 'tab_order', 'enabled'));
+		}
+		return array();
+	}
 	public function closeCursor () { return true; }
 }
 
@@ -55,8 +61,13 @@ class FakeDb {
 		if (strpos($sql, 'COUNT(*)') !== false) {
 			return 0;
 		}
+		// table wizard: not installed yet
+		if (strpos($sql, 'table_wizard') !== false) {
+			return false;
+		}
 		return ++$this->next_id;
 	}
+	public function lastInsertId () { return ++$this->next_id; }
 	public function created_tables () {
 		$tables = array();
 		foreach ($this->exec as $sql) {
@@ -151,8 +162,9 @@ $db = new FakeDb();
 $db->installed_mode = 'page_with_modules';
 labo_create_basis_tables('page_with_modules');
 check('page_with_modules: page tables created before users', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users'));
-check('page_with_modules: 7 modules on the Administration page', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 7);
-check('page_with_modules: 7 permissions for sa', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 7);
+check('page_with_modules: 7 modules on the Administration page + the table wizard on its page', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 8);
+check('page_with_modules: 8 permissions for sa (with the table wizard)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 8);
+check('page_with_modules: page of the table wizard', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'table_wizard'; })) === 1);
 
 $db = new FakeDb();
 $db->installed_mode = 'single_generator_per_page';
@@ -627,7 +639,48 @@ $_SESSION['authorized_pages'] = array(3 => array(array('generator_id' => 7, 'tit
 check('page of a module: first page of the user showing it', labo_module_page(12) === 5 && labo_module_page(7) === 3 && labo_module_page(99) === null);
 unset($_SESSION['authorized_pages']);
 check('page of a module: no pages in the session => null', labo_module_page(12) === null);
-check('save_row never writes the column of an input module', strpos(file_get_contents($root . '/modules/inc/save_row.php'), "\$i['input']['type'] != 'module'") !== false);
+section('Table wizard');
+require_once __DIR__ . '/../modules/inc/table_wizard_functions.php';
+check('every kind of field has an allowed column type', count(array_filter(LABO_WIZARD_FIELDS, function ($t) { return preg_match(LABO_PLUGIN_COLUMN_TYPE, $t) !== 1; })) === 0);
+check('names: lower case identifiers, no SQL word', labo_wizard_name_ok('students') && labo_wizard_name_ok('class_2') && !labo_wizard_name_ok('Students') && !labo_wizard_name_ok('2class') && !labo_wizard_name_ok('order') && !labo_wizard_name_ok('a-b') && !labo_wizard_name_ok(str_repeat('a', 64)) && !labo_wizard_name_ok(array('a')));
+check('texts: same everywhere => plain, else per language, unknown languages dropped', labo_wizard_text(array('en' => 'Name', 'fr' => 'Name', 'de' => 'Name')) === array('Name', true) && labo_wizard_text(array('en' => 'Name', 'fr' => 'Nom', 'xx' => 'Z')) === array(array('en' => 'Name', 'fr' => 'Nom'), true) && labo_wizard_text(str_repeat('a', 256))[1] === false);
+check('options: value=text or text', labo_wizard_options("a=Alpha\n\n b \nc=") === array(array('a', 'Alpha'), array('b', 'b'), array('c', '')));
+$wz_ctx = array('page_mode' => true, 'tables' => array('users' => array('id', 'name', 'lastname'), 'Roles' => array('id', 'role_name')), 'roles' => array(1 => array('short' => 'sa', 'name' => 'super-admin')), 'pages' => array(3 => 'Admin'));
+$wz_req = array('table' => 'students', 'columns' => array(
+	array('name' => 'lastname', 'label' => array('en' => 'Last name', 'fr' => 'Nom', 'de' => 'Nachname'), 'type' => 'text', 'required' => true),
+	array('name' => 'level', 'label' => 'Level', 'type' => 'select', 'options' => "1=First\n2=Second"),
+	array('name' => 'tutor', 'label' => 'Tutor', 'type' => 'link', 'link_table' => 'users', 'link_text' => 'lastname'),
+	array('name' => 'active', 'label' => '', 'type' => 'yes_no')
+), 'module' => array('create' => true, 'title' => 'Students', 'form' => 'table', 'can_edit' => true, 'can_add' => true, 'can_delete' => 2, 'page' => 'new', 'page_title' => array('en' => 'School', 'fr' => 'École'), 'roles' => array('1')));
+$wz_plan = labo_wizard_plan($wz_req, $wz_ctx);
+check('plan: no error for a valid description', $wz_plan['errors'] === array());
+check('plan: SQL with the base columns and the columns', strpos($wz_plan['sql'], 'CREATE TABLE IF NOT EXISTS `students`') === 0 && strpos($wz_plan['sql'], '`lastname` VARCHAR(255) NULL DEFAULT NULL') !== false && strpos($wz_plan['sql'], '`tutor` INT NULL DEFAULT NULL') !== false && strpos($wz_plan['sql'], 'logical_delete') !== false);
+check('plan: display (label per language, required, choices with an empty one, link with empty choice, yes/no radio, empty label => name)',
+	$wz_plan['display']['1']['label'] === array('en' => 'Last name', 'fr' => 'Nom', 'de' => 'Nachname') && $wz_plan['display']['1']['input']['attributes'] === array('required' => '')
+	&& $wz_plan['display']['2']['input']['options'] === array('0' => array('value' => '', 'text' => ''), '1' => array('value' => '1', 'text' => 'First'), '2' => array('value' => '2', 'text' => 'Second'))
+	&& $wz_plan['display']['3']['input'] === array('type' => 'db_selector', 'table' => 'users', 'value_on' => 'id', 'option_text_on' => 'lastname', 'order' => 'lastname ASC', 'null_allowed' => '')
+	&& $wz_plan['display']['4']['input']['type'] === 'radio' && $wz_plan['display']['4']['label'] === 'active');
+check('plan: module on a new page with the roles', $wz_plan['module']['row']['table_name'] === 'students' && $wz_plan['module']['row']['can_delete'] === 2 && $wz_plan['module']['page'] === array('new' => '{"en":"School","fr":"École"}') && $wz_plan['module']['roles'] === array(1));
+$wz_bad = $wz_req;
+$wz_bad['table'] = 'users';
+$wz_bad['columns'][] = array('name' => 'lastname', 'type' => 'text');
+$wz_bad['columns'][] = array('name' => 'id', 'type' => 'text');
+$wz_bad['columns'][] = array('name' => 'to_do', 'type' => 'text');
+$wz_bad['columns'][] = array('name' => 'x', 'type' => 'link', 'link_table' => 'users', 'link_text' => 'password');
+$wz_bad['columns'][] = array('name' => 'y', 'type' => 'select', 'options' => '');
+$wz_bad['columns'][] = array('name' => 'z', 'type' => 'drop table');
+$wz_bad['module']['roles'] = array('99');
+check('plan: existing table, twice, base column, LABO name, unknown link column, no choice, unknown kind, unknown role: all refused', count(labo_wizard_plan($wz_bad, $wz_ctx)['errors']) === 9 && labo_wizard_plan($wz_bad, $wz_ctx)['sql'] === '');
+check('plan: existing table found whatever the case', count(labo_wizard_plan(array_merge($wz_req, array('table' => 'roles')), $wz_ctx)['errors']) === 1);
+$wz_single = array_merge($wz_ctx, array('page_mode' => false));
+$wz_req['module'] = array('create' => true, 'user_type' => 'sa', 'section' => '5');
+$wz_plan = labo_wizard_plan($wz_req, $wz_single);
+check('plan single_generator_per_page: menu of a role, section', $wz_plan['errors'] === array() && $wz_plan['module']['row']['user_type'] === 'sa' && $wz_plan['module']['row']['section'] === 5 && $wz_plan['module']['row']['title'] === 'students');
+$wz_req['module'] = array('create' => false);
+check('plan without module', labo_wizard_plan($wz_req, $wz_ctx)['module'] === null);
+check('generator line of the wizard: module without table, bottom of the menu', labo_table_wizard_generator_line()['file_include'] === 'table_wizard' && labo_table_wizard_generator_line()['section'] >= LABO_MENU_BOTTOM && labo_page_file('table_wizard', $root) !== null && labo_icon_file('table_wizard', $root) !== null);
+
+check('save_row never writes the column of an input module',strpos(file_get_contents($root . '/modules/inc/save_row.php'), "\$i['input']['type'] != 'module'") !== false);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
