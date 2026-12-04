@@ -635,7 +635,18 @@ application head has the viewport meta):
   button (see as, languages, log out in its panel, closed by a click out of
   it or Escape). On a screen the panel is display: contents, the bar is
   unchanged.
-The editor (table / row modes) is not adapted yet.
+- editor: the page scrolls (the content box is no more fixed on the screen),
+  fields as wide as the screen; row and column modes: the fields under each
+  other, the tools of a row at its bottom right;
+- table mode: a list of the phone columns, the entries of the display with
+  "phone": true (checkbox "Colonne sur téléphone" of the visual display
+  editor), else the first two columns shown (labo_phone_columns, attribute
+  phone of the header). A tap on a row opens it as a card, the row itself
+  with a label above each field (the text of the header): save, delete and
+  the other tools at the bottom, close at the top right (or Escape); a new
+  row opens in its card; a row not saved is underlined in the list. The
+  cells get the attribute and the label from the header by their position
+  (js/script.js labPhoneRow, also for the rows added or refreshed later).
 
 Input module (a module in a splash)
 -----------------------------------

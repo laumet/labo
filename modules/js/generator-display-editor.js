@@ -596,6 +596,15 @@ function setupGeneratorDisplayEditors(container) {
                     syncTextarea();
                 };
                 grid.appendChild(makeLabeledControl('Type de champ', typeControl));
+                // table mode on a phone: the columns shown in the list ("phone": true; none: the first two)
+                const phoneControl = document.createElement('input');
+                phoneControl.type = 'checkbox';
+                phoneControl.checked = entry.phone === true;
+                phoneControl.labInput = () => {
+                    if (phoneControl.checked) { entry.phone = true; } else { delete entry.phone; }
+                    syncTextarea();
+                };
+                grid.appendChild(makeLabeledControl('Colonne sur téléphone (mode table)', phoneControl));
                 card.appendChild(grid);
 
                 const type = currentType;

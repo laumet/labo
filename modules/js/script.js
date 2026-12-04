@@ -142,6 +142,65 @@ labOn('click', 'body', (el, e) => {
 });
 window.matchMedia('(max-width: 700px)').addEventListener('change', (e) => { if (!e.matches) { labPhoneMenu(false); } });
 
+// table mode on a phone: a list of the phone columns (attribute phone of the header, modules/inc/constructor_swap_functions.php
+// labo_phone_columns); a tap on a row opens it as a card (the row itself: save, delete... unchanged), labels from the header.
+// The cells of a row are those of the header, in the same order (one per checkbox of db_checkboxes, none for hidden)
+function labPhoneRow (row) {
+    let container = row.closest('contentcontainer.table');
+    let header = container != null ? container.querySelector('headerrow') : null;
+    if (header == null) { return; }
+    let heads = [...header.children].filter(h => h.tagName === 'DIV');
+    let cells = [...row.children].filter(c => c.tagName === 'DIV');
+    cells.forEach((cell, i) => {
+        let h = heads[i];
+        if (h == null) { return; }
+        let span = h.querySelector(':scope > span');
+        cell.dataset.label = (span != null ? span.textContent : h.textContent).trim();
+        cell.toggleAttribute('phone', h.hasAttribute('phone'));
+    });
+    // a new row is written in its card
+    if (labPhone() && row.id.indexOf('new_row') !== -1) { labPhoneCard(row, true); }
+}
+
+function labPhoneCard (row, open) {
+    // one card at a time
+    if (open) { document.querySelectorAll('row.phone_card').forEach(r => { if (r !== row) { labPhoneCard(r, false); } }); }
+    row.classList.toggle('phone_card', open);
+    // the close button exists only in an open card (fixed on the screen, it would stay over the list)
+    if (!open) { row.querySelectorAll(':scope > .phone_card_close').forEach(b => b.remove()); }
+    document.body.classList.toggle('phone_card_open', open || document.querySelector('row.phone_card') != null);
+    if (open && row.querySelector(':scope > .phone_card_close') == null) {
+        let close = document.createElement('button');
+        close.type = 'button';
+        close.className = 'phone_card_close';
+        labSetText(close, 'phone.close_card', 'data-i18n-title');
+        close.setAttribute('aria-label', close.title);
+        row.prepend(close);
+    }
+    if (open) { row.scrollTop = 0; }
+}
+
+// the rows written now and later (module, new row, row refreshed after a save, splash)
+new MutationObserver((mutations) => {
+    mutations.forEach(m => m.addedNodes.forEach(n => {
+        if (!(n instanceof Element)) { return; }
+        if (n.tagName === 'ROW') { labPhoneRow(n); }
+        n.querySelectorAll('contentcontainer.table row').forEach(labPhoneRow);
+    }));
+    if (document.body.classList.contains('phone_card_open') && document.querySelector('row.phone_card') == null) {
+        document.body.classList.remove('phone_card_open');
+    }
+}).observe(document.body, { childList: true, subtree: true });
+
+labOn('click', 'contentcontainer.table row:not(.phone_card)', (row, e) => {
+    if (!labPhone() || e.target.closest('editingtools')) { return; }
+    labPhoneCard(row, true);
+});
+labOn('click', 'row.phone_card > .phone_card_close', (el, e) => {
+    e.stopPropagation(); // the row behind would open it again
+    labPhoneCard(el.closest('row'), false);
+});
+
 // settings button of the bar (phone): see as, languages, log out
 function labBarSettings (open) {
     let bar = document.getElementById('labo_bar');
@@ -154,7 +213,12 @@ labOn('click', '#bar_settings', () => labBarSettings(!document.getElementById('l
 labOn('click', 'body', (el, e) => {
     if (!e.target.closest('#bar_settings, #bar_settings_panel')) { labBarSettings(false); }
 });
-labOn('keydown', 'body', (el, e) => { if (e.key === 'Escape') { labBarSettings(false); labPhoneMenu(false); } });
+labOn('keydown', 'body', (el, e) => {
+    if (e.key !== 'Escape') { return; }
+    labBarSettings(false);
+    labPhoneMenu(false);
+    document.querySelectorAll('row.phone_card').forEach(r => labPhoneCard(r, false));
+});
 
 // see as selector of the module of an element (null if the module has none)
 function labSeeAs (el) {

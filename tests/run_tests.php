@@ -736,6 +736,14 @@ check('wizard: encrypted columns stored as text, yes / no and link refused', cou
 putenv('LABO_ENC_KEY');
 labo_enc_key(true);
 
+section('Phone: columns of the table mode');
+$ph_display = array('1' => array('column_name' => 'secret', 'label' => 'x', 'input' => array('type' => 'hidden')), '2' => array('column_name' => 'a', 'label' => 'A', 'input' => array('type' => 'text')),
+	'3' => array('formatting' => 'x'), '4' => array('column_name' => 'b', 'label' => 'B', 'input' => array('type' => 'text')), '5' => array('column_name' => 'c', 'label' => 'C', 'input' => array('type' => 'select')));
+check('phone: without choice, the first two columns shown (not hidden, not formatting)', labo_phone_columns($ph_display) === array('a', 'b') && labo_phone_columns(json_encode($ph_display)) === array('a', 'b'));
+$ph_display['5']['phone'] = true;
+$ph_display['2']['phone'] = true;
+check('phone: the columns with "phone": true, in the order of the display', labo_phone_columns($ph_display) === array('a', 'c') && labo_phone_columns('') === array());
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

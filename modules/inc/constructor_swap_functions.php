@@ -939,6 +939,24 @@ function labo_module_page ($generator_id) {
     return null;
 }
 
+// columns of a module in table mode shown on a phone (main.css PHONE): the entries of the display with "phone": true,
+// else the first two shown (with a label and an input not hidden, as the header)
+function labo_phone_columns ($display) {
+    $display = is_array($display) ? $display : json_decode((string) $display, true);
+    $chosen = array();
+    $shown = array();
+    foreach (is_array($display) ? $display : array() as $d) {
+        if (!is_array($d) || !isset($d['column_name'], $d['label'], $d['input']['type']) || $d['input']['type'] === 'hidden') {
+            continue;
+        }
+        $shown[] = $d['column_name'];
+        if (!empty($d['phone'])) {
+            $chosen[] = $d['column_name'];
+        }
+    }
+    return count($chosen) > 0 ? $chosen : array_slice($shown, 0, 2);
+}
+
 // column of a content filter, null if refused: a column name, id or a column shown by the module (display),
 // so that a filter never tells anything about a column the module doesn't show
 function labo_content_filter_column ($display, $column) {
@@ -1580,7 +1598,10 @@ function defineContent($generator_index) {
 
                 // loop to create header
                 $header_cells = json_decode($selector['display'], true);
+                // columns shown on a phone (attribute phone, copied to the cells of the rows by js/script.js labPhoneRow)
+                $phone_columns = labo_phone_columns($header_cells);
                 foreach ($header_cells as $hc) {
+                    $phone_attr = isset($hc['column_name']) && in_array($hc['column_name'], $phone_columns, true) ? ' phone' : '';
                     if ($hc['input']['type'] != 'hidden') {                   
                         if (isset($hc['input']) && isset($hc['label'])) {
                             if ($hc['input']['type'] == 'db_checkboxes') {
@@ -1602,7 +1623,7 @@ function defineContent($generator_index) {
                                 $header_cb = labo_decrypt_rows($d_header_cb->fetchAll(PDO::FETCH_ASSOC));
                                 if (is_countable($header_cb) && count($header_cb) > 0 && isset($hc['input']['text_on'])) {
                                     foreach ($header_cb as $c) {
-                                        $content .= '<div class="checkbox_header" name="' . $hc['column_name'] . '" ';
+                                        $content .= '<div class="checkbox_header"' . $phone_attr . ' name="' . $hc['column_name'] . '" ';
                                         // texts of the db, translated when saved by lang_text / closed json @langs (labo_text)
                                         if (isset($hc['input']['title_on']) && isset($c[$hc['input']['title_on']]) && $c[$hc['input']['title_on']] != '') {
                                             $content .= 'title="' . htmlspecialchars(labo_text($c[$hc['input']['title_on']]), ENT_QUOTES) . '"' . labo_text_attr($c[$hc['input']['title_on']], 'title') . ' ';
@@ -1611,7 +1632,7 @@ function defineContent($generator_index) {
                                     }
                                 }
                             } else {
-                                $content .= '<div><span' . labo_text_attr($hc['label']) . '>';
+                                $content .= '<div' . $phone_attr . '><span' . labo_text_attr($hc['label']) . '>';
                                 $content .= labo_text($hc['label']) . '</span>';
                             }
                             if (isset($hc['header'])) {
