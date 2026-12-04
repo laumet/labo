@@ -347,6 +347,14 @@ function labo_create_basis_tables ($mode) {
 			// the table wizard (module without table, its page in page_with_modules), before users ends the first opening
 			require_once __DIR__ . '/../../modules/inc/table_wizard_functions.php';
 			labo_table_wizard_install($db, false, $mode === 'page_with_modules');
+			// the page Maintenance (maintenance/maintenance_tasks.php)
+			require_once __DIR__ . '/../../maintenance/maintenance_tasks.php';
+			labo_maintenance_install($db, false, $mode === 'page_with_modules');
+			// page_with_modules: the modules, their pages and the rights on one page (modules/inc/modules_matrix_functions.php)
+			if ($mode === 'page_with_modules') {
+				require_once __DIR__ . '/../../modules/inc/modules_matrix_functions.php';
+				labo_matrix_install($db, false, true);
+			}
 		}
 		$db->exec($sql);
 		labo_fill_basis_table($table, $mode);

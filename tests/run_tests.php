@@ -36,6 +36,8 @@ class FakeStatement {
 	public function __construct ($db, $sql) { $this->db = $db; $this->sql = $sql; }
 	public function execute ($values = array()) { $this->db->executed[] = array('sql' => $this->sql, 'values' => $values); return true; }
 	public function fetchColumn () { return $this->db->answer($this->sql); }
+	// installers read back the lines they add (labo_install_page_module): nothing in a fake db
+	public function fetch ($mode = null) { return false; }
 	public function fetchAll ($mode = null) {
 		// columns of a table (labo_plugin_table_columns): the columns of the generator and pages tables of the first setup
 		if (strpos($this->sql, 'information_schema.columns') !== false) {
@@ -62,7 +64,7 @@ class FakeDb {
 			return 0;
 		}
 		// table wizard, module Persons: not installed yet
-		if (strpos($sql, 'table_wizard') !== false || strpos($sql, '"person"') !== false) {
+		if (strpos($sql, 'table_wizard') !== false || strpos($sql, '"person"') !== false || strpos($sql, '"maintenance"') !== false || strpos($sql, 'modules_matrix') !== false) {
 			return false;
 		}
 		return ++$this->next_id;
@@ -157,13 +159,16 @@ check('single_generator_per_page: no page tables created (audit_log, person afte
 $settings = $db->executed_with('INSERT IGNORE INTO labo_settings');
 check('mode saved at installation', count($settings) === 1 && $settings[0]['values']['v'] === 'single_generator_per_page');
 check('single_generator_per_page: no page or permission line', count($db->executed_with('page_modules')) === 0);
+check('single_generator_per_page: no Modules and rights (no pages nor rights)', count($db->executed_with('modules_matrix')) === 0 && count(array_filter($db->exec, function ($q) { return strpos($q, 'modules_matrix') !== false; })) === 0);
 
 $db = new FakeDb();
 $db->installed_mode = 'page_with_modules';
 labo_create_basis_tables('page_with_modules');
 check('page_with_modules: page tables created before users (audit_log, person after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users', 'audit_log', 'person'));
-check('page_with_modules: 7 modules on the Administration page + the table wizard and Persons on their pages', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 9);
-check('page_with_modules: 9 permissions for sa (with the table wizard and Persons)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 9);
+check('page_with_modules: 7 modules on the Administration page + the table wizard, Maintenance, Modules and rights and Persons on their pages', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 11);
+check('page_with_modules: 11 permissions for sa (with the table wizard, Maintenance, Modules and rights and Persons)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 11);
+check('page_with_modules: page of Modules and rights', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'modules_matrix'; })) === 1);
+check('page_with_modules: page of Maintenance', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'maintenance'; })) === 1);
 check('page_with_modules: page of Persons', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'person'; })) === 1);
 check('page_with_modules: page of the table wizard', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'table_wizard'; })) === 1);
 
@@ -817,6 +822,44 @@ check('person: every column of the display is a column of the table', count(arra
 check('person: erased_on shown, never edited', $pe_display[(string) (array_search('erased_on', $pe_columns) + 1)]['input']['type'] === 'display');
 check('person: generator line (text_id person, logical delete, sa)', labo_person_generator_line()['text_id'] === 'person' && labo_person_generator_line()['can_delete'] === 2
 	&& json_decode(labo_person_generator_line()['display'], true) === $pe_display);
+
+section('Maintenance (maintenance/maintenance_tasks.php)');
+require_once $root . '/maintenance/maintenance_tasks.php';
+$mt_tasks = labo_maintenance_tasks();
+check('maintenance: every task has its function and its script', count(array_filter($mt_tasks, function ($t) use ($root) {
+	return !function_exists($t['run']) || !is_file($root . '/maintenance/' . explode(' ', $t['script'])[0]); })) === 0);
+foreach ($mt_tasks as $mt_name => $mt_task) {
+	$mt_script = explode(' ', $mt_task['script'])[0];
+	if ($mt_script !== 'enc_key.php') {
+		check('maintenance: ' . $mt_script . ' runs the task ' . $mt_name . ' (command line only)', strpos(file_get_contents($root . '/maintenance/' . $mt_script), "labo_maintenance_cli('" . $mt_name . "'") !== false
+			&& strpos(file_get_contents($root . '/maintenance/' . $mt_script), "PHP_SAPI !== 'cli'") !== false);
+	}
+	check('maintenance: texts of ' . $mt_name, labo_t('maintenance.task.' . $mt_name) !== 'maintenance.task.' . $mt_name && labo_t('maintenance.task.' . $mt_name . '.help') !== 'maintenance.task.' . $mt_name . '.help');
+}
+check('maintenance: unknown task refused', labo_maintenance_run(null, 'rm_everything', false) === array('ok' => false, 'lines' => array('unknown task')));
+$mt_key = getenv('LABO_ENC_KEY');
+putenv('LABO_ENC_KEY');
+check('maintenance: key check without key', labo_mt_enc_key_check()['ok'] === false);
+putenv('LABO_ENC_KEY=' . base64_encode(str_repeat('k', 32)));
+$mt_check = labo_mt_enc_key_check();
+check('maintenance: key check with a key, the key never in the lines', $mt_check['ok'] === true && strpos(implode(' ', $mt_check['lines']), base64_encode(str_repeat('k', 32))) === false);
+$mt_key === false ? putenv('LABO_ENC_KEY') : putenv('LABO_ENC_KEY=' . $mt_key);
+labo_enc_key(true);
+$mt_actions = file_get_contents($root . '/modules/inc/maintenance.php');
+check('maintenance: actions for the real role sa, with the token of the page, written in the audit log', strpos($mt_actions, "in_array('sa', labo_session_user_roles(), true)") !== false
+	&& strpos($mt_actions, "hash_equals(\$_SESSION['maintenance_token']") !== false && strpos($mt_actions, "labo_audit(\$db, 'maintenance'") !== false);
+check('maintenance: generator line in the bottom section, sa', labo_maintenance_generator_line()['section'] === LABO_MENU_BOTTOM && labo_maintenance_generator_line()['user_type'] === 'sa'
+	&& labo_page_file('maintenance') !== null);
+
+section('Modules and rights (modules/inc/modules_matrix_functions.php)');
+require_once $root . '/modules/inc/modules_matrix_functions.php';
+check('matrix: generator line in the bottom section, sa, its page file', labo_matrix_generator_line()['section'] === LABO_MENU_BOTTOM && labo_matrix_generator_line()['user_type'] === 'sa'
+	&& labo_page_file('modules_matrix') !== null && LABO_MATRIX_PAGE['tab_order'] >= LABO_MENU_BOTTOM);
+check('matrix: rights of a missing row are all off', labo_matrix_rights_of(null) === array('can_view' => 0, 'can_edit' => 0, 'can_add' => 0, 'can_delete' => 0));
+$mx_actions = file_get_contents($root . '/modules/inc/modules_matrix.php');
+check('matrix: actions for the real role sa, with the token of the page', strpos($mx_actions, "in_array('sa', labo_session_user_roles(), true)") !== false
+	&& strpos($mx_actions, "hash_equals(\$_SESSION['matrix_token']") !== false);
+check('matrix: changes written in the audit log', substr_count(file_get_contents($root . '/modules/inc/modules_matrix_functions.php'), '!labo_audit($db') === 2);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";

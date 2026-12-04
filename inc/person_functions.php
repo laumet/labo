@@ -134,13 +134,7 @@ function labo_person_audit_install ($db, $base_columns, $dry_run = false, $page_
 	} else {
 		$done[] = 'page Persons: already there';
 	}
-	$role_id = $db->query('SELECT id FROM roles WHERE role_short_name = "sa"')->fetchColumn();
-	if ($role_id === false) {
-		$done[] = 'role sa not found: give the rights of the module in LABO';
-	} else if (!$dry_run) {
-		$db->prepare('INSERT IGNORE INTO page_modules (page_id, generator_id, position) VALUES (:p, :g, 1)')->execute(array('p' => $page_id, 'g' => $id));
-		$db->prepare('INSERT IGNORE INTO module_permissions (role_id, generator_id, can_view, can_edit, can_add, can_delete) VALUES (:r, :g, 1, 1, 1, 1)')->execute(array('r' => $role_id, 'g' => $id));
-		$done[] = 'module on the page, rights of sa: ok';
-	}
+	// module on the page, rights of sa: read back from the db (modules/inc/plugin_install.php)
+	$done = array_merge($done, labo_install_page_module($db, $page_id, $id, 'Persons', $dry_run));
 	return $done;
 }

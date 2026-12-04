@@ -650,6 +650,49 @@ Example, a teacher sees and writes only the children of his classes:
 	                JOIN person p ON p.id = a.person_id WHERE p.user_id = :me)
 	request_values  {"me": "SESSION=>user|id"}
 
+Modules matrix
+--------------
+
+Page "Modules and rights" (page_with_modules), bottom section of the menu,
+super-admins only: every module (generator line) on one line, without creating
+the link rows by hand.
+- Pages: the pages the module is on; "+ page" adds it (page_modules, last
+  position of the page), × removes it (logical_delete).
+- One column group per role: view, edit, add, delete (module_permissions).
+  Edit, add or delete give view too; removing view removes them all. A right
+  the generator line itself doesn't allow (can_edit / can_add / can_delete)
+  is shown pale: it has no effect.
+- Each change is saved at once, in a transaction with its audit line.
+- The super-admins keep the view of this page (else nobody could open it).
+- A module on no page has its name in orange: nobody sees it in the menu.
+The menu shows the changes when the application is loaded again. Position
+and tab title of a module on a page: module "Modules des pages".
+Installed by the first setup; existing installation: task "Modules and rights
+page" of the page Maintenance, or
+	php maintenance/upgrade_modules_matrix.php [--dry-run]
+
+Maintenance
+-----------
+
+The scripts of the folder maintenance/ can be run from LABO, without typing
+the DB password on a command line: page Maintenance, bottom section of the
+menu, super-admins only (real role, never "see as"). The tasks use the DB
+connection and the LABO_ENC_KEY of the web server.
+- Simulate (--dry-run): says what would be done, writes nothing; Run asks a
+  confirmation. Each run is written in the audit log (action maintenance).
+- tasks: upgrade_file_include, upgrade_generator_display, upgrade_save_include,
+  upgrade_table_wizard, upgrade_person_audit, upgrade_maintenance_page,
+  upgrade_modules_matrix, audit_check (with the anchor of the last check), enc_key --check (the key is
+  never shown; a new key is made on the command line only).
+The work of each task is in maintenance/maintenance_tasks.php; the scripts of
+the folder run the same functions from the command line (same options).
+The first setup adds the page. Installation without it, either:
+- command line: php maintenance/upgrade_maintenance_page.php
+- or in LABO: a GENERATOR line with file_include = maintenance, user_type sa,
+  section 999 (single_generator_per_page); in page_with_modules also a page
+  (tab_order 1001: bottom section), the module on it (Pages - modules) and
+  the rights of sa (Module rights).
+
 Person
 ------
 

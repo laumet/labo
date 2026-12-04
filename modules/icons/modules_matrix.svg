@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- modules and rights: a grid with ticks (one colour, coloured by css mask in the menu) -->
+<svg width="48" height="48" viewBox="0 0 48 48" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="#000000" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="4" y="6" width="40" height="36" rx="3"/>
+    <path d="M4 18 H44 M4 30 H44 M18 6 V42"/>
+    <path d="M24 12 l3 3 l5 -5 M24 24 l3 3 l5 -5 M34 36 l3 3 l5 -5"/>
+  </g>
+</svg>

@@ -473,3 +473,41 @@ row.highlighted {background-color : var(--main);}
   .home_tile blocicon.bloc_letters { display: block; font-size: 1.4rem !important; line-height: 2.4rem; }
   editor .home_tile .bloc_title { font-size: 0.95rem; font-weight: 600; overflow-wrap: anywhere; }
 }
+
+/* maintenance (modules/generator_table_actions/page_maintenance.php, js/maintenance.js) */
+#labo_maintenance { max-width: 70rem; }
+#labo_maintenance .maintenance_task { margin: 0 0 1rem; padding: 0.8rem 1rem; border-radius: var(--pad); background: var(--light); }
+#labo_maintenance .maintenance_task h3 { margin: 0 0 0.3rem; }
+#labo_maintenance .maintenance_task h3 code { font-size: 0.8em; font-weight: normal; color: #666; }
+#labo_maintenance .maintenance_task p { margin: 0 0 0.5rem; }
+#labo_maintenance .maintenance_input { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 0.5rem; }
+#labo_maintenance .maintenance_input input { width: 30em; max-width: 100%; font-family: monospace; }
+#labo_maintenance .maintenance_buttons { display: flex; gap: 0.5rem; }
+#labo_maintenance .maintenance_output { margin: 0.6rem 0 0; max-height: 20rem; overflow: auto; padding: 0.6rem; background: white; white-space: pre-wrap; border-left: 4px solid #999; }
+#labo_maintenance .maintenance_output[hidden] { display: none; }
+#labo_maintenance .maintenance_ok { border-left-color: #67AEAA; }
+#labo_maintenance .maintenance_ko { border-left-color: #c0392b; }
+
+/* modules and rights (modules/generator_table_actions/page_modules_matrix.php, js/modules_matrix.js) */
+#labo_modules_matrix .matrix_filter { display: inline-flex; gap: 0.5rem; align-items: center; margin: 0 0 0.6rem; }
+#labo_modules_matrix .matrix_scroll { overflow: auto; max-height: 75vh; }
+#labo_modules_matrix table.matrix { border-collapse: collapse; background: white; }
+#labo_modules_matrix .matrix th, #labo_modules_matrix .matrix td { border: 1px solid var(--light); padding: 0.3rem 0.45rem; vertical-align: middle; }
+#labo_modules_matrix .matrix thead th { position: sticky; top: 0; background: var(--light); z-index: 1; }
+#labo_modules_matrix .matrix thead tr:nth-child(2) th { top: 2.1rem; }
+#labo_modules_matrix .matrix_module { text-align: left; font-weight: 600; white-space: nowrap; }
+#labo_modules_matrix .matrix_module small { display: block; font-weight: normal; color: #777; }
+#labo_modules_matrix .matrix_pages { min-width: 14rem; }
+#labo_modules_matrix .matrix_page { display: inline-flex; align-items: center; gap: 0.2rem; margin: 0.1rem 0.2rem 0.1rem 0; padding: 0.1rem 0.2rem 0.1rem 0.5rem; border-radius: 1rem; background: var(--light); white-space: nowrap; }
+#labo_modules_matrix .matrix_page_remove { border: 0; background: none; cursor: pointer; font-size: 1.1em; line-height: 1; padding: 0 0.2rem; }
+#labo_modules_matrix .matrix_page_add { width: auto; }
+#labo_modules_matrix .matrix_no_page .matrix_module { color: #a05a00; }
+#labo_modules_matrix .matrix_right { text-align: center; }
+#labo_modules_matrix .matrix_first { border-left: 2px solid #999; }
+#labo_modules_matrix .matrix_role { border-left: 2px solid #999; }
+#labo_modules_matrix input.matrix_not_allowed { opacity: 0.35; }
+#labo_modules_matrix abbr { text-decoration: none; cursor: help; }
+#labo_modules_matrix tr[hidden] { display: none; }
+/* the module stays at the left when the table scrolls (many roles, phone) */
+#labo_modules_matrix .matrix_module { position: sticky; left: 0; background: white; z-index: 1; }
+#labo_modules_matrix .matrix thead tr:first-child th:first-child { left: 0; z-index: 2; }

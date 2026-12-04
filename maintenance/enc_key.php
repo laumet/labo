@@ -21,23 +21,11 @@ if (!function_exists('sodium_crypto_aead_xchacha20poly1305_ietf_encrypt')) {
 }
 
 if (in_array('--check', $argv, true)) {
-	$env = getenv('LABO_ENC_KEY');
-	if ($env === false || $env === '') {
-		echo "LABO_ENC_KEY is not set in this environment\n";
-		exit(1);
-	}
-	if (!labo_enc_available()) {
-		echo "LABO_ENC_KEY is not valid: it must be the base64 of 32 bytes\n";
-		exit(1);
-	}
-	$probe = 'labo ' . bin2hex(random_bytes(8));
-	$stored = labo_encrypt($probe, 'check_enc');
-	if (labo_decrypt($stored, 'check_enc') !== $probe || labo_decrypt($stored, 'other_enc') !== LABO_ENC_LOCKED) {
-		echo "the encryption round trip failed\n";
-		exit(1);
-	}
-	echo "LABO_ENC_KEY ok (the web server must have the same value)\n";
-	exit(0);
+	// same check as the page Maintenance of LABO (maintenance_tasks.php)
+	require __DIR__ . '/maintenance_tasks.php';
+	$result = labo_mt_enc_key_check();
+	echo implode("\n", $result['lines']) . "\n";
+	exit($result['ok'] ? 0 : 1);
 }
 
 $key = base64_encode(random_bytes(SODIUM_CRYPTO_AEAD_XCHACHA20POLY1305_IETF_KEYBYTES));

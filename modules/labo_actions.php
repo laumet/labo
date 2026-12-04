@@ -54,6 +54,14 @@ switch ($_POST['to_do']) {
 		// creation tool: a table and its module (modules/inc/table_wizard_functions.php)
 		include 'inc/table_wizard.php';
 		break;
+	case 'modules_matrix' :
+		// modules, their pages and the rights of the roles on one page, super-admins (modules/inc/modules_matrix_functions.php)
+		include 'inc/modules_matrix.php';
+		break;
+	case 'maintenance' :
+		// maintenance tasks, super-admins (maintenance/maintenance_tasks.php)
+		include 'inc/maintenance.php';
+		break;
 	case 'audit_event' :
 		// event done in the browser (export), written in the audit log
 		include 'inc/audit_event.php';

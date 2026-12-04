@@ -292,3 +292,70 @@ function labo_plugin_list ($db, $root) {
 	sort($names);
 	return $names;
 }
+
+// a module of LABO on its page and the rights of sa (installers: table wizard, Persons, Maintenance; page_with_modules)
+// what is really in the db is read back: a line that INSERT IGNORE skipped (foreign key, other line) is said, never "ok";
+// a line deleted logically (logical_delete = 1) is restored; returns texts
+function labo_install_page_module ($db, $page_id, $generator_id, $label, $dry_run) {
+	$done = array();
+	if ($page_id === false || $page_id === null || $generator_id === false || $generator_id === null) {
+		return array($label . ': module on the page and rights of sa ' . ($dry_run ? 'would be added' : 'NOT added (page or generator line missing)'));
+	}
+	// the page and the generator line found can be deleted (logical_delete) or switched off: said, the menu would not show them
+	$d_page = $db->prepare('SELECT id, slug, logical_delete, enabled FROM pages WHERE id = :id');
+	$d_page->execute(array('id' => $page_id));
+	$page = $d_page->fetch(PDO::FETCH_ASSOC);
+	if ($page && ((int) $page['logical_delete'] !== 0 || (int) $page['enabled'] !== 1)) {
+		if (!$dry_run) {
+			$db->prepare('UPDATE pages SET logical_delete = 0, enabled = 1 WHERE id = :id')->execute(array('id' => $page_id));
+		}
+		$done[] = $label . ', page ' . $page['slug'] . ' (id ' . $page_id . '): deleted or switched off, ' . ($dry_run ? 'would be restored' : 'restored');
+	}
+	$d_generator = $db->prepare('SELECT logical_delete FROM generator WHERE id = :id');
+	$d_generator->execute(array('id' => $generator_id));
+	if ((int) $d_generator->fetchColumn() !== 0) {
+		if (!$dry_run) {
+			$db->prepare('UPDATE generator SET logical_delete = 0 WHERE id = :id')->execute(array('id' => $generator_id));
+		}
+		$done[] = $label . ', generator line ' . $generator_id . ': deleted (logical_delete = 1), ' . ($dry_run ? 'would be restored' : 'restored');
+	}
+	$links = array(
+		'module on the page' => array('table' => 'page_modules', 'where' => 'page_id = :a AND generator_id = :g', 'a' => $page_id,
+			'insert' => 'INSERT IGNORE INTO page_modules (page_id, generator_id, position) SELECT :a, :g, COALESCE(MAX(position), 0) + 1 FROM page_modules WHERE page_id = :a2'),
+	);
+	$role_id = $db->query('SELECT id FROM roles WHERE role_short_name = "sa"')->fetchColumn();
+	if ($role_id === false) {
+		$done[] = $label . ': role sa not found, give the rights of the module in LABO';
+	} else {
+		$links['rights of sa'] = array('table' => 'module_permissions', 'where' => 'role_id = :a AND generator_id = :g', 'a' => $role_id,
+			'insert' => 'INSERT IGNORE INTO module_permissions (role_id, generator_id, can_view, can_edit, can_add, can_delete) VALUES (:a, :g, 1, 1, 1, 1)');
+	}
+	foreach ($links as $what => $link) {
+		$find = function () use ($db, $link, $generator_id) {
+			$d = $db->prepare('SELECT id, logical_delete FROM ' . $link['table'] . ' WHERE ' . $link['where']);
+			$d->execute(array('a' => $link['a'], 'g' => $generator_id));
+			return $d->fetch(PDO::FETCH_ASSOC);
+		};
+		$row = $find();
+		if ($row && (int) $row['logical_delete'] === 0) {
+			$done[] = $label . ', ' . $what . ': already there';
+			continue;
+		}
+		if ($dry_run) {
+			$done[] = $label . ', ' . $what . ': ' . ($row ? 'deleted (logical_delete = 1), would be restored' : 'would be added');
+			continue;
+		}
+		if ($row) {
+			$db->prepare('UPDATE ' . $link['table'] . ' SET logical_delete = 0 WHERE id = :id')->execute(array('id' => $row['id']));
+			$done[] = $label . ', ' . $what . ': was deleted (logical_delete = 1), restored';
+			continue;
+		}
+		$values = array('a' => $link['a'], 'g' => $generator_id);
+		if (strpos($link['insert'], ':a2') !== false) {
+			$values['a2'] = $link['a'];
+		}
+		$db->prepare($link['insert'])->execute($values);
+		$done[] = $label . ', ' . $what . ': ' . ($find() ? 'added' : 'NOT added (refused by the db, see the page id ' . $page_id . ' and the generator line ' . $generator_id . ')');
+	}
+	return $done;
+}

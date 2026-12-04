@@ -479,7 +479,6 @@ function labo_table_wizard_install ($db, $dry_run = false, $page_mode = null) {
 		return $done;
 	}
 	$page_id = $db->query('SELECT id FROM pages WHERE slug = "' . LABO_TABLE_WIZARD_PAGE['slug'] . '"')->fetchColumn();
-	$role_id = $db->query('SELECT id FROM roles WHERE role_short_name = "sa"')->fetchColumn();
 	if ($page_id === false) {
 		$done[] = 'page Table wizard: ' . ($dry_run ? 'would be added' : 'added');
 		if (!$dry_run) {
@@ -493,12 +492,7 @@ function labo_table_wizard_install ($db, $dry_run = false, $page_mode = null) {
 	} else {
 		$done[] = 'page Table wizard: already there';
 	}
-	if ($role_id === false) {
-		$done[] = 'role sa not found: give the rights of the module in LABO';
-	} else if (!$dry_run) {
-		$db->prepare('INSERT IGNORE INTO page_modules (page_id, generator_id, position) VALUES (:p, :g, 1)')->execute(array('p' => $page_id, 'g' => $id));
-		$db->prepare('INSERT IGNORE INTO module_permissions (role_id, generator_id, can_view, can_edit, can_add, can_delete) VALUES (:r, :g, 1, 1, 1, 1)')->execute(array('r' => $role_id, 'g' => $id));
-		$done[] = 'module on the page, rights of sa: ok';
-	}
+	// module on the page, rights of sa: read back from the db (modules/inc/plugin_install.php)
+	$done = array_merge($done, labo_install_page_module($db, $page_id, $id, 'Table wizard', $dry_run));
 	return $done;
 }

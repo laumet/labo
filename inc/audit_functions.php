@@ -4,13 +4,13 @@
 //   a line changed or removed afterwards breaks the chain (maintenance/audit_check.php)
 //   the app DB user should only have INSERT and SELECT on audit_log (readme: "Audit log")
 // events: login ok / failed, logout, view of a sensitive module (a table with encrypted columns), insert, update,
-// delete, restore, export, pdf, see as preview, person erasure
+// delete, restore, export, pdf, see as preview, person erasure, maintenance task (page Maintenance)
 // without the table audit_log (installation not upgraded): the event is written in logs/audit.log
 // readme: "Audit log"
 
 const LABO_AUDIT_TABLE = 'audit_log';
 const LABO_AUDIT_ACTIONS = array('login_ok', 'login_failed', 'logout', 'view', 'view_row', 'insert', 'update', 'delete', 'restore',
-	'export', 'pdf', 'see_as', 'person_erase');
+	'export', 'pdf', 'see_as', 'person_erase', 'maintenance');
 // first prev_hash of the chain
 const LABO_AUDIT_GENESIS = '0000000000000000000000000000000000000000000000000000000000000000';
 // named lock of the chain (GET_LOCK: no right needed on the table, kept until the write is committed)
