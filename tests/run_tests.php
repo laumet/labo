@@ -755,6 +755,28 @@ $wd_html = createInput(array('column_name' => 'notes', 'input' => array('type' =
 check('width: textarea', strpos($wd_html, '<textarea') !== false && strpos($wd_html, 'style="width: 30em;"') !== false);
 check('width: no global width of the fields in main.css', strpos(file_get_contents($root . '/modules/css/main.css'), 'textarea {  width: 20em; }') === false);
 
+section('Scope of the writes (modules/inc/row_scope.php)');
+require_once $root . '/modules/inc/row_scope.php';
+$sc_session = $_SESSION ?? null;
+$_SESSION['user'] = array('id' => 7, 'username' => 'x');
+$see_as = array('id' => 99);
+$sc_gen = array('id' => 3, 'table_name' => 'children', 'request_from' => 'JOIN classes c ON c.id = tb.class_id', 'request_where' => 'c.teacher = :me OR tb.public = 1',
+	'request_values' => json_encode(array('me' => 'SESSION=>user|id', 'unused' => 'x')));
+$sc_q = labo_row_scope_query($sc_gen, '12');
+check('scope: SQL of the module (from, where in brackets, tb.id), only the values it uses', $sc_q['sql'] === 'SELECT tb.id FROM children AS tb JOIN classes c ON c.id = tb.class_id WHERE tb.id = :labo_scope_id AND (c.teacher = :me OR tb.public = 1) LIMIT 1'
+	&& $sc_q['values'] === array('me' => 7, 'labo_scope_id' => '12'));
+check('scope: values of the logged-in user, never of the "see as" preview (and see as kept)', $sc_q['values']['me'] === 7 && $see_as === array('id' => 99));
+check('scope: a module without where checks only the table; a plugin module is not checked here', labo_row_scope_query(array('table_name' => 'children'), 5)['sql'] === 'SELECT tb.id FROM children AS tb WHERE tb.id = :labo_scope_id LIMIT 1'
+	&& labo_row_scope_query(array('table_name' => '/plugins/mail'), 5) === null && labo_row_in_scope(null, array('table_name' => '/plugins/mail'), 5) === true);
+$sc_gen['request_values'] = json_encode(array('me' => 'SESSION=>user|id', 'meta' => 'y'));
+$sc_gen['request_where'] = 'c.teacher = :me AND tb.k = :metadata';
+check('scope: a name is not taken for the beginning of another one', !isset(labo_row_scope_query($sc_gen, 1)['values']['meta']));
+$see_as = null;
+$_SESSION = $sc_session;
+foreach (array('save_row.php' => "labo_row_in_scope(\$db, \$generator, \$written_id)", 'delete_row.php' => 'labo_row_in_scope($db, $scope_generator', 'restore_row.php' => 'labo_row_in_scope($db, $scope_generator') as $sc_file => $sc_call) {
+	check('scope: ' . $sc_file . ' checks the scope', strpos(file_get_contents($root . '/modules/inc/' . $sc_file), $sc_call) !== false);
+}
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

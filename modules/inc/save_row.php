@@ -15,7 +15,8 @@ require_once 'inc/connect_db.php';
 
 include '../inc/site_default.php';
 
-//require_once 'inc/constructor_swap_functions.php';
+// scope of the writes: only a row the module shows to the user (modules/inc/row_scope.php)
+require_once 'inc/row_scope.php';
 
 // get generator index to check save rights
 $d_generator = $db->prepare('SELECT * FROM generator WHERE id = :index');
@@ -69,13 +70,16 @@ if ($generator['display'] == null || $generator['display'] == '') {
 // route the request between insert and update !
 $update = false;
 if (strpos($_POST['row_id'], 'new_row') === false) {
-	// check now if row exists !
+	// the row exists and is one of the rows the module shows to the user
 	$d_check_row = $db->prepare('SELECT id FROM ' . $generator['table_name'] . ' WHERE id = :id');
 	$d_check_row->execute(array('id' => $_POST['row_id']));
 	$check_row = $d_check_row->fetch();
 	$d_check_row->closeCursor();
 	if (!$check_row) {
 		exit ('ko-request_not_valid (save_row 3)');
+	}
+	if (!labo_row_in_scope($db, $generator, $_POST['row_id'])) {
+		labo_row_scope_refused($generator, $_POST['row_id'], 'update');
 	}
 	$update = true;
 } 
@@ -188,12 +192,25 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		$db_values['labo_row_id'] = $_POST['row_id'];
 	}
 	
+	// in a transaction: the row written must still be (update) or be (insert) in the scope of the module,
+	// a write can't move a row out of what the user sees, nor add a row he could not see
 	try {
+		$db->beginTransaction();
 		$db_exec = $db->prepare($db_request);
 		if (!$db_exec->execute($db_values)) {
+			$db->rollBack();
 			exit('ko-fail_writing_in_db');
 		}
+		$written_id = $update ? $_POST['row_id'] : $db->lastInsertId();
+		if (!labo_row_in_scope($db, $generator, $written_id)) {
+			$db->rollBack();
+			labo_row_scope_refused($generator, $written_id, $update ? 'update out of the scope' : 'insert out of the scope');
+		}
+		$db->commit();
 	} catch (PDOException $e) {
+		if ($db->inTransaction()) {
+			$db->rollBack();
+		}
 		// 1062: the values already exist in another row (UNIQUE key, e.g. role + module in module_permissions)
 		if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
 			exit('ko-duplicate_entry');

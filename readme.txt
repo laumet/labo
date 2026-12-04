@@ -628,6 +628,28 @@ The visual editor of the display shows one input per language for "Libellé
 affiché", "Texte indicatif" and the texts of the select and radio options (order of LABO_LANGS: en, fr, de; the same text
 everywhere is saved as plain text).
 
+Scope of the writes
+-------------------
+
+A row can only be written if it is one of the rows the module shows to the
+user (modules/inc/row_scope.php, labo_row_in_scope): the same request_from,
+request_where and request_values as the module, the "SESSION=>" values of
+the logged-in user. So the scope written in request_where (own class, own
+children...) holds on the server for the writes too, not only for what is
+shown:
+- save_row: an update needs a row in the scope before, and still in the
+  scope after the write; an insert must give a row in the scope. Both in a
+  transaction: out of the scope, the write is rolled back;
+- delete_row, restore_row: the row must be in the scope.
+Refused: ko-not_authorised (row scope), written in logs/security.log
+("Write out of the scope of the module refused."). A write during a "see as"
+preview is checked with the logged-in user (the identity of the write).
+Plugin modules (table_name /plugins/...) check their own writes.
+Example, a teacher sees and writes only the children of his classes:
+	request_where   tb.class_id IN (SELECT class_id FROM school_assignment a
+	                JOIN person p ON p.id = a.person_id WHERE p.user_id = :me)
+	request_values  {"me": "SESSION=>user|id"}
+
 Phone (screens up to 700px)
 ---------------------------
 

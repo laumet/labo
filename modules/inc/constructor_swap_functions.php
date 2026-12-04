@@ -1146,7 +1146,8 @@ function defineRow ($generator_index, $id_row) {
             $request .= ' ' . $selector['request_from'] . ' ';
         }
 
-        $request .= 'WHERE id = :id_row ';
+        // tb.id: a join of request_from can have its own column id
+        $request .= 'WHERE tb.id = :id_row ';
         if ($selector['request_where'] != null && $selector['request_where'] != '') {
             $request .= 'AND ' . $selector['request_where'] . ' ';
         }
