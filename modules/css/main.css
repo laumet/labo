@@ -2,14 +2,16 @@
 page, tabs, tab, spaces, space, groupa, groupb, title, bloc, row, add, save, edit, remove, restore, exit, home, filter, sorterindicator {display: block;}
 body {font-size: 1rem;}
 body, * {font-family: 'Inter', sans-serif;}
-body {--bg: #EBEBEB; --dark: #1F1F3D; --light: #FFF; --second: #67AEAA; --main: #D9C294; --pad: 8px; --bar: 4rem; --bar-bg: #EBEBEB; --bar-color: #67AEAA; --menu-w: 20vw; --menu-icons-w: 4rem; --bar-left-w: var(--menu-w);}
+body {--bg: #EBEBEB; --dark: #1F1F3D; --light: #FFF; --second: #67AEAA; --main: #D9C294; --pad: 8px; --menu-zoom: 1; --bar: calc(4rem * var(--menu-zoom)); --bar-bg: #EBEBEB; --bar-color: #67AEAA; --menu-w: 20vw; --menu-icons-w: calc(4rem * var(--menu-zoom)); --bar-left-w: var(--menu-w); --module-zoom: 1; --z: 1;}
 
 html {height:100%;}
 body {background: var(--bg); position:relative; height: 100%;}
 
 /* top bar */
-#labo_bar { position: fixed; top: 0; left: 0; width: 100%; height: var(--bar); z-index: 20; display: flex; align-items: center; gap: 1rem; padding-right: 1rem; background: var(--bar-bg); color: var(--bar-color); border-bottom: 1px solid var(--bar-color); }
-#bar_left { flex: 0 0 var(--bar-left-w); width: var(--bar-left-w); height: 100%; display: flex; align-items: center; background: var(--main); }
+/* zoom of the bar and the menu (Ctrl + wheel over them, setting menu_zoom): --bar and --menu-icons-w grow with it,
+   the zoomed boxes divide their lengths by the zoom to keep their place on the screen */
+#labo_bar { zoom: var(--menu-zoom); position: fixed; top: 0; left: 0; width: 100%; height: calc(var(--bar) / var(--menu-zoom)); z-index: 20; display: flex; align-items: center; gap: 1rem; padding-right: 1rem; background: var(--bar-bg); color: var(--bar-color); border-bottom: 1px solid var(--bar-color); }
+#bar_left { flex: 0 0 calc(var(--bar-left-w) / var(--menu-zoom)); width: calc(var(--bar-left-w) / var(--menu-zoom)); height: 100%; display: flex; align-items: center; background: var(--main); }
 #bar_left .bar_logo { flex: 1 1 0; min-width: 0; height: 100%; padding: 0.8rem; object-fit: contain; }
 /* menu reduced to its icons (--menu-icons-w): the favicon of branding/icons replaces the logo */
 #bar_left { container-type: inline-size; container-name: bar_left; }
@@ -19,7 +21,22 @@ body {background: var(--bg); position:relative; height: 100%;}
   #bar_left .bar_favicon { display: block; }
 }
 #bar_plugins { flex: 0 0 auto; display: flex; align-items: center; gap: 0.5rem; }
-#bar_modules { flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--bar-color) transparent; }
+/* module tabs: no scrollbar; hidden tabs shown by a fade and an arrow on their side (classes more_left / more_right
+   of #bar_modules_box, js/script.js labBarModulesScroll); the mouse wheel and the arrows move the tabs */
+#bar_modules_box { flex: 1 1 0; min-width: 0; position: relative; display: flex; align-items: center; }
+#bar_modules { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#bar_modules::-webkit-scrollbar { display: none; }
+#bar_modules_box.more_left #bar_modules { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.5rem); mask-image: linear-gradient(to right, transparent 0, #000 2.5rem); }
+#bar_modules_box.more_right #bar_modules { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 2.5rem); mask-image: linear-gradient(to left, transparent 0, #000 2.5rem); }
+#bar_modules_box.more_left.more_right #bar_modules { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 2.5rem, #000 calc(100% - 2.5rem), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 2.5rem, #000 calc(100% - 2.5rem), transparent 100%); }
+.bar_scroll { display: none; position: absolute; top: 50%; translate: 0 -50%; z-index: 1; width: 1.4rem; height: 1.4rem; cursor: pointer; border-radius: 50%; background: var(--bar-bg); }
+.bar_scroll::before { content: ""; position: absolute; inset: 0; margin: auto; width: 0.5rem; height: 0.5rem; border-top: 3px solid var(--bar-color); border-left: 3px solid var(--bar-color); }
+.bar_scroll_left { left: 0; }
+.bar_scroll_left::before { rotate: -45deg; translate: 2px 0; }
+.bar_scroll_right { right: 0; }
+.bar_scroll_right::before { rotate: 135deg; translate: -2px 0; }
+.bar_scroll:hover { background: rgba(103, 174, 170, 0.2); }
+#bar_modules_box.more_left .bar_scroll_left, #bar_modules_box.more_right .bar_scroll_right { display: block; }
 #bar_see_as, #labo_bar .lang_switcher, #bar_exit { flex: 0 0 auto; }
 #bar_see_as select { max-width: 14rem; padding: 0.3rem; color: var(--bar-color); background: var(--bar-bg); border: 1px solid var(--bar-color); border-radius: 0.4rem; font-weight: bold; }
 #labo_bar .lang_switcher .lang_box { color: var(--bar-color); border-color: var(--bar-color); }
@@ -36,12 +53,14 @@ page {height:100%; width: 100%; display: flex; padding-top: var(--bar);}
 #menu_resizer.hooker::before { content: ""; position: absolute; left: calc(50% - 2px); top: 1.2rem; width: 4px; height: 1.6rem; border-left: 1px solid var(--light); border-right: 1px solid var(--light); }
 #menu_resizer.hooker:hover { background: var(--main); }
 body.menu_resizing { cursor: col-resize; user-select: none; }
+#zoom_badge { position: fixed; right: 1rem; bottom: 1rem; z-index: 30; padding: 0.4rem 0.8rem; border-radius: 0.4rem; background: var(--dark); color: var(--light); font-weight: bold; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#zoom_badge.visible { opacity: 0.85; }
 body.menu_resizing iframe { pointer-events: none; }
 splashanchor { position: fixed; z-index:100; height: 100%; width : 100%; }
 splashbg { position : absolute; top: 0; left: 0; height: 100%; width: 100%; background-color: var(--second); opacity: 0.9; }
 splashcontainer { position : absolute; top: 0; left: 0; height: 80vh; width: calc(100vw - 20vh); margin: 10vh; padding: 5vh; background-color: var(--bg);}
 splashcontainer * { font-size: 1.4rem; }
-menu { display:flex; flex-direction: column; width: var(--menu-w); top: var(--bar); height: calc(100% - var(--bar)); box-shadow: black -20px 0px 20px 5px; position: fixed;}
+menu { zoom: var(--menu-zoom); display:flex; flex-direction: column; width: calc(var(--menu-w) / var(--menu-zoom)); top: calc(var(--bar) / var(--menu-zoom)); height: calc((100vh - var(--bar)) / var(--menu-zoom)); box-shadow: black -20px 0px 20px 5px; position: fixed;}
 menu img { height: 2em; }
 
 tabs {display: flex; background: var(--light); padding-left: var(--pad); padding-top: var(--pad);box-shadow: inset black 0px 15px 10px -20px; cursor: pointer;}
@@ -120,7 +139,13 @@ row.column { flex-direction: row; flex-wrap: nowrap; }
 row.row { flex-direction: column; flex-wrap: nowrap; }$
 row > div.column {display: flex; flex-direction: column; flex-wrap: wrap;}
 row > div.row {display: flex; flex-direction: row; flex-wrap: wrap;}
-contentcontainer { overflow: auto; max-height: calc(85vh - var(--bar)); width: calc(100vw - var(--menu-w) - 4vh); box-sizing: border-box; position: fixed; top: calc(14vh + var(--bar));}
+/* zoom of the modules only (Ctrl + wheel or + - 0 over the editor, js/script.js labZoom, setting module_zoom: one value per module): <module> in
+   page_with_modules, the wrapper of the editor in single_generator_per_page; the boxes fixed on the screen keep their
+   place (lengths divided by --z, the zoom inside a module, 1 elsewhere: splash), the tools stay at zoom 1;
+   contentcontainer: the space above it (title, filters) grows with the zoom, its bottom stays at 99vh */
+module, editor > wrapper { zoom: var(--module-zoom); --z: var(--module-zoom); }
+editingtools.global, #counter_rows.counter_table, pdfcreator { zoom: calc(1 / var(--z)); }
+contentcontainer { overflow: auto; max-height: calc((99vh - var(--bar)) / var(--z) - 14vh); width: calc((100vw - var(--menu-w) - 4vh) / var(--z)); box-sizing: border-box; position: fixed; top: calc(var(--bar) / var(--z) + 14vh);}
 contentcontainer.column > div, contentcontainer.row > div { margin: 0.1rem 0.2rem; }
 row:first-child { margin-top: 2vh; }
 row:nth-child(2n + 1) { background-color: gainsboro; }
@@ -182,7 +207,7 @@ sup {font-size: 50% !important;}
 
 
 /* table format*/
-contentcontainer.table > div:first-child { display: table; width: calc(100vw - var(--menu-w) - 4vh - 3 * 2rem); border-collapse: separate ; border-spacing: 0 ;}
+contentcontainer.table > div:first-child { display: table; width: calc((100vw - var(--menu-w) - 4vh) / var(--z) - 3 * 2rem); border-collapse: separate ; border-spacing: 0 ;}
 .table headerrow { display: table-header-group; position: sticky; top: 0; background-color: gainsboro; z-index: 1; }
 
 .table headerrow .checkbox_header { writing-mode: tb-rl; transform: rotate(-180deg);}

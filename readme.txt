@@ -301,6 +301,10 @@ Top bar
 modules/inc/top_bar.php: logo (width of the menu), plugin buttons (hook
 labo_menu_top.php, left out when no plugin writes one),
 modules of the open page, see as, languages, log out.
+The module tabs have no scrollbar: when some are hidden, the side where they
+are fades out and shows an arrow (click: move the tabs); the mouse wheel over
+the tabs moves them (Ctrl + wheel zooms the bar), js/script.js
+labBarModulesScroll.
 
 User settings
 -------------
@@ -312,6 +316,8 @@ server (same choice on every browser and device):
 	             (10 to 50, default 20 in modules/css/main.css: --menu-w)
 	             0 = only the icons (--menu-icons-w, 4rem)
 	             -1 = menu hidden (the bar keeps the icons width)
+	menu_zoom    zoom of the bar and the menu (0.5 to 2, default 1: --menu-zoom)
+	module_zoom  zoom of each module: {"generator id": zoom} (0.5 to 2)
 
 How it works:
 - The user drags the right border of the menu (#menu_resizer, between the menu
@@ -341,6 +347,23 @@ How it works:
 - Every width that depends on the menu uses var(--menu-w) (menu, #bar_left by --bar-left-w,
   editor margin, contentcontainer): never write a fixed width for them, also
   not in a css_include of a generator line (a min-width on menu breaks it).
+
+Zoom: Ctrl (Cmd on Mac) + mouse wheel (touchpad pinch too), or + - 0, zoom
+only the zone under the mouse, never the whole page (js/script.js labZoom,
+steps 50 to 200 %, a badge shows the value):
+- over the bar or the menu: the bar and the menu together (--menu-zoom):
+  --bar and --menu-icons-w grow with it, #labo_bar, #bar_left and menu
+  divide their lengths by the zoom to keep their place;
+- over the editor: the module under the mouse, else the module shown, each
+  module with its own value (<module index="id"> in page_with_modules, the
+  wrapper of the editor in single_generator_per_page). The zooms are css
+  rules in <style id="module_zoom_style"> (labo_module_zoom_rules), written
+  in the head at load and by js after a change. The boxes fixed on the
+  screen inside a module (contentcontainer) divide their lengths by --z (the
+  zoom inside a module, 1 elsewhere), the tools (editingtools.global, row
+  counter, pdf button) are zoomed back to 1.
+Ctrl + 0 on a zone already at 100 % is left to the browser: it resets a zoom
+of the whole page made before (browser menu).
 
 To add a setting: add its key and limits to LABO_USER_SETTINGS, read it with
 labo_user_setting('key', $default) or output it in labo_user_settings_css(),

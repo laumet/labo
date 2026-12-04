@@ -315,22 +315,48 @@ function labo_is_connected () {
 //   menu_width: width of the menu and of the left part of the top bar, in vw (default in main.css: 20)
 //               0 = only the icons (--menu-icons-w in main.css)
 //               -1 = menu hidden, a hooker on the left brings it back; the bar keeps the icons width
-// 'also': values accepted out of min-max
+//   menu_zoom: zoom of the bar and the menu (Ctrl + wheel or Ctrl + - 0 over them), 1 = 100 %
+//   module_zoom: zoom of each module (Ctrl + wheel or Ctrl + - 0 over the editor): {"generator id": zoom}
+// 'also': values accepted out of min-max; 'map': a value per generator id (at most 'max_keys')
 const LABO_USER_SETTINGS = array(
-    'menu_width' => array('min' => 10, 'max' => 50, 'also' => array(0, -1))
+    'menu_width' => array('min' => 10, 'max' => 50, 'also' => array(0, -1)),
+    'menu_zoom' => array('min' => 0.5, 'max' => 2),
+    'module_zoom' => array('min' => 0.5, 'max' => 2, 'map' => true, 'max_keys' => 500)
 );
 
-// valid value of a setting, or null (unknown key or value out of range)
-function labo_user_setting_clean ($key, $value) {
-    if (!isset(LABO_USER_SETTINGS[$key]) || !is_numeric($value)) {
+// valid number for a rule, or null
+function labo_user_setting_number ($rule, $value) {
+    if (!is_numeric($value)) {
         return null;
     }
     $value = round((float) $value, 2);
-    $rule = LABO_USER_SETTINGS[$key];
     if (isset($rule['also']) && in_array($value, $rule['also'])) {
         return $value;
     }
     return $value >= $rule['min'] && $value <= $rule['max'] ? $value : null;
+}
+
+// valid value of a setting, or null (unknown key or value out of range)
+// map: only the entries with a generator id (digits) and a valid number are kept, null if none
+function labo_user_setting_clean ($key, $value) {
+    if (!isset(LABO_USER_SETTINGS[$key])) {
+        return null;
+    }
+    $rule = LABO_USER_SETTINGS[$key];
+    if (empty($rule['map'])) {
+        return labo_user_setting_number($rule, $value);
+    }
+    if (!is_array($value)) {
+        return null;
+    }
+    $map = array();
+    foreach ($value as $id => $number) {
+        $number = labo_user_setting_number($rule, $number);
+        if (preg_match('/^[0-9]{1,11}$/D', (string) $id) && $number !== null && count($map) < $rule['max_keys']) {
+            $map[(string) $id] = $number;
+        }
+    }
+    return $map ? $map : null;
 }
 
 // settings read from the JSON of the users table, only the valid ones are kept
@@ -353,6 +379,16 @@ function labo_user_setting ($key, $default = null) {
     return isset($_SESSION['user']['settings'][$key]) ? $_SESSION['user']['settings'][$key] : $default;
 }
 
+// css rules of the module zooms: <module index="id"> (page_with_modules), <wrapper content="id"> (single_generator_per_page)
+// also written by js/script.js (labModuleZoom) in the same <style id="module_zoom_style"> after a change
+function labo_module_zoom_rules ($map) {
+    $css = '';
+    foreach ($map as $id => $zoom) {
+        $css .= 'module[index="' . (int) $id . '"], editor > wrapper[content="' . (int) $id . '"] {--module-zoom: ' . (float) $zoom . ';}';
+    }
+    return $css;
+}
+
 // inline css for the settings of the connected user, printed in the head of the LABO page
 function labo_user_settings_css () {
     $css = '';
@@ -364,7 +400,15 @@ function labo_user_settings_css () {
             $css .= '--menu-w: ' . ($width == 0 ? 'var(--menu-icons-w)' : $width . 'vw') . ';';
         }
     }
-    return $css === '' ? '' : '<style>body {' . $css . '}</style>';
+    $menu_zoom = labo_user_setting('menu_zoom');
+    if ($menu_zoom !== null) {
+        $css .= '--menu-zoom: ' . $menu_zoom . ';';
+    }
+    $html = $css === '' ? '' : '<style>body {' . $css . '}</style>';
+    // always written: js updates it and reads the saved zooms from data-zooms
+    $zooms = labo_user_setting('module_zoom', array());
+    $html .= '<style id="module_zoom_style" data-zooms="' . htmlspecialchars(json_encode((object) $zooms), ENT_QUOTES, 'UTF-8') . '">' . labo_module_zoom_rules($zooms) . '</style>';
+    return $html;
 }
 
 // data management mode, chosen in default/labo_settings.json BEFORE the first setup (see readme.txt)

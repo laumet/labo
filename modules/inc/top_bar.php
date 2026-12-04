@@ -17,7 +17,11 @@ if ($bar_plugins !== '') {
 	echo '	<div id="bar_plugins">' . $bar_plugins . '</div>' . "\n";
 }
 ?>
-	<div id="bar_modules"></div>
+	<div id="bar_modules_box">
+		<span class="bar_scroll bar_scroll_left" aria-hidden="true"></span>
+		<div id="bar_modules"></div>
+		<span class="bar_scroll bar_scroll_right" aria-hidden="true"></span>
+	</div>
 	<div id="bar_see_as"></div>
 <?php include __DIR__ . '/../../inc/lang_switcher.php'; ?>
 	<a id="bar_exit" href="<?php echo labo_url('?page=deconnexion'); ?>" title="<?php echo labo_t('bar.logout'); ?>" data-i18n-title="bar.logout"><exit></exit></a>

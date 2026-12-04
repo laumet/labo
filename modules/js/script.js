@@ -1702,7 +1702,9 @@ function labMenuResizer () {
 
         function move (ev) {
             if (width == null && Math.abs(ev.clientX - startX) < 4) { return; } // still a click
-            let textMin = Math.max(min, minTextPx / window.innerWidth * 100);
+            // the titles need more place when the menu is zoomed
+            let menuZoom = parseFloat(getComputedStyle(document.body).getPropertyValue('--menu-zoom')) || 1;
+            let textMin = Math.max(min, minTextPx * menuZoom / window.innerWidth * 100);
             let wanted = ev.clientX / window.innerWidth * 100;
             if (ev.clientX < icons) {
                 width = -1;
@@ -1738,5 +1740,178 @@ function labMenuResizer () {
 }
 
 labMenuResizer();
+
+// ZOOM /////////////////////////////////////////////////////////
+// Ctrl (Cmd on Mac) + mouse wheel, or + - 0, zoom only the zone under the mouse, never the whole page:
+//   over the bar or the menu: the bar and the menu (--menu-zoom of main.css, setting menu_zoom)
+//   over the editor: the module under the mouse, else the module shown (--module-zoom on <module index>, or on the
+//   wrapper of the editor in single_generator_per_page; setting module_zoom: one value per generator id)
+// saved for the user as the menu width; Ctrl 0 on a zone already at 100 % is left to the browser
+
+function labZoom () {
+    const levels = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.2, 1.33, 1.5, 1.7, 2];
+    let style = document.getElementById('module_zoom_style');
+    let moduleZooms = {};
+    try { moduleZooms = JSON.parse(style.getAttribute('data-zooms')) || {}; } catch (err) { moduleZooms = {}; }
+    let pending = {};
+    let saveTimer = null;
+    let badge = null;
+    let badgeTimer = null;
+    let lastTarget = null;
+
+    document.addEventListener('mousemove', (e) => { lastTarget = e.target; }, { passive: true });
+
+    // zone of an element: {type: 'menu'} or {type: 'module', id} or null
+    function zoneOf (el) {
+        if (el && el.closest && el.closest('#labo_bar, menu, #menu_resizer')) {
+            return { type: 'menu' };
+        }
+        let m = el && el.closest ? (el.closest('module') || el.closest('editor > wrapper')) : null;
+        if (m == null || !editor.contains(m)) {
+            m = editor.querySelector('module:not(.hidden)') || editor.querySelector(':scope > wrapper');
+        }
+        if (m == null) { return null; }
+        let id = m.tagName == 'MODULE' ? m.getAttribute('index') : m.getAttribute('content');
+        return /^[0-9]+$/.test(id || '') ? { type: 'module', id: id } : null;
+    }
+
+    function current (zone) {
+        if (zone.type == 'menu') {
+            return parseFloat(getComputedStyle(document.body).getPropertyValue('--menu-zoom')) || 1;
+        }
+        return moduleZooms[zone.id] || 1;
+    }
+
+    function show (zoom) {
+        if (badge == null) {
+            badge = document.createElement('div');
+            badge.id = 'zoom_badge';
+            document.body.appendChild(badge);
+        }
+        badge.textContent = Math.round(zoom * 100) + ' %';
+        badge.classList.add('visible');
+        clearTimeout(badgeTimer);
+        badgeTimer = setTimeout(() => badge.classList.remove('visible'), 1200);
+    }
+
+    function save () {
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => {
+            let f = new FormData();
+            f.append('to_do', 'save_settings');
+            f.append('settings', JSON.stringify(pending));
+            pending = {};
+            ajaxPost(labSwapUrl, f, function (r) {
+                if (r == 'ko-not_logged') {
+                    window.location.href = '';
+                } else if (r.substr(0, 2) != 'ok') {
+                    console.error('zoom not saved: ' + r);
+                }
+            });
+        }, 600);
+    }
+
+    // css of the module zooms (same rules as labo_module_zoom_rules in inc/basis_functions.php)
+    function writeModuleRules () {
+        style.textContent = Object.keys(moduleZooms).map(id =>
+            'module[index="' + id + '"], editor > wrapper[content="' + id + '"] {--module-zoom: ' + moduleZooms[id] + ';}').join('');
+    }
+
+    // step: 1 bigger, -1 smaller, 0 back to 100 %
+    function change (zone, step) {
+        let zoom = current(zone);
+        if (step == 0) {
+            zoom = 1;
+        } else {
+            let i = levels.findIndex(l => l >= zoom - 0.001);
+            if (i == -1) { i = levels.length - 1; }
+            if (step > 0) { i = levels[i] > zoom + 0.001 ? i : i + 1; } else { i = i - 1; }
+            zoom = levels[Math.max(0, Math.min(levels.length - 1, i))];
+        }
+        if (zone.type == 'menu') {
+            document.body.style.setProperty('--menu-zoom', zoom);
+            pending.menu_zoom = zoom == 1 ? null : zoom;
+        } else {
+            if (zoom == 1) { delete moduleZooms[zone.id]; } else { moduleZooms[zone.id] = zoom; }
+            writeModuleRules();
+            pending.module_zoom = Object.assign(pending.module_zoom || {}, { [zone.id]: zoom == 1 ? null : zoom });
+        }
+        show(zoom);
+        save();
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) { return; }
+        let step = null;
+        if (e.key == '+' || e.key == '=' || e.code == 'NumpadAdd') { step = 1; }
+        else if (e.key == '-' || e.key == '_' || e.code == 'NumpadSubtract') { step = -1; }
+        else if (e.key == '0' || e.code == 'Numpad0') { step = 0; }
+        if (step === null) { return; }
+        let zone = zoneOf(lastTarget);
+        // nothing to zoom, or Ctrl 0 on a zone already at 100 %: left to the browser (resets a zoom of the whole page)
+        if (zone == null || (step == 0 && current(zone) == 1)) { return; }
+        e.preventDefault();
+        change(zone, step);
+    });
+
+    // Ctrl + mouse wheel (and the pinch of a touchpad, sent as a wheel with ctrlKey)
+    // the small deltas of a touchpad are added up, one step every 50 px
+    let wheelSum = 0;
+    window.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && !e.metaKey) { return; }
+        e.preventDefault();
+        let zone = zoneOf(e.target);
+        if (zone == null) { return; }
+        let delta = e.deltaMode == 1 ? e.deltaY * 16 : e.deltaY;
+        wheelSum += delta;
+        if (Math.abs(wheelSum) >= 50 || Math.abs(delta) >= 50) {
+            change(zone, wheelSum < 0 ? 1 : -1);
+            wheelSum = 0;
+        }
+    }, { passive: false });
+}
+
+labZoom();
+
+// MODULE TABS OF THE BAR ////////////////////////////////////////
+// no scrollbar: a fade and an arrow show the hidden tabs (classes more_left / more_right on #bar_modules_box),
+// the mouse wheel (without Ctrl: Ctrl + wheel zooms the bar) and the arrows move the tabs
+
+function labBarModulesScroll () {
+    let box = document.getElementById('bar_modules_box');
+    if (box == null || barModules == null) { return; }
+
+    function update () {
+        let max = barModules.scrollWidth - barModules.clientWidth;
+        // a few px (margins of the tabs) are not hidden tabs
+        box.classList.toggle('more_left', barModules.scrollLeft > 8);
+        box.classList.toggle('more_right', barModules.scrollLeft < max - 8);
+    }
+
+    barModules.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    // new tabs (labSetContent), zoom of the bar: sizes change
+    new MutationObserver(update).observe(barModules, { childList: true, subtree: true, attributes: true });
+    if (typeof ResizeObserver == 'function') { new ResizeObserver(update).observe(barModules); }
+
+    box.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || e.metaKey) { return; }
+        if (barModules.scrollWidth <= barModules.clientWidth) { return; }
+        e.preventDefault();
+        let delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (e.deltaMode == 1) { delta *= 16; }
+        barModules.scrollLeft += delta;
+    }, { passive: false });
+
+    box.querySelectorAll('.bar_scroll').forEach((arrow) => {
+        arrow.addEventListener('click', () => {
+            let way = arrow.classList.contains('bar_scroll_left') ? -1 : 1;
+            barModules.scrollBy({ left: way * barModules.clientWidth * 0.6, behavior: 'smooth' });
+        });
+    });
+    update();
+}
+
+labBarModulesScroll();
 
 setup();
