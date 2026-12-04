@@ -465,6 +465,7 @@ Migrated (js/script.js, below setEditor):
   chips of the prompt splash of an input ai;
 - the buttons of the input module, of the module splashes and of their tabs
   (js/module_splash.js);
+- the move of the splashes by their title bar (js/splash_move.js);
 - the plugins: pdf and table_export through their buttons
   (class="other_buttons" function="..."), mail with labOn.
 Kept on their element (one element, window / document, or only while a
@@ -764,6 +765,17 @@ wizard creates and changes tables):
 		REFERENCES ON labo_db.* TO 'labo_app'@'localhost';
 DROP and TRUNCATE of audit_log stay possible with these rights: the anchor of
 audit_check.php finds them.
+
+Movable splashes
+----------------
+
+The splash of a module (input module) and the splash of a field (json,
+lang_text, prompt of an input ai) are moved by their title bar (mouse, pen or
+finger; js/splash_move.js). From the first move their background is removed:
+the page around is seen and can be used (scroll, other fields, menu), the
+splash stays above it. The buttons of the bar keep their click; the bar stays
+on the screen. Double-click on the bar: back to the middle, with the
+background. A reduced module splash comes back where it was.
 
 Phone (screens up to 700px)
 ---------------------------

@@ -511,3 +511,11 @@ row.highlighted {background-color : var(--main);}
 /* the module stays at the left when the table scrolls (many roles, phone) */
 #labo_modules_matrix .matrix_module { position: sticky; left: 0; background: white; z-index: 1; }
 #labo_modules_matrix .matrix thead tr:first-child th:first-child { left: 0; z-index: 2; }
+
+/* movable splashes (js/splash_move.js): moved by the title bar; once moved, no background, the page around can be used */
+.module_splash_head, .lab_opener_head { cursor: grab; touch-action: none; user-select: none; }
+.module_splash_head.splash_dragging, .lab_opener_head.splash_dragging { cursor: grabbing; }
+.module_splash_tools, .lab_opener_tools { cursor: default; }
+modulesplash.splash_moved, .lab_opener_splash.splash_moved { pointer-events: none; }
+modulesplash.splash_moved .module_splash_bg, .lab_opener_splash.splash_moved .lab_opener_bg { display: none; }
+modulesplash.splash_moved .module_splash_box, .lab_opener_splash.splash_moved .lab_opener_box { pointer-events: auto; box-shadow: rgba(0, 0, 0, 0.45) 0 12px 36px; }

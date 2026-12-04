@@ -861,6 +861,17 @@ check('matrix: actions for the real role sa, with the token of the page', strpos
 	&& strpos($mx_actions, "hash_equals(\$_SESSION['matrix_token']") !== false);
 check('matrix: changes written in the audit log', substr_count(file_get_contents($root . '/modules/inc/modules_matrix_functions.php'), '!labo_audit($db') === 2);
 
+section('Movable splashes (modules/js/splash_move.js)');
+$sm_js = file_get_contents($root . '/modules/js/splash_move.js');
+$sm_scripts = file_get_contents($root . '/modules/inc/labo_scripts.php');
+check('splashes: loaded after labo_events.js', strpos($sm_scripts, 'js/splash_move.js') > strpos($sm_scripts, 'js/labo_events.js'));
+check('splashes: moved by the title bar of the module splash and of the field splash, not from their tools',
+	strpos($sm_js, '.module_splash_head, .lab_opener_head') !== false && strpos($sm_js, 'e.target.closest(labSplashMove.tools)') !== false);
+$sm_css = file_get_contents($root . '/modules/css/main.css');
+check('splashes: moved => no background, the page around can be used, the box still can', strpos($sm_css, 'modulesplash.splash_moved, .lab_opener_splash.splash_moved { pointer-events: none; }') !== false
+	&& strpos($sm_css, '.splash_moved .module_splash_bg, .lab_opener_splash.splash_moved .lab_opener_bg { display: none; }') !== false
+	&& strpos($sm_css, '.lab_opener_splash.splash_moved .lab_opener_box { pointer-events: auto;') !== false);
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);
