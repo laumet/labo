@@ -271,10 +271,18 @@ function refreshRow (toRefreshButton) {
 let sortingBasis = [];
 let sortingContainer = [];
 let sorting = false;
-function sort(what, how = false) {
+let sortingScope = null;
+// scope: the module of the sorter (rows of the other modules are not moved)
+function sort(what, how = false, scope = editor) {
+    if (sortingScope !== scope) {
+        sortingBasis = [];
+        sortingContainer = [];
+        sorting = false;
+        sortingScope = scope;
+    }
     if (sortingBasis.length == 0) {
         // check if "in table" (=> one more div)
-        let containers = editor.querySelector('contentcontainer.table') != null ? editor.querySelectorAll('contentcontainer > div') : editor.querySelectorAll('contentcontainer');
+        let containers = scope.querySelector('contentcontainer.table') != null ? scope.querySelectorAll('contentcontainer > div') : scope.querySelectorAll('contentcontainer');
         if (containers.length > 0) {
             containers.forEach(sb => {
                 sortingBasis.push(sb.querySelectorAll('row'));
@@ -877,7 +885,8 @@ function saveRow (toSaveButton) {
                 } else if (i.type != 'radio') {
                     f.append(i.name, i.value)
                 } else if (i.checked) {
-                    f.append(i.name.substr(0, i.name.lastIndexOf('_')), i.value);
+                    // column of the radio (its name is unique in the page: column_row_token)
+                    f.append(i.getAttribute('column') || i.name.substr(0, i.name.lastIndexOf('_')), i.value);
                 }
             })
 
@@ -1031,6 +1040,7 @@ function setEditor(row = false) {
     sortingBasis = [];
     sortingContainer = [];
     sorting = false;
+    sortingScope = null;
     let inputsToSet = false;
     if (row) {
         inputsToSet = row.querySelectorAll('input, select, textarea, div.text_editor, listfilegalery');
@@ -1114,55 +1124,7 @@ function setEditor(row = false) {
         setupGeneratorDisplayEditors(row || editor);
     }
     // checkboxes (checkboxes, checkboxes_in_table): delegated events (below setEditor)
-    let clickables = false;
-    if (row) {
-        clickables = row.querySelectorAll('add, save, edit, editrow, refresh, remove, restore, splashcloser, exit, home, locked, unlocked, sorterindicator, .other_buttons');
-    } else {
-        clickables = editor.querySelectorAll('add, save, edit, editrow, refresh, remove, restore, splashcloser, exit, home, locked, unlocked, sorterindicator, .other_buttons');
-    }
-
-
-
-    console.log('clickables => ', clickables.length);
-    if (clickables.length > 0) {
-        clickables.forEach(c => {
-            // console.log('add click to', c.id);
-            c.addEventListener('click', (e) => {
-                if (c.parentElement.tagName != 'A') {
-                    e.stopPropagation();
-                    e.preventDefault();
-                }
-
-                if (c.getAttribute('not')) {
-                    return;
-                } else {
-                    let f = c.getAttribute('function');
-                    console.log('click on', c, '=>', f);
-                    if (typeof(window[f]) == 'function') {
-                        window[f](c);
-                    } else {
-                        console.log('function ' + f + ' not defined');
-                    }
-                }
-            })
-        })
-    }
-
-    let expandables = false;
-    if (row) {
-        expandables = row.querySelectorAll('.expandable');
-    } else {
-        expandables = document.querySelectorAll('.expandable');
-    }
-
-    if (expandables.length > 0) {
-        console.log('adding explandables')
-        expandables.forEach(e => {
-            e.addEventListener('click', () => {
-                e.classList.toggle('reduced');
-            })
-        })
-    }
+    // buttons of the rows (function="..."), expandables, sorter: delegated events (below setEditor)
 
     if (!row) {
         filterElements = editor.querySelectorAll('#filter_select, filter input');
@@ -1178,33 +1140,6 @@ function setEditor(row = false) {
             })
         }
 
-        // add sorting
-        sortingSelect = editor.querySelector('#sorter_select');
-        sortingIndicator = editor.querySelector('sorterindicator');
-        if (sortingSelect != null && sortingIndicator != null) {
-            sortingSelect.addEventListener('change', () => {
-                console.log('requesting sort :', sortingSelect.value)
-                if (sortingSelect.value == 'none') {
-                    // hidde indicator
-                    sortingIndicator.classList.toggle('hidden', true);
-                    sortingIndicator.classList.toggle('desc', false);
-                    sort('clear');
-                } else {
-                    sortingIndicator.classList.toggle('hidden', false);
-                    sortingIndicator.classList.toggle('desc', false);
-                    sort(sortingSelect.value, 'asc');
-                }
-            });
-            sortingIndicator.addEventListener('click', () => {
-                if (sortingIndicator.classList.contains('desc')) {
-                    sortingIndicator.classList.toggle('desc', false);
-                    sort('reverse', 'asc');
-                } else {
-                    sortingIndicator.classList.toggle('desc', true);
-                    sort('reverse', 'desc');
-                }
-            })
-        }
     }
 
     if (Object.keys(plugins.setEditor).length > 0) {
@@ -1344,6 +1279,49 @@ labOn('keyup', 'filter #filter_value', (el) => { if (labFilterContext(el)) { fil
 labOn('change', 'filter input', (el) => {
     if (el.id == 'filter_value') { return; }
     if (labFilterContext(el)) { filterRow(); }
+});
+
+// buttons of the editor and of the rows: the attribute function names the function called with the button
+// (addRow, saveRow, editFileList, getPdf, tableExport...); only in the editor and the splash (the global
+// splashcloser and the buttons of the top bar have their own listeners and no function attribute)
+labOn('click', ':is(add, save, edit, editrow, refresh, remove, restore, splashcloser, exit, home, locked, unlocked, .other_buttons)[function]', (el, e) => {
+    if (!el.closest('editor, splashanchor, splashcontainer')) { return; }
+    if (el.parentElement.tagName != 'A') {
+        e.stopPropagation();
+        e.preventDefault();
+    }
+    if (el.getAttribute('not')) { return; }
+    let f = el.getAttribute('function');
+    console.log('click on', el, '=>', f);
+    if (typeof(window[f]) == 'function') {
+        window[f](el);
+    } else {
+        console.log('function ' + f + ' not defined');
+    }
+});
+
+// blocks shown / reduced by a click (the first child stays visible)
+labOn('click', '.expandable', (el) => { el.classList.toggle('reduced'); });
+
+// sorter of the filter bar: sorts the rows of its module
+labOn('change', 'filter #sorter_select', (el) => {
+    let indicator = el.closest('filter').querySelector('sorterindicator');
+    if (indicator == null) { return; }
+    console.log('requesting sort :', el.value);
+    indicator.classList.toggle('desc', false);
+    if (el.value == 'none') {
+        indicator.classList.toggle('hidden', true);
+        sort('clear', false, labScope(el));
+    } else {
+        indicator.classList.toggle('hidden', false);
+        sort(el.value, 'asc', labScope(el));
+    }
+});
+labOn('click', 'filter sorterindicator', (el, e) => {
+    e.preventDefault();
+    let desc = !el.classList.contains('desc');
+    el.classList.toggle('desc', desc);
+    sort('reverse', desc ? 'desc' : 'asc', labScope(el));
 });
 
 // scripts added by the js_include column of the generator (constructor_swap_functions.php defineContent)

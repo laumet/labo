@@ -440,6 +440,13 @@ function labAiFieldText (el) {
         return [...el.selectedOptions].map(o => o.textContent.trim()).filter(Boolean).join(', ');
     }
     if (el.type === 'checkbox') { return el.checked ? 'yes' : 'no'; }
+    if (el.type === 'radio') {
+        // text of the radio checked in its group (same name)
+        let checked = document.querySelector('input[type="radio"][name="' + CSS.escape(el.name) + '"]:checked');
+        if (!checked) { return ''; }
+        let label = checked.id ? document.querySelector('label[for="' + CSS.escape(checked.id) + '"]') : null;
+        return label ? label.textContent.trim() : checked.value;
+    }
     if (el.classList.contains('text_editor')) { return el.textContent.trim(); }
     let value = el.value !== undefined ? String(el.value) : el.textContent;
     if (el.classList.contains('lang_text') || el.dataset.keys) {

@@ -325,13 +325,22 @@ Rules:
   listener calling e.stopPropagation() hides the event from the routes;
 - frequent or temporary events (mousemove, drag, keys of an open splash) stay
   on their element.
-Migrated: the fields of the rows (input / keyup / change => the row is marked
-to be saved, the limits of the number inputs), the groups of checkboxes and
-the filters (js/script.js, below setEditor). A filter works only on the rows
-of its own module.
-Not migrated yet: the buttons of the rows (add, save, edit...), the sorter,
-the "complete all" inputs, the expandables, the openers and AI buttons
-(js/field_opener.js), the inline function="..." of the PHP.
+Migrated (js/script.js, below setEditor):
+- the fields of the rows (input / keyup / change => the row is marked to be
+  saved, the limits of the number inputs) and the groups of checkboxes;
+- the filters and the sorter: they work only on the rows of their own module;
+- the buttons of the editor and of the rows with a function="..." attribute
+  (add, save, edit, editrow, refresh, remove, restore, .other_buttons...):
+  the function named is called with the button, only in the editor and the
+  splash; the global splashcloser and the top bar keep their own listeners;
+- the .expandable blocks (a button inside doesn't toggle the block).
+Not migrated yet: the "complete all" inputs, the openers and AI buttons
+(js/field_opener.js), the tabs of the menu and of the modules.
+
+Radio buttons: their name is unique in the page (column_row_token: two
+modules can show the same column of the same row id, and a radio group is all
+the radios of the page with the same name); their column is in the attribute
+column, read by saveRow.
 
 User settings
 -------------

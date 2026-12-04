@@ -31,14 +31,7 @@
             pluginSplashCloser.addEventListener('click', () => { splashCloser.click(); })
         }
 
-        let pluginsExpandables = splashContainer.querySelectorAll('.expandable');
-        if (pluginsExpandables.length > 0) {
-            pluginsExpandables.forEach(ex => {
-                ex.addEventListener('click', () => {
-                    ex.classList.toggle('reduced');
-                })
-            })
-        }
+        // .expandable: toggled by the delegated click of LABO (modules/js/script.js)
      }
 
     function setMailSplash (w) {

@@ -444,6 +444,9 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 $elt .= ' ' . $format['container']['class_on_condition']['class'];
             }
             $elt .= '" name="' . $format['column_name'] . '">';
+            // name and ids of the radios unique in the page: two modules can show the same column of the same row id
+            // (a radio group is all the radios of the page with the same name); the column is in the attribute column
+            $radio_group = $format['column_name'] . '_' . $row . '_' . bin2hex(random_bytes(4));
             foreach($buttons as $radio_key => $radio_value) {
                 $checked = false;
                 if ($radio_key == $value) {
@@ -455,8 +458,8 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
                 }
                 $elt .= '<div>';
                 // label: plain or one per language {"fr": "Oui", "en": "Yes"} (labo_text, inc/basis_functions.php)
-                $elt .= '<label for="' . $id_elt . '_' . $radio_key . '"' . labo_text_attr($radio_value) . ' >' . labo_text($radio_value) . '</label>';
-                $elt .= '<input id="' .$id_elt . '_' . $radio_key . '" table="' . $table . '" row="' . $row . '" name="' .$format['column_name'] . '_' . $row . '" type="radio" value="' . $radio_key . '"';
+                $elt .= '<label for="' . $radio_group . '_' . $radio_key . '"' . labo_text_attr($radio_value) . ' >' . labo_text($radio_value) . '</label>';
+                $elt .= '<input id="' . $radio_group . '_' . $radio_key . '" table="' . $table . '" row="' . $row . '" column="' . $format['column_name'] . '" name="' . $radio_group . '" type="radio" value="' . $radio_key . '"';
                 if (!$edit || !$can_be_edited) {
                     $elt .= ' disabled';
                 }
