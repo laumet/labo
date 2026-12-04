@@ -1019,6 +1019,13 @@ check('audit tab: real role sa and token checked; a view of a history is audited
 	&& strpos($av_act, "hash_equals(\$_SESSION['maintenance_token'], \$_POST['token'])") !== false && strpos($av_act, "labo_audit(\$db, 'view_row'") !== false);
 check('audit tab: the script writes text only', strpos(file_get_contents($root . '/modules/js/audit_view.js'), 'innerHTML') === false);
 
+section('Time zone (core/timezone.php)');
+check('time zone: Europe/Zurich by default, set before any date', labo_timezone_name() === (getenv('LABO_TIMEZONE') ?: 'Europe/Zurich') && date_default_timezone_get() === labo_timezone_name());
+check('time zone: an unknown LABO_TIMEZONE gives the default', (function () { $old = getenv('LABO_TIMEZONE'); putenv('LABO_TIMEZONE=Bad/Zone'); $r = labo_timezone_name(); putenv($old === false ? 'LABO_TIMEZONE' : 'LABO_TIMEZONE=' . $old); return $r; })() === 'Europe/Zurich');
+check('time zone: loaded by the logger and basis_functions; the db connection gets its offset', strpos(file_get_contents($root . '/core/logger.php'), "require_once __DIR__ . '/timezone.php';") !== false
+	&& strpos(file_get_contents($root . '/inc/basis_functions.php'), "core/timezone.php") !== false
+	&& strpos(file_get_contents($root . '/core/connect_db.php'), "SET time_zone = :tz") !== false && preg_match('/^[+-]\d\d:\d\d$/', labo_db_time_zone()) === 1);
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

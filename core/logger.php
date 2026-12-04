@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/timezone.php'; // date_default_timezone_set before any date
 function labo_log($channel, $message, array $context = array())
 {
     $allowedChannels = array('core', 'database', 'security', 'audit', 'auth', 'plugin');

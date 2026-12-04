@@ -40,7 +40,7 @@ function labLogsRead(m) {
             }
             let time = tr.insertCell();
             time.className = 'logs_time';
-            time.textContent = l.time.replace('T', ' ').replace(/\+00:00$/, ' UTC');
+            time.textContent = l.time.replace('T', ' ').replace(/([+-]\d\d:\d\d)$/, ' ($1)');
             time.title = l.request_id;
             tr.insertCell().textContent = l.message;
             let ctx = tr.insertCell();

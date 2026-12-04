@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../core/timezone.php'; // date_default_timezone_set before any date
 function runPlugins ($file_name) {
     if (is_null($file_name)) { return false; }
 

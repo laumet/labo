@@ -40,6 +40,8 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false
         )
     );
+    // dates of the db (DEFAULT CURRENT_TIMESTAMP, NOW()) on the clock of PHP (core/timezone.php)
+    $db->prepare('SET time_zone = :tz')->execute(array('tz' => labo_db_time_zone()));
 } catch (PDOException $e) {
     labo_log('database', 'Database connection failed.', array(
         'error' => $e->getMessage()

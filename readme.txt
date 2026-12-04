@@ -890,6 +890,20 @@ personal data. Read only. Installed by the first setup; existing
 installation: task "Audit log tab" of the page Maintenance, or
 	php maintenance/upgrade_audit_view.php [--dry-run]
 
+Time zone
+---------
+
+The dates written by PHP (audit log, content history, logs) and the dates of
+the db (DEFAULT CURRENT_TIMESTAMP, NOW()) are on the same clock
+(core/timezone.php, loaded first by core/logger.php and inc/basis_functions.php):
+- PHP: date_default_timezone_set(), zone of the env variable LABO_TIMEZONE
+  (e.g. Europe/Paris), Europe/Zurich without it or with an unknown zone;
+- db: each connection gets the offset of this zone (SET time_zone = '+01:00',
+  '+02:00' in summer; core/connect_db.php), whatever the zone of the server.
+Before, PHP wrote in UTC and the db in the zone of its server: the audit
+lines could be one or two hours away from the rows they tell about. Dates
+already written are not changed.
+
 Movable splashes
 ----------------
 
