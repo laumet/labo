@@ -128,7 +128,7 @@ function defineBlocs()
     $search_roles = implode('", "', $_SESSION['display_roles']);
     $search_roles = '"' . $search_roles . '"';
     $d_blocs = $db->prepare('
-        SELECT g.id, g.title, g.table_name, g.user_type, g.section, g.position_in_section, g.can_edit, g.can_add, g.can_delete, r.role_name, g.conditional_display
+        SELECT g.id, g.title, g.icon, g.table_name, g.user_type, g.section, g.position_in_section, g.can_edit, g.can_add, g.can_delete, r.role_name, g.conditional_display
         FROM generator  AS g
         INNER JOIN roles AS r
         ON r.role_short_name = g.user_type

@@ -14,10 +14,11 @@ $home_role = count($home_roles) > 0 ? $home_roles[0] : '';
             <section role="pages" activerole>
 <?php
 if ($home_role !== '') {
-    echo '<bloc index="homepage_' . htmlspecialchars($home_role, ENT_QUOTES, 'UTF-8') . '" role="pages" data-i18n="menu.homepage">' . labo_t('menu.homepage') . '</bloc>';
+    echo '<bloc index="homepage_' . htmlspecialchars($home_role, ENT_QUOTES, 'UTF-8') . '" role="pages" title="' . labo_t('menu.homepage') . '" data-i18n-title="menu.homepage">' . labo_menu_bloc_content(labo_t('menu.homepage'), labo_url('modules/icons/home.svg'), 'menu.homepage') . '</bloc>';
 }
 foreach ($blocs as $page) {
-    echo '<bloc index="page_' . (int) $page['id'] . '" role="pages">' . htmlspecialchars($page['title'], ENT_QUOTES, 'UTF-8') . '</bloc>';
+    $page_title = htmlspecialchars($page['title'], ENT_QUOTES, 'UTF-8');
+    echo '<bloc index="page_' . (int) $page['id'] . '" role="pages" title="' . $page_title . '">' . labo_menu_bloc_content($page_title, $page['icon']) . '</bloc>';
 }
 ?>
             </section>

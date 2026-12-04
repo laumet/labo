@@ -2,16 +2,23 @@
 page, tabs, tab, spaces, space, groupa, groupb, title, bloc, row, add, save, edit, remove, restore, exit, home, filter, sorterindicator {display: block;}
 body {font-size: 1rem;}
 body, * {font-family: 'Inter', sans-serif;}
-body {--bg: #EBEBEB; --dark: #1F1F3D; --light: #FFF; --second: #67AEAA; --main: #D9C294; --pad: 8px; --bar: 4rem; --bar-bg: #EBEBEB; --bar-color: #67AEAA; --menu-w: 20vw;}
+body {--bg: #EBEBEB; --dark: #1F1F3D; --light: #FFF; --second: #67AEAA; --main: #D9C294; --pad: 8px; --bar: 4rem; --bar-bg: #EBEBEB; --bar-color: #67AEAA; --menu-w: 20vw; --menu-icons-w: 4rem; --bar-left-w: var(--menu-w);}
 
 html {height:100%;}
 body {background: var(--bg); position:relative; height: 100%;}
 
 /* top bar */
 #labo_bar { position: fixed; top: 0; left: 0; width: 100%; height: var(--bar); z-index: 20; display: flex; align-items: center; gap: 1rem; padding-right: 1rem; background: var(--bar-bg); color: var(--bar-color); border-bottom: 1px solid var(--bar-color); }
-#bar_left { flex: 0 0 var(--menu-w); width: var(--menu-w); height: 100%; display: flex; align-items: center; background: var(--main); }
+#bar_left { flex: 0 0 var(--bar-left-w); width: var(--bar-left-w); height: 100%; display: flex; align-items: center; background: var(--main); }
 #bar_left .bar_logo { flex: 1 1 0; min-width: 0; height: 100%; padding: 0.8rem; object-fit: contain; }
-#bar_plugins { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; }
+/* menu reduced to its icons (--menu-icons-w): the favicon of branding/icons replaces the logo */
+#bar_left { container-type: inline-size; container-name: bar_left; }
+#bar_left .bar_favicon { display: none; flex: 1 1 0; min-width: 0; height: 100%; padding: 0.9rem 0.5rem; object-fit: contain; }
+@container bar_left (max-width: 6rem) {
+  #bar_left .bar_logo { display: none; }
+  #bar_left .bar_favicon { display: block; }
+}
+#bar_plugins { flex: 0 0 auto; display: flex; align-items: center; gap: 0.5rem; }
 #bar_modules { flex: 1 1 0; min-width: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--bar-color) transparent; }
 #bar_see_as, #labo_bar .lang_switcher, #bar_exit { flex: 0 0 auto; }
 #bar_see_as select { max-width: 14rem; padding: 0.3rem; color: var(--bar-color); background: var(--bar-bg); border: 1px solid var(--bar-color); border-radius: 0.4rem; font-weight: bold; }
@@ -23,6 +30,11 @@ page {height:100%; width: 100%; display: flex; padding-top: var(--bar);}
 /* right border of the menu and of the left part of the bar: drag to resize (js/script.js labMenuResizer) */
 #menu_resizer { position: fixed; top: 0; left: calc(var(--menu-w) - 4px); width: 8px; height: 100%; z-index: 25; cursor: col-resize; touch-action: none; }
 #menu_resizer:hover, body.menu_resizing #menu_resizer { background: linear-gradient(to right, transparent 3px, var(--bar-color) 3px, var(--bar-color) 5px, transparent 5px); }
+/* menu hidden (setting menu_width -1): the resizer becomes a hooker in the middle of the height, drag or click it to get the menu back */
+#menu_resizer.hooker ~ menu { display: none; }
+#menu_resizer.hooker { left: 0; top: calc(50% + var(--bar) / 2 - 2rem); width: 1rem; height: 4rem; cursor: e-resize; background: var(--second); border-radius: 0 0.5rem 0.5rem 0; box-shadow: rgba(0, 0, 0, 0.3) 2px 0 6px; }
+#menu_resizer.hooker::before { content: ""; position: absolute; left: calc(50% - 2px); top: 1.2rem; width: 4px; height: 1.6rem; border-left: 1px solid var(--light); border-right: 1px solid var(--light); }
+#menu_resizer.hooker:hover { background: var(--main); }
 body.menu_resizing { cursor: col-resize; user-select: none; }
 body.menu_resizing iframe { pointer-events: none; }
 splashanchor { position: fixed; z-index:100; height: 100%; width : 100%; }
@@ -72,6 +84,21 @@ bloc:after {rotate: -135deg; translate: -2px 0px;}
 
 bloc:hover:before, bloc[activeTable]:before {rotate: -135deg;  translate: 0px -2px;}
 bloc:hover:after, bloc[activeTable]:after {rotate: -225deg; translate: 0px 2px;}
+
+/* menu entries: title, icon on the right before the arrow (column icon of the generator, labo_menu_bloc_content) */
+menu bloc { display: flex; align-items: center; gap: 0.5rem; padding-right: 1.6rem; }
+menu bloc .bloc_title { flex: 1 1 auto; min-width: 0; }
+blocicon { flex: 0 0 1.4rem; height: 1.4rem; background-color: currentColor; mask: var(--icon) center / contain no-repeat; -webkit-mask: var(--icon) center / contain no-repeat; }
+blocicon.bloc_letters { display: none; background: none; mask: none; -webkit-mask: none; text-align: center; font-weight: bold; line-height: 1.4rem; }
+/* menu too narrow for the titles (snapped to --menu-icons-w by js/script.js labMenuResizer): only the icons */
+menu { container-type: inline-size; container-name: menu; }
+@container menu (max-width: 6rem) {
+  spaces { border-width: 4px; }
+  section { margin: 4px; padding: 4px; }
+  menu bloc, menu bloc:hover, menu bloc[activeTable] { width: 100%; justify-content: center; padding: var(--pad) 0; }
+  menu bloc .bloc_title, menu bloc:before, menu bloc:after { display: none; }
+  blocicon.bloc_letters { display: block; flex-basis: auto; }
+}
 
 input:not([type="file" i], [type="image" i], [type="checkbox" i], [type="radio" i]), textarea {  width: 20em; }
 

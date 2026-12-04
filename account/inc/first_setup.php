@@ -39,7 +39,7 @@ function labo_generator_editor_inputs () {
 }
 
 // display JSON of the GENERATOR line with the inputs of labo_generator_editor_inputs (labels and order kept)
-// and the js_include field (after css_include) if missing; the entries are numbered again from 1
+// and the js_include (after css_include), file_include (after table_name) and icon (after title) fields if missing; the entries are numbered again from 1
 // $only_text: replace only the inputs still of type text (not customised), for existing installations
 // returns false if the display is not valid JSON
 function labo_generator_editor_display ($display, $only_text = false) {
@@ -59,6 +59,12 @@ function labo_generator_editor_display ($display, $only_text = false) {
 		$names = array_map(function ($entry) { return is_array($entry) && isset($entry['column_name']) ? $entry['column_name'] : null; }, $entries);
 		$position = array_search('table_name', $names, true);
 		array_splice($entries, $position === false ? 0 : $position + 1, 0, array($file_entry));
+	}
+	if (!in_array('icon', $columns, true)) {
+		$icon_entry = array('column_name' => 'icon', 'label' => 'icon (users => modules/icons/generator/users.svg, plugin:x => plugins/plugin/icons/x.svg)', 'input' => array('type' => 'text'));
+		$names = array_map(function ($entry) { return is_array($entry) && isset($entry['column_name']) ? $entry['column_name'] : null; }, $entries);
+		$position = array_search('title', $names, true);
+		array_splice($entries, $position === false ? 0 : $position + 1, 0, array($icon_entry));
 	}
 	// keys "1", "2"... (as the display editor saves them)
 	$entries = array_combine(range(1, count($entries)), $entries);
@@ -209,6 +215,7 @@ function labo_basis_tables_sql ($mode) {
 		logical_delete INT(4) DEFAULT 0,
 		can_not_be_deleted INT(4) DEFAULT 0,
 		title VARCHAR(255) NULL DEFAULT NULL,
+		icon VARCHAR(100) NULL DEFAULT NULL,
 		table_name VARCHAR(255) NULL DEFAULT NULL,
 		file_include VARCHAR(255) NULL DEFAULT NULL,
 		user_type VARCHAR(50) NULL DEFAULT NULL,

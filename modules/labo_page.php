@@ -42,6 +42,8 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
         <splashbg></splashbg>
         <splashcontainer></splashcontainer>
     </splashanchor>
+    <!-- before the menu: when the menu is hidden (setting menu_width -1), the resizer becomes the hooker and hides it (css ~) -->
+    <div id="menu_resizer"<?php echo labo_user_setting('menu_width') === -1.0 ? ' class="hooker"' : ''; ?> title="<?php echo labo_t('bar.menu_resize'); ?>" data-i18n-title="bar.menu_resize"></div>
     <menu>
 <?php
     // page_with_modules: one menu entry per page (modules/inc/page_menu.php)
@@ -81,7 +83,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
 
             // each role start with access to homepage of role
             echo '<section role="' . $blocs[0]['user_type'] . '" >';
-            echo '<bloc index="homepage_' . $blocs[0]['user_type'] . '" role="' . $blocs[0]['user_type'] . '" >ACCUEIL - ' . $blocs[0]['role_name'] . '</bloc>';
+            echo '<bloc index="homepage_' . $blocs[0]['user_type'] . '" role="' . $blocs[0]['user_type'] . '" title="ACCUEIL - ' . $blocs[0]['role_name'] . '">' . labo_menu_bloc_content('ACCUEIL - ' . $blocs[0]['role_name'], labo_url('modules/icons/home.svg')) . '</bloc>';
             echo '</section>';
 
             echo '<section role="' . $blocs[0]['user_type'] . '">';
@@ -103,7 +105,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
                             echo ' activerole';
                         }
                         echo ' >';
-                        echo '<bloc index="homepage_' . $b['user_type'] . '" role="' . $b['user_type'] . '">ACCUEIL - ' . $b['role_name'] . '</bloc>';
+                        echo '<bloc index="homepage_' . $b['user_type'] . '" role="' . $b['user_type'] . '" title="ACCUEIL - ' . $b['role_name'] . '">' . labo_menu_bloc_content('ACCUEIL - ' . $b['role_name'], labo_url('modules/icons/home.svg')) . '</bloc>';
                         echo '</section>';
                     }
 
@@ -125,7 +127,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
                         $active_table = false;
                     }
                     
-                    echo '>' . $b['title'] . '</bloc>';
+                    echo 'title="' . htmlspecialchars(strip_tags($b['title']), ENT_QUOTES, 'UTF-8') . '">' . labo_menu_bloc_content($b['title'], (string) $b['icon']) . '</bloc>';
                 }
             }
             echo "</section>";
@@ -140,7 +142,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
                     $first_role = false;
                 }
                 echo ' >';
-                echo '<bloc index="homepage_' . $role['role_short_name'] . '" role="' . $role['role_short_name'] . '" >ACCUEIL - ' . $role['role_name'] . '</bloc>';
+                echo '<bloc index="homepage_' . $role['role_short_name'] . '" role="' . $role['role_short_name'] . '" title="ACCUEIL - ' . $role['role_name'] . '">' . labo_menu_bloc_content('ACCUEIL - ' . $role['role_name'], labo_url('modules/icons/home.svg')) . '</bloc>';
                 echo '</section>';
             }
             }
@@ -151,7 +153,6 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
     runPlugins('labo_menu_end.php');
 ?>            
     </menu>
-    <div id="menu_resizer" title="<?php echo labo_t('bar.menu_resize'); ?>" data-i18n-title="bar.menu_resize"></div>
     <editor>
     </editor>
 </page>

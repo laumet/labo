@@ -15,12 +15,35 @@ function labo_page_file ($name, $root = null) {
 }
 
 function labo_action_file ($prefix, $name, $root = null) {
+	return labo_named_file($name, 'modules/generator_table_actions', '', $prefix, '.php', $root);
+}
+
+// column icon of the generator: icon of the line (menu, module tabs), a name, never a path; svg only
+//   users          => modules/icons/generator/users.svg
+//   my_project:x   => plugins/my_project/icons/x.svg
+function labo_icon_file ($name, $root = null) {
+	return labo_named_file($name, 'modules/icons/generator', 'icons/', '', '.svg', $root);
+}
+
+// web address of the icon of a generator line, '' if not set or missing (?v= file date, new icon => no old cache)
+function labo_icon_url ($name) {
+	$file = labo_icon_file($name);
+	if ($file === null) {
+		return '';
+	}
+	$root = realpath(__DIR__ . '/../..');
+	return labo_url(str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($root) + 1))) . '?v=' . filemtime($file);
+}
+
+// file of a name "name" (LABO folder) or "plugin:name" (folder of the plugin + $plugin_sub)
+// returns null if the name is not valid or the file is missing
+function labo_named_file ($name, $labo_folder, $plugin_sub, $prefix, $extension, $root = null) {
 	if (!is_string($name) || !preg_match('/^(?:([A-Za-z0-9_-]+):)?([A-Za-z0-9_-]+)$/D', $name, $m)) {
 		return null;
 	}
 	$root = $root === null ? __DIR__ . '/../..' : $root;
-	$folder = $m[1] === '' ? $root . '/modules/generator_table_actions' : $root . '/plugins/' . $m[1];
-	$file = realpath($folder . '/' . $prefix . $m[2] . '.php');
+	$folder = $m[1] === '' ? $root . '/' . $labo_folder : $root . '/plugins/' . $m[1] . '/' . rtrim($plugin_sub, '/');
+	$file = realpath($folder . '/' . $prefix . $m[2] . $extension);
 	$folder = realpath($folder);
 	// realpath: a link can't lead out of the folder
 	return $file !== false && $folder !== false && is_file($file) && strpos($file, $folder . DIRECTORY_SEPARATOR) === 0 ? $file : null;

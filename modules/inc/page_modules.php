@@ -32,6 +32,7 @@ function labo_group_page_modules ($lines) {
 				'generator_id' => $gid,
 				'title' => $l['module_title'],
 				'table_name' => $l['table_name'],
+				'icon' => isset($l['module_icon']) ? (string) $l['module_icon'] : '',
 				'position' => (int) $l['position'],
 				'perm_edit' => 0, 'perm_add' => 0, 'perm_delete' => 0,
 				'g_edit' => (int) $l['g_edit'], 'g_add' => (int) $l['g_add'], 'g_delete' => (int) $l['g_delete']
@@ -52,6 +53,7 @@ function labo_group_page_modules ($lines) {
 				'generator_id' => $m['generator_id'],
 				'title' => $m['title'],
 				'table_name' => $m['table_name'],
+				'icon' => $m['icon'],
 				'position' => $m['position'],
 				'can_edit' => ($m['perm_edit'] === 1 && $m['g_edit'] === 1) ? 1 : 0,
 				'can_add' => ($m['perm_add'] === 1 && $m['g_add'] === 1) ? 1 : 0,
@@ -61,6 +63,14 @@ function labo_group_page_modules ($lines) {
 		uasort($pages[$pid]['modules'], function ($a, $b) {
 			return array($a['position'], $a['generator_id']) <=> array($b['position'], $b['generator_id']);
 		});
+		// icon of the page in the menu: icon of its first module that has one
+		$pages[$pid]['icon'] = '';
+		foreach ($pages[$pid]['modules'] as $m) {
+			if ($m['icon'] !== '') {
+				$pages[$pid]['icon'] = $m['icon'];
+				break;
+			}
+		}
 	}
 	uasort($pages, function ($a, $b) {
 		return array($a['order'], $a['id']) <=> array($b['order'], $b['id']);
@@ -161,7 +171,7 @@ function labo_define_pages_menu () {
 	}
 	$d_lines = $db->prepare('
 		SELECT p.id AS page_id, p.title AS page_title, p.tab_order AS page_order,
-			g.id AS generator_id, COALESCE(NULLIF(pm.title, ""), g.title) AS module_title, g.table_name, pm.position,
+			g.id AS generator_id, COALESCE(NULLIF(pm.title, ""), g.title) AS module_title, g.table_name, g.icon AS module_icon, pm.position,
 			mp.can_view AS perm_view, mp.can_edit AS perm_edit, mp.can_add AS perm_add, mp.can_delete AS perm_delete,
 			g.can_edit AS g_edit, g.can_add AS g_add, g.can_delete AS g_delete
 		FROM pages AS p
@@ -176,4 +186,22 @@ function labo_define_pages_menu () {
 
 	list($_SESSION['authorized'], $_SESSION['authorized_pages']) = labo_page_authorizations($pages);
 	return $pages;
+}
+
+// content of a menu entry (bloc): title, then its icon (column icon of the generator, modules/inc/save_actions.php)
+// $icon: name of the icon (users, plugin:x) or a web address (home icon of LABO); '' => no icon
+// when the menu is too narrow for the titles, css shows only the icons (.bloc_letters: first letters, if no icon)
+// $i18n: text key of the title (on the span: labTranslate replaces the text of the element, never the icon)
+function labo_menu_bloc_content ($title, $icon = '', $i18n = '') {
+	require_once __DIR__ . '/save_actions.php';
+	$url = strpos($icon, '/') !== false ? $icon : labo_icon_url($icon);
+	$text = trim(strip_tags($title));
+	$letters = function_exists('mb_substr') ? mb_strtoupper(mb_substr($text, 0, 2)) : strtoupper(substr($text, 0, 2));
+	$html = '<span class="bloc_title"' . ($i18n !== '' ? ' data-i18n="' . htmlspecialchars($i18n, ENT_QUOTES, 'UTF-8') . '"' : '') . '>' . $title . '</span>';
+	if ($url !== '') {
+		$html .= '<blocicon style="--icon: url(\'' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '\')"></blocicon>';
+	} else {
+		$html .= '<blocicon class="bloc_letters">' . htmlspecialchars($letters, ENT_QUOTES, 'UTF-8') . '</blocicon>';
+	}
+	return $html;
 }

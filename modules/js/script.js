@@ -1642,12 +1642,41 @@ function editFileList (b) {
 // MENU WIDTH /////////////////////////////////////////////////
 // drag the right border of the menu (#menu_resizer) to change --menu-w, saved for the user on the server
 // (users.settings, LABO_USER_SETTINGS in inc/basis_functions.php, written back in the head at the next load)
-// double-click: back to the default width of main.css
+// three magnets while dragging to the left:
+//   narrower than the titles need => only the icons (--menu-icons-w of main.css, saved as 0)
+//   narrower than the icons       => menu hidden, the resizer becomes a hooker in the middle of the height
+//                                    (class hooker, saved as -1); the bar keeps the icons width (--bar-left-w)
+// hooker: drag it to the right, or click it (back to the icons); double-click on the border: default width
 
 function labMenuResizer () {
     let handle = document.getElementById('menu_resizer');
     if (handle == null) { return; }
     const min = 10, max = 50; // vw, same limits as the server
+    const minTextPx = 144;     // narrower: only the icons
+    const body = document.body.style;
+
+    // px width of the icons (--menu-icons-w can be in rem)
+    function iconsPx () {
+        let probe = document.createElement('div');
+        probe.style.cssText = 'position: absolute; visibility: hidden; width: var(--menu-icons-w)';
+        document.body.appendChild(probe);
+        let w = probe.getBoundingClientRect().width;
+        probe.remove();
+        return w;
+    }
+
+    // value: vw (10 to 50), 0 (icons), -1 (hidden)
+    function apply (value) {
+        handle.classList.toggle('hooker', value == -1);
+        if (value == -1) {
+            body.setProperty('--menu-w', '0px');
+            body.setProperty('--bar-left-w', 'var(--menu-icons-w)');
+            return;
+        }
+        // set explicitly: the head may carry the saved state
+        body.setProperty('--bar-left-w', 'var(--menu-w)');
+        body.setProperty('--menu-w', value == 0 ? 'var(--menu-icons-w)' : value + 'vw');
+    }
 
     function save (value) {
         let f = new FormData();
@@ -1668,16 +1697,32 @@ function labMenuResizer () {
         handle.setPointerCapture(e.pointerId);
         document.body.classList.add('menu_resizing');
         let width = null;
+        let icons = iconsPx();
+        let startX = e.clientX;
 
         function move (ev) {
-            width = Math.round(Math.min(max, Math.max(min, ev.clientX / window.innerWidth * 100)) * 100) / 100;
-            document.body.style.setProperty('--menu-w', width + 'vw');
+            if (width == null && Math.abs(ev.clientX - startX) < 4) { return; } // still a click
+            let textMin = Math.max(min, minTextPx / window.innerWidth * 100);
+            let wanted = ev.clientX / window.innerWidth * 100;
+            if (ev.clientX < icons) {
+                width = -1;
+            } else if (wanted < textMin) {
+                width = 0;
+            } else {
+                width = Math.round(Math.min(max, wanted) * 100) / 100;
+            }
+            apply(width);
         }
         function end () {
             handle.removeEventListener('pointermove', move);
             handle.removeEventListener('pointerup', end);
             handle.removeEventListener('pointercancel', end);
             document.body.classList.remove('menu_resizing');
+            if (width == null && handle.classList.contains('hooker')) {
+                // click on the hooker: the menu comes back with its icons
+                width = 0;
+                apply(width);
+            }
             if (width != null) { save(width); }
         }
         handle.addEventListener('pointermove', move);
@@ -1686,8 +1731,8 @@ function labMenuResizer () {
     });
 
     handle.addEventListener('dblclick', () => {
-        // the head may carry the saved width: the default of main.css is set back explicitly
-        document.body.style.setProperty('--menu-w', '20vw');
+        if (handle.classList.contains('hooker')) { return; }
+        apply(20); // default of main.css
         save(null);
     });
 }

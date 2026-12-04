@@ -313,8 +313,11 @@ function labo_is_connected () {
 // personal display settings of a user (users.settings, JSON), loaded in the session at login
 // each key has a check: a value that does not pass it is refused when saved and ignored when read
 //   menu_width: width of the menu and of the left part of the top bar, in vw (default in main.css: 20)
+//               0 = only the icons (--menu-icons-w in main.css)
+//               -1 = menu hidden, a hooker on the left brings it back; the bar keeps the icons width
+// 'also': values accepted out of min-max
 const LABO_USER_SETTINGS = array(
-    'menu_width' => array('min' => 10, 'max' => 50)
+    'menu_width' => array('min' => 10, 'max' => 50, 'also' => array(0, -1))
 );
 
 // valid value of a setting, or null (unknown key or value out of range)
@@ -324,6 +327,9 @@ function labo_user_setting_clean ($key, $value) {
     }
     $value = round((float) $value, 2);
     $rule = LABO_USER_SETTINGS[$key];
+    if (isset($rule['also']) && in_array($value, $rule['also'])) {
+        return $value;
+    }
     return $value >= $rule['min'] && $value <= $rule['max'] ? $value : null;
 }
 
@@ -352,7 +358,11 @@ function labo_user_settings_css () {
     $css = '';
     $width = labo_user_setting('menu_width');
     if ($width !== null) {
-        $css .= '--menu-w: ' . $width . 'vw;';
+        if ($width == -1) {
+            $css .= '--menu-w: 0px; --bar-left-w: var(--menu-icons-w);';
+        } else {
+            $css .= '--menu-w: ' . ($width == 0 ? 'var(--menu-icons-w)' : $width . 'vw') . ';';
+        }
     }
     return $css === '' ? '' : '<style>body {' . $css . '}</style>';
 }

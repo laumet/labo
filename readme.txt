@@ -153,7 +153,8 @@ you save this form, the basis tables are created (account/inc/first_setup.php):
 
 	base       model for new tables (CREATE TABLE new_table LIKE base)
 	generator  LABO blocs; first lines: GENERATOR (edit this table),
-	           Statuts (edit the roles), Utilisateurs (list of the users)
+	           Statuts (edit the roles), Utilisateurs (list of the users);
+	           column icon: see "Icons of the generator lines"
 	roles      first line: super-admin (sa, level 100)
 	users      created last; your account gets roles "sa", max_level 100;
 	           column settings: personal display settings (see "User settings")
@@ -248,10 +249,46 @@ installation made before (with the DB_* variables):
 
 or run maintenance/upgrade_file_include.sql (page_with_modules).
 
+Icons of the generator lines
+----------------------------
+
+Column icon of the generator (after title): a name, never a path, as for
+save_include and file_include. Only svg files:
+
+	users           modules/icons/generator/users.svg (LABO lines)
+	my_project:x    plugins/my_project/icons/x.svg    (lines of a plugin)
+
+modules/icons/generator/ holds only the icons of generator lines; the icons
+of the interface (save, edit, exit...) stay in modules/icons/. A plugin keeps
+its icons in its own icons/ folder, with its other files (as pdf and
+table_export already do). Prefer one-colour svg: they can then be coloured by
+css (mask) like the icons of the top bar.
+
+Menu: the icon is shown on the right of the title, before the arrow
+(labo_menu_bloc_content in modules/inc/page_modules.php), coloured like the
+text (css mask). In page_with_modules, a menu entry is a page: it takes the
+icon of its first module (page_modules position) that has one. Homepage:
+modules/icons/home.svg. Without icon, the narrow menu (only the icons, see
+"User settings") shows the first two letters of the title.
+
+PHP: labo_icon_file($name) gives the file (null if the name is not valid or
+the file is missing), labo_icon_url($name) its web address ('' if none).
+In the generator_rows.json of a plugin, "icon" is checked at Install (icon
+not found => the plugin can't be installed); an empty icon doesn't change
+the fingerprint of the rows installed before the column.
+
+Existing installation (development): add the column by hand
+
+	ALTER TABLE generator ADD COLUMN icon VARCHAR(100) NULL DEFAULT NULL AFTER title;
+
+and the field in the display of the GENERATOR line (column_name icon, type
+text), or let php maintenance/upgrade_generator_display.php add it.
+
 Top bar
 -------
 
-modules/inc/top_bar.php: logo and plugin buttons (hook labo_menu_top.php),
+modules/inc/top_bar.php: logo (width of the menu), plugin buttons (hook
+labo_menu_top.php, left out when no plugin writes one),
 modules of the open page, see as, languages, log out.
 
 User settings
@@ -262,10 +299,23 @@ server (same choice on every browser and device):
 
 	menu_width   width of the menu and of the left part of the top bar, in vw
 	             (10 to 50, default 20 in modules/css/main.css: --menu-w)
+	             0 = only the icons (--menu-icons-w, 4rem)
+	             -1 = menu hidden (the bar keeps the icons width)
 
 How it works:
 - The user drags the right border of the menu (#menu_resizer, between the menu
   and the content, also beside the logo). Double-click: back to the default.
+- Dragged narrower than the titles need (10vw, at least 144px), the menu
+  snaps to its icons: titles and arrows hidden, icons centered, and in the
+  bar the favicon (branding/icons/favicon.svg) replaces the logo. Done by css
+  container queries on menu and #bar_left (max-width: 6rem), not by a class.
+- Dragged narrower than the icons (--menu-icons-w), the menu disappears: the
+  resizer becomes a hooker (class hooker), a small tab on the left edge in the
+  middle of the height. Drag it to the right to get the menu back, or click it
+  (back to the icons). The bar doesn't change: #bar_left keeps the icons width
+  (--bar-left-w, which follows --menu-w in the other states). The resizer is
+  written before <menu> in modules/labo_page.php, so that css hides the menu
+  with #menu_resizer.hooker ~ menu, already when the page loads.
 - modules/js/script.js (labMenuResizer) changes --menu-w on the body while
   dragging and, when the mouse is released, sends to_do=save_settings with a
   JSON object, e.g. {"menu_width": 24.5} ({"menu_width": null} = default).
@@ -277,7 +327,7 @@ How it works:
 - modules/inc/labo_head.php writes them in the head of the page
   (labo_user_settings_css: <style>body {--menu-w: 24.5vw;}</style>), so the
   page opens at the right width, without jump. No localStorage.
-- Every width that depends on the menu uses var(--menu-w) (menu, #bar_left,
+- Every width that depends on the menu uses var(--menu-w) (menu, #bar_left by --bar-left-w,
   editor margin, contentcontainer): never write a fixed width for them, also
   not in a css_include of a generator line (a min-width on menu breaks it).
 

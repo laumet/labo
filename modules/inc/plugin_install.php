@@ -6,7 +6,7 @@ require_once __DIR__ . '/../../account/inc/first_setup.php';
 
 // columns a plugin can set, with their default values
 const LABO_PLUGIN_ROW_DEFAULTS = array(
-	'text_id' => '', 'title' => '', 'table_name' => '', 'file_include' => '', 'user_type' => 'sa', 'generator_see_as' => '',
+	'text_id' => '', 'title' => '', 'icon' => '', 'table_name' => '', 'file_include' => '', 'user_type' => 'sa', 'generator_see_as' => '',
 	'page' => 'labo', 'form' => 'table', 'section' => 1, 'position_in_section' => 1,
 	'request_select' => '*', 'request_from' => '', 'request_where' => '', 'request_order' => '', 'request_values' => '',
 	'display' => '{}', 'css_include' => '', 'js_include' => '', 'save_include' => '',
@@ -44,6 +44,7 @@ function labo_plugin_row_hash ($row) {
 	}
 	// column added later: rows installed before keep their fingerprint
 	if ($values['file_include'] === '') { unset($values['file_include']); }
+	if ($values['icon'] === '') { unset($values['icon']); }
 	return hash('sha256', json_encode($values));
 }
 
@@ -106,6 +107,9 @@ function labo_plugin_definition ($name, $root) {
 		// a table, or a file without table
 		if (((string) $row['table_name'] === '') === ((string) $row['file_include'] === '')) {
 			$def['errors'][] = 'row ' . $id . ': table_name or file_include is needed (only one)';
+		}
+		if ((string) $row['icon'] !== '' && labo_icon_file($row['icon'], $root) === null) {
+			$def['errors'][] = 'row ' . $id . ': icon not found (' . $row['icon'] . ')';
 		}
 		if ((string) $row['file_include'] !== '' && labo_page_file($row['file_include'], $root) === null) {
 			$def['errors'][] = 'row ' . $id . ': file not found (' . $row['file_include'] . ')';

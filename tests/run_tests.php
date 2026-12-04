@@ -203,6 +203,11 @@ check('can_delete keeps the generator value (2 = logical delete)', $pages[1]['mo
 check('no right given => none', $pages[1]['modules'][10]['can_add'] === 0 && $pages[1]['modules'][10]['can_delete'] === 0);
 $ordered = labo_group_page_modules(array(line(7, 1, 1, 0, 0, 0, array(1, 1, 1), 9), line(8, 2, 1, 0, 0, 0, array(1, 1, 1), 1)));
 check('pages ordered by tab_order', array_keys($ordered) === array(8, 7));
+$icon_lines = array(line(4, 40, 1, 0, 0, 0, array(1, 1, 1), 0, 3), line(4, 41, 1, 0, 0, 0, array(1, 1, 1), 0, 2), line(4, 42, 1, 0, 0, 0, array(1, 1, 1), 0, 1), line(5, 50, 1, 0, 0, 0));
+$icon_lines[0]['module_icon'] = 'users'; $icon_lines[1]['module_icon'] = 'demo:orders'; $icon_lines[2]['module_icon'] = null;
+$icon_pages = labo_group_page_modules($icon_lines);
+check('page icon: icon of its first module that has one (by position)', $icon_pages[4]['icon'] === 'demo:orders');
+check('page without module icon: no icon', $icon_pages[5]['icon'] === '');
 
 list($authorized, $authorized_pages) = labo_page_authorizations($pages);
 check('session authorizations only for viewable modules', array_keys($authorized) === array(10, 11, 20));
@@ -262,11 +267,11 @@ check('GENERATOR line: table_name is a db_selector on information_schema.tables'
 	$generator_inputs['table_name']['label'] === 'table_name ⚠️ AS => tb');
 check('GENERATOR line: form is a select (row, column, table)', $generator_inputs['form']['input']['type'] === 'select' &&
 	array_column($generator_inputs['form']['input']['options'], 'value') === array('row', 'column', 'table'));
-check('GENERATOR line: order of the display kept', array_keys($generator_display)[2] === 3 && $generator_display['8']['column_name'] === 'form' && $generator_display['4']['column_name'] === 'file_include');
+check('GENERATOR line: order of the display kept', array_keys($generator_display)[2] === 3 && $generator_display['9']['column_name'] === 'form' && $generator_display['5']['column_name'] === 'file_include' && $generator_display['2']['column_name'] === 'icon');
 
 $customised = '{"1":{"column_name":"table_name","input":{"type":"textarea"}},"2":{"column_name":"form","input":{"type":"text"}}}';
 $upgraded = json_decode(labo_generator_editor_display($customised, true), true);
-check('upgrade: customised input kept, text input replaced', $upgraded['1']['input']['type'] === 'textarea' && $upgraded['3']['input']['type'] === 'select');
+check('upgrade: customised input kept, text input replaced', $upgraded['2']['input']['type'] === 'textarea' && $upgraded['4']['input']['type'] === 'select');
 check('upgrade: invalid display refused', labo_generator_editor_display('{not json', true) === false);
 
 // fake database for db_selector: records the request, answers the given rows
@@ -507,16 +512,45 @@ rmdir($pdf_dir);
 }
 
 // ---------------------------------------------------------------------------
+section('Icons of the generator lines (column icon)');
+
+$icon_root = sys_get_temp_dir() . '/labo_icon_test_' . getmypid();
+mkdir($icon_root . '/modules/icons/generator', 0777, true);
+mkdir($icon_root . '/plugins/demo/icons', 0777, true);
+touch($icon_root . '/modules/icons/generator/users.svg');
+touch($icon_root . '/plugins/demo/icons/orders.svg');
+touch($icon_root . '/plugins/demo/icons/photo.png');
+check('icon users => modules/icons/generator/users.svg', labo_icon_file('users', $icon_root) === realpath($icon_root . '/modules/icons/generator/users.svg'));
+check('icon demo:orders => plugins/demo/icons/orders.svg', labo_icon_file('demo:orders', $icon_root) === realpath($icon_root . '/plugins/demo/icons/orders.svg'));
+check('icon missing, not svg, path or empty refused', labo_icon_file('roles', $icon_root) === null && labo_icon_file('demo:photo', $icon_root) === null
+	&& labo_icon_file('../users', $icon_root) === null && labo_icon_file('modules/icons/generator/users.svg', $icon_root) === null && labo_icon_file('', $icon_root) === null);
+check('save actions still resolved', labo_save_action_file('users') !== null && labo_page_file('plugins') !== null);
+array_map('unlink', array($icon_root . '/modules/icons/generator/users.svg', $icon_root . '/plugins/demo/icons/orders.svg', $icon_root . '/plugins/demo/icons/photo.png'));
+foreach (array('/modules/icons/generator', '/modules/icons', '/modules', '/plugins/demo/icons', '/plugins/demo', '/plugins', '') as $d) { rmdir($icon_root . $d); }
+$bloc = labo_menu_bloc_content('Users &amp; roles', '/LABO/modules/icons/home.svg', 'menu.x');
+check('menu entry: title in a span with its text key, then the icon', $bloc === '<span class="bloc_title" data-i18n="menu.x">Users &amp; roles</span><blocicon style="--icon: url(\'/LABO/modules/icons/home.svg\')"></blocicon>');
+check('menu entry without icon (or missing file): first letters for the narrow menu', labo_menu_bloc_content('Statuts', 'nothing_here') === '<span class="bloc_title">Statuts</span><blocicon class="bloc_letters">ST</blocicon>');
+check('generator table has the icon column', strpos(labo_basis_tables_sql('page_with_modules')['generator'], 'icon VARCHAR(100)') !== false);
+check('plugin row: empty icon keeps the fingerprint, an icon changes it', labo_plugin_row_hash(array('title' => 'x')) === labo_plugin_row_hash(array('title' => 'x', 'icon' => ''))
+	&& labo_plugin_row_hash(array('title' => 'x')) !== labo_plugin_row_hash(array('title' => 'x', 'icon' => 'users')));
+
+// ---------------------------------------------------------------------------
 section('User settings (menu width)');
 
 check('menu width in range kept, rounded', labo_user_setting_clean('menu_width', '24.567') === 24.57);
 check('menu width out of range or not a number refused', labo_user_setting_clean('menu_width', 9) === null && labo_user_setting_clean('menu_width', 51) === null && labo_user_setting_clean('menu_width', 'x') === null);
 check('unknown setting refused', labo_user_setting_clean('color', 20) === null);
+check('menu width -1 (hidden) accepted, other negative refused', labo_user_setting_clean('menu_width', -1) === -1.0 && labo_user_setting_clean('menu_width', -2) === null);
+check('menu width 0 (only the icons) accepted', labo_user_setting_clean('menu_width', 0) === 0.0 && labo_user_setting_clean('menu_width', '0') === 0.0);
 check('decode keeps only valid settings', labo_user_settings_decode('{"menu_width":30,"menu_width_x":1,"other":2}') === array('menu_width' => 30.0));
 check('decode of null, bad json or a scalar => empty', labo_user_settings_decode(null) === array() && labo_user_settings_decode('{bad') === array() && labo_user_settings_decode('12') === array());
 $saved_session = isset($_SESSION) ? $_SESSION : null;
 $_SESSION = array('user' => array('settings' => array('menu_width' => 30.0)));
 check('saved width written in the head', labo_user_settings_css() === '<style>body {--menu-w: 30vw;}</style>');
+$_SESSION = array('user' => array('settings' => array('menu_width' => 0.0)));
+check('only the icons => icon width in the head', labo_user_settings_css() === '<style>body {--menu-w: var(--menu-icons-w);}</style>');
+$_SESSION = array('user' => array('settings' => array('menu_width' => -1.0)));
+check('menu hidden => no menu width, the bar keeps the icons width', labo_user_settings_css() === '<style>body {--menu-w: 0px; --bar-left-w: var(--menu-icons-w);}</style>');
 $_SESSION = array('user' => array());
 check('no setting => nothing in the head', labo_user_settings_css() === '' && labo_user_setting('menu_width', 20) === 20);
 $_SESSION = $saved_session;
