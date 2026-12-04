@@ -359,9 +359,11 @@ function filterRow (clear = false) {
     // filter is when setting editor ! (at this time : contain : input (filter.input) and select (filter.select))
     // 23.07.24 - adding checkboxes
     if (filter && typeof filter.input != 'undefined') {
+        // rows of the module of the filter only (row ids are unique only in one module)
+        let fScope = labScope(filter.input);
         if (!filterRows) {
             console.log('setting filterRows')
-            let basis = document.querySelectorAll('row');
+            let basis = fScope.querySelectorAll('row');
             console.log('basis :', basis);
             if (basis.length > 1) {
                 filterRows = [];
@@ -384,7 +386,7 @@ function filterRow (clear = false) {
 
         if (clear === true && Object.keys(filterRows).length > 1) {
             for (var key in filterRows) {
-                let row = document.getElementById(key);
+                let row = fScope.querySelector('#' + key);
                 if (row != null) { row.classList.toggle('hidden', false);
                 }
             }
@@ -398,7 +400,7 @@ function filterRow (clear = false) {
             let value = filter.input.value;
             if (filter.input.classList.contains('hidden')) {
                 // filter input has been hidden to show an other type of selector (checkboxes i.e.)
-                let newFilter = filter.input.nextElementSibling;
+                let newFilter = labFilterWidget();
                 let ai; // all inputs (in checkboxes, radiobox)
                 console.log('newFilter => ', newFilter);
                 if (newFilter == null) { return }
@@ -406,6 +408,7 @@ function filterRow (clear = false) {
                 // get values of new filter
                 switch (newFilter.tagName) {
                     case 'FILTERCHECKBOXES':
+                    case 'CHECKBOXES': // options of a select (#filterSelect)
                         boxFilter = new Array;
                         ai = newFilter.querySelectorAll('input');
                         console.log('checkboxes found: ', ai);
@@ -451,7 +454,7 @@ function filterRow (clear = false) {
                                 // console.log("cb checking: ", key, cb);
 
                                 // get element with field name
-                                let fieldInRow = editor.querySelector('#' + key + ' [name="' + field + '"]');
+                                let fieldInRow = fScope.querySelector('#' + key + ' [name="' + field + '"]');
                                 if (fieldInRow == null) { return; }
                                 // switch on fieldType...
                                 switch (fieldInRow.tagName) {
@@ -467,12 +470,12 @@ function filterRow (clear = false) {
                                         }
                                         break;
                                     case 'CHECKBOXES_IN_TABLE' :
-                                        if (editor.querySelector('#' + key + ' input[value="' + cb + '"]:checked')) {
+                                        if (fScope.querySelector('#' + key + ' input[value="' + cb + '"]:checked')) {
                                             toBeHidden = false;
                                         }
                                         break;
                                     case 'INPUT' :
-                                        let input = editor.querySelector('#' + key + ' input[name="' + cb + '"]');
+                                        let input = fScope.querySelector('#' + key + ' input[name="' + cb + '"]');
                                         console.log('one_checkbox => ', cb, key, input, oneCheckbox);
                                         if (input != null) {
                                             if ((!input.checked && !oneCheckbox) || (input.checked && oneCheckbox)) {
@@ -483,6 +486,8 @@ function filterRow (clear = false) {
                                 }
                             })
                         }
+                    } else if (filterRows[key][field] == undefined) {
+                        // this row has no such column: hidden
                     } else if (filterRows[key][field].tagName == 'DIV') { if (filterRows[key][field].textContent.toLowerCase().indexOf(value.toLowerCase()) != -1) {
                             toBeHidden = false;
                         }
@@ -503,7 +508,7 @@ function filterRow (clear = false) {
                         }
                     }
                 }
-                let row = document.getElementById(key);
+                let row = fScope.querySelector('#' + key);
                 if (row != null) { row.classList.toggle('hidden', toBeHidden)};
             }
         }
@@ -512,20 +517,22 @@ function filterRow (clear = false) {
     setTotalisers();
 }   
 
+// selector made by filterAdapt for the column chosen (checkboxes, radio, options of a select, one checkbox), null if none
+// looked for in the whole filter: some are put after the input, others at the end (after the sorter)
+function labFilterWidget () {
+    if (!filter || !filter.input) { return null; }
+    return filter.input.parentElement.querySelector('one_checkbox, filtercheckboxes, #filterRadiobox, #filterSelect');
+}
+
 function filterAdapt () {
     console.log('filter adapt', filter.select.value, filter.input);
     if (filter == null || filter.select == null || filter.input == null) { return }
+    // the selector of the column chosen before is removed, the text input is shown again
+    let oldWidget = labFilterWidget();
+    let hadWidget = oldWidget != null;
+    if (oldWidget) { oldWidget.remove(); }
+    filter.input.classList.toggle('hidden', false);
     if (filter.select.value == 'none') {
-        // 2024.21.06 : check last element in filter row // no more available... last child is now sorter !!!
-        // let le = filter.input.parentElement.lastElementChild;
-        // check next's filter.input.sibling
-        let le = filter.input.nextElementSibling;
-        if (le != null && le.id != 'filter_value'  && le.id != 'sorter_select') {
-            // remove elt
-            le.parentElement.removeChild(le);
-        }
-        // be sure input is displayed
-        filter.input.classList.toggle('hidden', false);
 
         // filter row and return...
         filterRow();
@@ -533,7 +540,7 @@ function filterAdapt () {
     }
 
     let filterAfterChange = true;
-    let rowInput = editor.querySelector('row [name="' + filter.select.value + '"]');
+    let rowInput = labScope(filter.select).querySelector('row [name="' + filter.select.value + '"]');
     let newFilter, content;
     if (rowInput == null) { console.log('no input found'); return }
     console.log('input type:', rowInput.tagName);
@@ -552,7 +559,6 @@ function filterAdapt () {
             let cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.classList.add('alone');
-            cb.addEventListener('change', filterRow);
             cbCont.appendChild(cb);
             filter.input.after(cbCont);
             break;
@@ -568,7 +574,7 @@ function filterAdapt () {
                 allL = rowInput.querySelectorAll('label');
             } else {
                 allI = labScope(rowInput).querySelectorAll('#row_' + rowInput.getAttribute('row') + ' [checkbox_in_table="' + rowInput.id + '"]');
-                allL = editor.querySelectorAll('headerrow [name="' + rowInput.getAttribute('name') + '"]');
+                allL = labScope(rowInput).querySelectorAll('headerrow [name="' + rowInput.getAttribute('name') + '"]');
             }
 
             // create a checkboxes filter container ;)
@@ -585,7 +591,6 @@ function filterAdapt () {
                 newCB.checked = false;
                 newCB.id = 'IN_' + i;
                 item.appendChild(newCB);
-                newCB.addEventListener('change', filterRow);
                 let newLabel
                 if (allL[i].tagName == 'LABEL') {
                     newLabel = allL[i].cloneNode(true);
@@ -634,7 +639,6 @@ function filterAdapt () {
                         c.checked = false;
                         c.id = 'IN_' + counter;
                         c.type = 'checkbox';
-                        c.addEventListener('change', filterRow);
                     } else if (c.tagName == 'LABEL') {
                         c.htmlFor = 'IN_' + counter;
                         counter++;
@@ -663,7 +667,6 @@ function filterAdapt () {
                     nodI.type = 'checkbox';
                     nodI.value = o.value;
                     nodI.id = o.id;
-                    nodI.addEventListener('change', filterRow);
                     let nodL = document.createElement('label');
                     nodL.htmlFor = o.id;
                     nodL.textContent = o.textContent;
@@ -680,16 +683,10 @@ function filterAdapt () {
             filter.input.parentElement.appendChild(newFilter);
             break;
         default :
-            // show filter input text
-            if (filter.input.classList.contains('hidden')) {
-                filter.input.classList.toggle('hidden', false);
-                // get last filter element
-                if (filter.input.nextElementSibling != null) {
-                    filter.input.parentElement.removeChild(filter.input.nextElementSibling);
-                }
+            // text input (shown again above): filter with its text
+            if (hadWidget) {
                 filterAfterChange = false;
             }
-
             break;
     }
 
@@ -1035,13 +1032,10 @@ function setEditor(row = false) {
     sortingContainer = [];
     sorting = false;
     let inputsToSet = false;
-    let checkboxesToSet = false; 
     if (row) {
         inputsToSet = row.querySelectorAll('input, select, textarea, div.text_editor, listfilegalery');
-        checkboxesToSet = row.querySelectorAll('checkboxes, checkboxes_in_table');
     } else {
         inputsToSet = editor.querySelectorAll('row input, row select, row textarea, row div.text_editor, row listfilegalery');
-        checkboxesToSet = editor.querySelectorAll('row checkboxes, row checkboxes_in_table');
     }
     if (inputsToSet.length > 0) {
         inputsToSet.forEach(i => {
@@ -1105,27 +1099,7 @@ function setEditor(row = false) {
                     console.warn('Invalid JSON in editor field', i.name, error);
                 }
             }
-            if (i.closest('.generator-display-editor')) { return; }
-            i.addEventListener('input', () => {
-                defineToSave(i.getAttribute('row'), i);
-            });
-            i.addEventListener('keyup', () => {
-                defineToSave(i.getAttribute('row'), i);
-            })
-            i.addEventListener('change', () => {
-                if (i.type == 'number') {
-                    if (i.getAttribute('max') != undefined && i.value > i.getAttribute('max')) {
-                        i. value = i.getAttribute('max')
-                    }
-                    if (i.getAttribute('min') != undefined && i.value < i.getAttribute('min')) {
-                        i. value = i.getAttribute('min');
-                    }
-                    if (i.getAttribute('step') != undefined && i.value / i.getAttribute('step') != parseInt(i.value / i.getAttribute('step'))) {
-                        i. value = parseInt(i.value / i.getAttribute('step')) * i.getAttribute('step');
-                    } 
-                } 
-                defineToSave(i.getAttribute('row'), i);
-            })
+            // input / keyup / change of the fields: delegated events (labRowFieldChange, below setEditor)
         })
     }
     // json and lang_text fields shown closed, edited in a splash (js/field_opener.js)
@@ -1139,27 +1113,7 @@ function setEditor(row = false) {
     if (typeof setupGeneratorDisplayEditors === 'function') {
         setupGeneratorDisplayEditors(row || editor);
     }
-    // checkboxes
-    if (checkboxesToSet && checkboxesToSet.length > 0) {
-        checkboxesToSet.forEach((cbxs) => {
-            let cbxsRow = cbxs.getAttribute('row');
-            let allCBs;
-            if (cbxs.tagName == 'CHECKBOXES') {
-                allCBs = cbxs.querySelectorAll('input[type="checkbox"]');
-            } else {
-                allCBs = labScope(cbxs).querySelectorAll('#row_' + cbxs.getAttribute('row') + ' [checkbox_in_table="' + cbxs.id + '"]');
-            }
-
-            if (allCBs.length > 0) {
-                allCBs.forEach((cb) => {
-                    cb.addEventListener('change', () => {
-                        defineToSave(cbxsRow, cbxs);
-                    })
-                })
-            }
-
-        })
-    }
+    // checkboxes (checkboxes, checkboxes_in_table): delegated events (below setEditor)
     let clickables = false;
     if (row) {
         clickables = row.querySelectorAll('add, save, edit, editrow, refresh, remove, restore, splashcloser, exit, home, locked, unlocked, sorterindicator, .other_buttons');
@@ -1215,12 +1169,11 @@ function setEditor(row = false) {
         if (filterElements.length > 0) {
             filter = [];
             filterElements.forEach((f) => {
+                // change / keyup: delegated events (below setEditor)
                 if (f.tagName == 'SELECT') {
                     filter.select = f;
-                    filter.select.addEventListener('change', filterAdapt);
                 } else {
                     filter.input = f;
-                    f.addEventListener('keyup', filterRow)
                 }
             })
         }
@@ -1287,7 +1240,7 @@ function setEditor(row = false) {
                             let v = ca.checked;
                             toComplete.forEach(tc => {
                                 tc.checked = v;
-                                tc.dispatchEvent(new Event('change'));
+                                tc.dispatchEvent(new Event('change', { bubbles: true }));
                             })
                         }
                         ca.checked = false;
@@ -1305,7 +1258,7 @@ function setEditor(row = false) {
                                 let v = ca.value;
                                 toComplete.forEach(tc => {
                                     tc.value = v;
-                                    tc.dispatchEvent(new Event('change'));
+                                    tc.dispatchEvent(new Event('change', { bubbles: true }));
                                 })
                             }
                         }
@@ -1325,6 +1278,73 @@ function setEditor(row = false) {
     // js_include of the generator lines, once the content is displayed
     runGeneratorScripts(editor);
 }
+
+// DELEGATED EVENTS of the rows and filters (js/labo_events.js): one listener per type for the whole page,
+// so the rows loaded later work without attaching anything
+
+// fields of the rows: a change marks the row to be saved
+// not the filters (they hold clones of row checkboxes) nor the visual display editor (it writes its own textarea)
+const labRowFieldSelector = 'row input, row select, row textarea, row div.text_editor, row listfilegalery';
+function labRowField (el) {
+    return el.id != 'filter_value' && el.id != 'filter_select' && !el.closest('filter') && !el.closest('.generator-display-editor');
+}
+function labRowFieldChange (el) {
+    if (!labRowField(el)) { return; }
+    defineToSave(el.getAttribute('row'), el);
+}
+labOn('input', labRowFieldSelector, labRowFieldChange);
+labOn('keyup', labRowFieldSelector, labRowFieldChange);
+labOn('change', labRowFieldSelector, (el) => {
+    if (!labRowField(el)) { return; }
+    if (el.type == 'number') {
+        // keep the value in min / max / step
+        if (el.getAttribute('max') != undefined && el.value > el.getAttribute('max')) {
+            el.value = el.getAttribute('max');
+        }
+        if (el.getAttribute('min') != undefined && el.value < el.getAttribute('min')) {
+            el.value = el.getAttribute('min');
+        }
+        if (el.getAttribute('step') != undefined && el.value / el.getAttribute('step') != parseInt(el.value / el.getAttribute('step'))) {
+            el.value = parseInt(el.value / el.getAttribute('step')) * el.getAttribute('step');
+        }
+    }
+    defineToSave(el.getAttribute('row'), el);
+});
+
+// groups of checkboxes (db_checkboxes): the row is the one of the group
+labOn('change', 'row checkboxes input[type="checkbox"]', (el) => {
+    if (!labRowField(el)) { return; }
+    let group = el.closest('checkboxes');
+    defineToSave(group.getAttribute('row'), group);
+});
+labOn('change', 'row [checkbox_in_table]', (el) => {
+    if (!labRowField(el)) { return; }
+    let id = el.getAttribute('checkbox_in_table');
+    let group = [...labScope(el).querySelectorAll('checkboxes_in_table')].find(g => g.id == id);
+    if (group) { defineToSave(group.getAttribute('row'), group); }
+});
+
+// filters: the filter used is the one of the event (filter.select / filter.input read by filterRow and filterAdapt)
+function labFilterContext (el) {
+    let f = el.closest('filter');
+    let select = f ? f.querySelector('#filter_select') : null;
+    let input = f ? f.querySelector('#filter_value') : null;
+    if (select == null || input == null) { return false; }
+    if (!filter || filter.select !== select) {
+        filter = [];
+        filter.select = select;
+        filter.input = input;
+        filterRows = false;
+    }
+    return true;
+}
+labOn('change', 'filter #filter_select', (el) => { if (labFilterContext(el)) { filterAdapt(); } });
+labOn('keyup', 'filter #filter_value', (el) => { if (labFilterContext(el)) { filterRow(); } });
+// checkboxes / radios made by filterAdapt for a column (checkboxes, radio, select, one checkbox)
+labOn('change', 'filter input', (el) => {
+    if (el.id == 'filter_value') { return; }
+    if (labFilterContext(el)) { filterRow(); }
+});
 
 // scripts added by the js_include column of the generator (constructor_swap_functions.php defineContent)
 // scripts inserted by innerHTML are not run: run each one once, in the global scope
@@ -1564,7 +1584,7 @@ function setFileContent (i) {
     if (fileList != null) {
         fileList.innerHTML = '';
         // throw change event
-        fileList.dispatchEvent(new Event('change'));
+        fileList.dispatchEvent(new Event('change', { bubbles: true }));
     }
     if (sel.length > 0) {
         let ids = [];

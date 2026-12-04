@@ -306,6 +306,33 @@ are fades out and shows an arrow (click: move the tabs); the mouse wheel over
 the tabs moves them (Ctrl + wheel zooms the bar), js/script.js
 labBarModulesScroll.
 
+Events of the page (event delegation)
+-------------------------------------
+
+The scripts of the modules don't attach listeners to each element any more
+(it is migrated step by step): modules/js/labo_events.js puts ONE listener per
+type of event on document and routes the event by CSS selector, from the
+element where it happened up to its parents (like the bubbling):
+
+	labOn('input', 'row input', (el, e) => { ... });   // el: element matching the selector
+
+The content loaded later (rows, splashes) works without attaching anything
+and nothing is attached twice. labRoutesCount() (console) lists the routes.
+Rules:
+- the event must bubble: focusin / focusout instead of focus / blur; a
+  synthetic event needs new Event('change', { bubbles: true });
+- a handler calling e.stopPropagation() stops the routing; an element
+  listener calling e.stopPropagation() hides the event from the routes;
+- frequent or temporary events (mousemove, drag, keys of an open splash) stay
+  on their element.
+Migrated: the fields of the rows (input / keyup / change => the row is marked
+to be saved, the limits of the number inputs), the groups of checkboxes and
+the filters (js/script.js, below setEditor). A filter works only on the rows
+of its own module.
+Not migrated yet: the buttons of the rows (add, save, edit...), the sorter,
+the "complete all" inputs, the expandables, the openers and AI buttons
+(js/field_opener.js), the inline function="..." of the PHP.
+
 User settings
 -------------
 
