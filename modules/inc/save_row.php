@@ -85,6 +85,10 @@ if (strpos($_POST['row_id'], 'new_row') === false) {
 
 // save all inputs from display !!!
 $inputs = json_decode($generator['display'], true);
+// columns per role: a column the user can't see is never written (constructor_swap_functions.php labo_display_for_roles)
+if (is_array($inputs)) {
+	$inputs = labo_display_for_roles($inputs);
+}
 
 // run if necessary the save action named in the generator (a name, never a path)
 if ($generator['save_include'] != null &&

@@ -614,6 +614,15 @@ function setupGeneratorDisplayEditors(container) {
                 });
                 widthControl.placeholder = '20vw, 15em, 200px, 50%';
                 grid.appendChild(makeLabeledControl('Largeur du champ', widthControl));
+                // columns per role: only the users with one of these roles see and write the column (sa: all);
+                // empty: everybody (modules/inc/constructor_swap_functions.php labo_display_for_roles)
+                const rolesControl = makeTextInput(Array.isArray(entry.roles) ? entry.roles.join(', ') : (entry.roles ?? ''), value => {
+                    const roles = value.split(',').map(r => r.trim()).filter(r => r !== '');
+                    if (roles.length === 0) { delete entry.roles; } else { entry.roles = [...new Set(roles)]; }
+                    syncTextarea();
+                });
+                rolesControl.placeholder = 'di, en (vide = tous)';
+                grid.appendChild(makeLabeledControl('Rôles qui voient la colonne', rolesControl));
                 card.appendChild(grid);
 
                 const type = currentType;

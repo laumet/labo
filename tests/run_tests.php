@@ -898,6 +898,36 @@ check('splashes: moved => no background, the page around can be used, the box st
 	&& strpos($sm_css, '.splash_moved .module_splash_bg, .lab_opener_splash.splash_moved .lab_opener_bg { display: none; }') !== false
 	&& strpos($sm_css, '.lab_opener_splash.splash_moved .lab_opener_box { pointer-events: auto;') !== false);
 
+section('Columns and rows per role (modules/inc/constructor_swap_functions.php)');
+$pr_session = $_SESSION ?? null;
+$_SESSION['roles'] = array('en', 'max_level' => 50);
+$see_as = null;
+$pr_display = array('1' => array('column_name' => 'name'), '2' => array('column_name' => 'salary', 'roles' => array('di', 'rh')),
+	'3' => array('column_name' => 'note', 'roles' => array()), '4' => array('column_name' => 'class', 'roles' => 'en, di'));
+check('roles: logged-in user roles without max_level', labo_view_roles() === array('en'));
+check('roles: a column for other roles is removed, keys kept; no or empty roles: everybody; "a, b" accepted',
+	array_keys(labo_display_for_roles($pr_display)) === array(1, 3, 4));
+check('roles: a column for one of the roles is kept', array_keys(labo_display_for_roles($pr_display, array('rh'))) === array(1, 2, 3));
+check('roles: sa sees every column', count(labo_display_for_roles($pr_display, array('sa'))) === 4);
+$pr_json = json_encode($pr_display);
+check('roles: JSON in, JSON out; nothing removed => the same text', json_decode(labo_display_for_roles($pr_json), true) === labo_display_for_roles($pr_display)
+	&& labo_display_for_roles($pr_json, array('sa')) === $pr_json && labo_display_for_roles('') === '' && labo_display_for_roles(null) === null);
+$_SESSION['roles'] = array('sa', 'max_level' => 100);
+$see_as = array('id' => 9, 'name' => 'A', 'lastname' => 'B', 'username' => 'c', 'roles' => 'en,me');
+check('roles: "see as" uses the roles of the user previewed (sa previewing a teacher loses the column)', labo_view_roles() === array('en', 'me')
+	&& !isset(labo_display_for_roles($pr_display)['2']));
+check('roles: ROLE=> gives 1 or 0 with the roles of the preview, other values unchanged',
+	stringToSession(array('is_en' => 'ROLE=>en', 'is_di' => 'ROLE=>di', 'x' => 'plain')) === array('is_en' => 1, 'is_di' => 0, 'x' => 'plain'));
+$pr_gen = array('table_name' => 'children', 'request_where' => '(:is_di = 1 OR tb.class_id = 3)', 'request_values' => json_encode(array('is_di' => 'ROLE=>sa')));
+check('roles: the write scope uses the roles of the logged-in user, not of the preview', labo_row_scope_query($pr_gen, 1)['values']['is_di'] === 1);
+$see_as = null;
+$_SESSION = $pr_session;
+$pr_src = file_get_contents($root . '/modules/inc/constructor_swap_functions.php');
+check('roles: defineContent, defineRow, defineEmptyRow read the display of the roles', substr_count($pr_src, 'labo_selector_for_roles($d_selector->fetch(PDO::FETCH_ASSOC))') === 3);
+check('roles: save_row writes only the columns of the roles', strpos(file_get_contents($root . '/modules/inc/save_row.php'), '$inputs = labo_display_for_roles($inputs);') !== false);
+check('roles: "see as" reads the roles of the user previewed', strpos(file_get_contents($root . '/modules/inc/get_content.php'), 'SELECT id, name, lastname, username, roles FROM users') !== false);
+check('roles: field in the visual editor of the display', strpos(file_get_contents($root . '/modules/js/generator-display-editor.js'), "entry.roles = [...new Set(roles)]") !== false);
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

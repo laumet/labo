@@ -3,6 +3,12 @@ function stringToSession ($tab) {
     global $db, $see_as;
 
     foreach($tab as $k => $v) {
+        // "ROLE=>di": 1 if the user has the role di, else 0 (roles of the user previewed by "see as", labo_view_roles)
+        // e.g. request_where "(:is_di = 1 OR tb.class_id = :class)" with request_values {"is_di": "ROLE=>di", ...}
+        if (is_string($v) && strpos($v, 'ROLE=>') === 0) {
+            $tab[$k] = in_array(substr($v, 6), labo_view_roles(), true) ? 1 : 0;
+            continue;
+        }
         if (strpos($v, 'SESSION=>') !== false) {
             $session = explode('|', substr($v, 9));
             if (is_countable($session)) {
@@ -1006,6 +1012,82 @@ function labo_content_filter_column ($display, $column) {
     return null;
 }
 
+// COLUMNS PER ROLE: an entry of display with "roles": ["di", "sa"] is only for the users with one of these roles;
+// for the others the column is neither shown (header, rows, form, filter, sorter) nor written (save_row.php)
+// super-admins (sa) see every column; a "see as" preview uses the roles of the user previewed
+// readme: "Columns per role"
+
+// roles of the user the content is made for: the user previewed by "see as" (get_content.php), else the logged-in user
+function labo_view_roles () {
+    global $see_as;
+    $list = array();
+    if (is_array($see_as) && array_key_exists('roles', $see_as)) {
+        $list = explode(',', (string) $see_as['roles']);
+    } else if (isset($_SESSION['roles']) && is_array($_SESSION['roles'])) {
+        foreach ($_SESSION['roles'] as $k => $r) {
+            if ($k !== 'max_level') {
+                $list[] = $r;
+            }
+        }
+    }
+    $roles = array();
+    foreach ($list as $r) {
+        $r = trim((string) $r);
+        if ($r !== '' && !in_array($r, $roles, true)) {
+            $roles[] = $r;
+        }
+    }
+    return $roles;
+}
+
+// the entry of display is for these roles (no "roles" or an empty list: for everybody)
+function labo_display_entry_allowed ($entry, $roles) {
+    if (!is_array($entry) || !isset($entry['roles'])) {
+        return true;
+    }
+    $for = is_array($entry['roles']) ? $entry['roles'] : explode(',', (string) $entry['roles']);
+    $for = array_values(array_filter(array_map(function ($r) { return trim((string) $r); }, $for), function ($r) { return $r !== ''; }));
+    if (count($for) === 0 || in_array('sa', $roles, true)) {
+        return true;
+    }
+    return count(array_intersect($for, $roles)) > 0;
+}
+
+// display without the entries the roles can't see: JSON in, JSON out (generator.display), array in, array out
+// $roles: null = labo_view_roles()
+function labo_display_for_roles ($display, $roles = null) {
+    $is_json = !is_array($display);
+    if ($is_json && ($display === null || $display === '')) {
+        return $display;
+    }
+    $entries = $is_json ? json_decode((string) $display, true) : $display;
+    if (!is_array($entries)) {
+        return $display;
+    }
+    $roles = $roles === null ? labo_view_roles() : $roles;
+    $kept = array();
+    $removed = false;
+    foreach ($entries as $k => $entry) {
+        if (labo_display_entry_allowed($entry, $roles)) {
+            $kept[$k] = $entry;
+        } else {
+            $removed = true;
+        }
+    }
+    if (!$is_json) {
+        return $kept;
+    }
+    return $removed ? json_encode($kept, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : $display;
+}
+
+// generator line with the display of the roles (defineContent, defineRow, defineEmptyRow)
+function labo_selector_for_roles ($selector) {
+    if (is_array($selector) && isset($selector['display'])) {
+        $selector['display'] = labo_display_for_roles($selector['display']);
+    }
+    return $selector;
+}
+
 // content of a module for a splash (to_do get_content + module_splash): the module, filtered on filter_on = filter_value
 // text shown by the inputs display and display_on_db: a plain value as it is; a text per language
 // ({"fr": ..., "en": ...}, saved by lang_text or a closed json @langs) gives the text of the page language, in a span
@@ -1091,7 +1173,7 @@ function defineRow ($generator_index, $id_row) {
     // first get content selector
     $d_selector = $db->prepare('SELECT * FROM generator WHERE id = :id');
     $d_selector->execute(array('id' => $generator_index));
-    $selector = $d_selector->fetch(PDO::FETCH_ASSOC);
+    $selector = labo_selector_for_roles($d_selector->fetch(PDO::FETCH_ASSOC));
     $d_selector->closeCursor();
 
     // check hability
@@ -1219,7 +1301,7 @@ function defineContent($generator_index) {
     // first get content selector
     $d_selector = $db->prepare('SELECT * FROM generator WHERE id = :id');
     $d_selector->execute(array('id' => $generator_index));
-    $selector = $d_selector->fetch(PDO::FETCH_ASSOC);
+    $selector = labo_selector_for_roles($d_selector->fetch(PDO::FETCH_ASSOC));
     $d_selector->closeCursor();
 
     // check hability
@@ -1871,7 +1953,7 @@ function defineRowContent ($row, $generator_index, $selector, $edit, $edit_by_ro
                 $new_f_v_t = [];
                 $check_null_exists = false;
                 foreach ($format_value['input']['request_values'] as $fv_k => $fv_v) {
-                    if (strpos($fv_v, 'SESSION=>') !== false) {
+                    if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0) {
                         $new_f_v_t[$fv_k] = $fv_v;
                     } else {
                         $new_f_v_t[$fv_k] = $row[$fv_v];
@@ -1951,7 +2033,7 @@ function defineEmptyRow ($generator_index, $generator_content = false)
         // one name per placeholder: native prepares (connect_db.php) refuse a name used twice (SQLSTATE HY093)
         $d_selector = $db->prepare('SELECT * FROM generator WHERE id = :id OR text_id = :text_id');
         $d_selector->execute(array('id' => $generator_index, 'text_id' => $generator_index));
-        $selector = $d_selector->fetch(PDO::FETCH_ASSOC);
+        $selector = labo_selector_for_roles($d_selector->fetch(PDO::FETCH_ASSOC));
         $d_selector->closeCursor();
 
         // check hability
@@ -2011,7 +2093,7 @@ function defineEmptyRow ($generator_index, $generator_content = false)
                         $new_f_v_t = [];
                         $check_null_exists = false;
                         foreach ($format_value['input']['request_values'] as $fv_k => $fv_v) {
-                            if (strpos($fv_v, 'SESSION=>') !== false) {
+                            if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0) {
                                 $new_f_v_t[$fv_k] = $fv_v;
                             } else {
                                 $new_f_v_t[$fv_k] = null;

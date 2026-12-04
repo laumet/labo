@@ -655,6 +655,31 @@ Example, a teacher sees and writes only the children of his classes:
 	request_where   tb.class_id IN (SELECT class_id FROM school_assignment a
 	                JOIN person p ON p.id = a.person_id WHERE p.user_id = :me)
 	request_values  {"me": "SESSION=>user|id"}
+Rows per role: a value "ROLE=>xx" of request_values is 1 if the user has the
+role xx, else 0. The headmistress (di) sees all the children, the teachers
+those of their classes:
+	request_where   (:is_di = 1 OR tb.class_id IN (SELECT class_id FROM
+	                school_assignment a JOIN person p ON p.id = a.person_id
+	                WHERE p.user_id = :me))
+	request_values  {"is_di": "ROLE=>di", "me": "SESSION=>user|id"}
+The writes follow (same request_where). "ROLE=>" also works in the
+request_values of an input (db_selector...). A "see as" preview uses the roles
+of the user previewed; the writes, the roles of the logged-in user.
+
+Columns per role
+----------------
+
+An entry of display can be kept for some roles:
+	{"column_name": "salary_class", "label": "Classe", "roles": ["di", "rh"], ...}
+The other users don't get the column at all: not in the header, the rows,
+the form, the filter or the sorter (removed on the server,
+labo_display_for_roles, modules/inc/constructor_swap_functions.php), and
+save_row doesn't write it for them. No "roles" or an empty list: everybody.
+Super-admins (sa) see every column; a "see as" preview uses the roles of the
+user previewed. Visual editor of the display: field "Rôles qui voient la
+colonne" (short names separated by commas). The PDF plugin makes its content
+with its own files (plugin_pdf_params): they don't read display, so check
+there what they print.
 
 Modules matrix
 --------------

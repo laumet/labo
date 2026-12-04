@@ -9,8 +9,8 @@ $content = '';
 $display_mode = '';
 $see_as = false;
 if (isset($_POST['see_as']) && $_SESSION['roles']['max_level'] >= 90) {
-    // get all values for user (id_name, lastname and username)
-	$d_sa = $db->prepare('SELECT id, name, lastname, username FROM users WHERE id = :id');
+    // get all values for user (id_name, lastname and username), roles: columns per role, "ROLE=>" (labo_view_roles)
+	$d_sa = $db->prepare('SELECT id, name, lastname, username, roles FROM users WHERE id = :id');
     $d_sa->execute(array('id' => $_POST['see_as']));
     $see_as = $d_sa->fetch(PDO::FETCH_ASSOC);
     $d_sa->closeCursor();
