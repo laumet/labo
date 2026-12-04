@@ -127,9 +127,9 @@ check('page_modules: one line per page x module (unique, foreign keys)',
 check('module_permissions: one line per role x module (unique, foreign keys)',
 	strpos($page_sql['module_permissions'], 'UNIQUE KEY role_generator (role_id, generator_id)') !== false &&
 	strpos($page_sql['module_permissions'], 'REFERENCES roles (id)') !== false);
-check('generator lines: 3 in single_generator_per_page, 6 in page_with_modules',
-	count(labo_first_setup_generator_lines('single_generator_per_page')) === 3 &&
-	count(labo_first_setup_generator_lines('page_with_modules')) === 6);
+check('generator lines: 4 in single_generator_per_page, 7 in page_with_modules',
+	count(labo_first_setup_generator_lines('single_generator_per_page')) === 4 &&
+	count(labo_first_setup_generator_lines('page_with_modules')) === 7);
 $displays_ok = true;
 foreach (labo_first_setup_generator_lines('page_with_modules') as $line) {
 	$displays_ok = $displays_ok && is_array(json_decode($line['display'], true));
@@ -151,8 +151,8 @@ $db = new FakeDb();
 $db->installed_mode = 'page_with_modules';
 labo_create_basis_tables('page_with_modules');
 check('page_with_modules: page tables created before users', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users'));
-check('page_with_modules: 6 modules on the Administration page', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 6);
-check('page_with_modules: 6 permissions for sa', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 6);
+check('page_with_modules: 7 modules on the Administration page', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 7);
+check('page_with_modules: 7 permissions for sa', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 7);
 
 $db = new FakeDb();
 $db->installed_mode = 'single_generator_per_page';
@@ -262,11 +262,11 @@ check('GENERATOR line: table_name is a db_selector on information_schema.tables'
 	$generator_inputs['table_name']['label'] === 'table_name ⚠️ AS => tb');
 check('GENERATOR line: form is a select (row, column, table)', $generator_inputs['form']['input']['type'] === 'select' &&
 	array_column($generator_inputs['form']['input']['options'], 'value') === array('row', 'column', 'table'));
-check('GENERATOR line: order of the display kept', array_keys($generator_display)[2] === 3 && $generator_display['7']['column_name'] === 'form');
+check('GENERATOR line: order of the display kept', array_keys($generator_display)[2] === 3 && $generator_display['8']['column_name'] === 'form' && $generator_display['4']['column_name'] === 'file_include');
 
 $customised = '{"1":{"column_name":"table_name","input":{"type":"textarea"}},"2":{"column_name":"form","input":{"type":"text"}}}';
 $upgraded = json_decode(labo_generator_editor_display($customised, true), true);
-check('upgrade: customised input kept, text input replaced', $upgraded['1']['input']['type'] === 'textarea' && $upgraded['2']['input']['type'] === 'select');
+check('upgrade: customised input kept, text input replaced', $upgraded['1']['input']['type'] === 'textarea' && $upgraded['3']['input']['type'] === 'select');
 check('upgrade: invalid display refused', labo_generator_editor_display('{not json', true) === false);
 
 // fake database for db_selector: records the request, answers the given rows
@@ -420,6 +420,8 @@ foreach (array('single_generator_per_page', 'page_with_modules') as $sa_mode) {
 		$sa_setup = $sa_setup && ($sa_line['save_include'] === '' || labo_save_action_file($sa_line['save_include']) !== null);
 	}
 }
+check('file module: LABO file found, other files and paths refused', labo_page_file('plugins') === $sa_root . '/modules/generator_table_actions/page_plugins.php'
+	&& labo_page_file('users') === null && labo_page_file('../inc/save_row') === null && labo_page_file('mail:scripts') === null && labo_save_action_file('plugins') === null);
 check('save action: first setup uses existing save actions', $sa_setup);
 
 // ---------------------------------------------------------------------------
@@ -503,6 +505,22 @@ check('pdf: only old generated files removed', array_values(array_diff(scandir($
 array_map('unlink', array($pdf_dir . '/.htaccess', $pdf_dir . '/0_1_4.pdf', $pdf_dir . '/att_1.pdf'));
 rmdir($pdf_dir);
 }
+
+// ---------------------------------------------------------------------------
+section('User settings (menu width)');
+
+check('menu width in range kept, rounded', labo_user_setting_clean('menu_width', '24.567') === 24.57);
+check('menu width out of range or not a number refused', labo_user_setting_clean('menu_width', 9) === null && labo_user_setting_clean('menu_width', 51) === null && labo_user_setting_clean('menu_width', 'x') === null);
+check('unknown setting refused', labo_user_setting_clean('color', 20) === null);
+check('decode keeps only valid settings', labo_user_settings_decode('{"menu_width":30,"menu_width_x":1,"other":2}') === array('menu_width' => 30.0));
+check('decode of null, bad json or a scalar => empty', labo_user_settings_decode(null) === array() && labo_user_settings_decode('{bad') === array() && labo_user_settings_decode('12') === array());
+$saved_session = isset($_SESSION) ? $_SESSION : null;
+$_SESSION = array('user' => array('settings' => array('menu_width' => 30.0)));
+check('saved width written in the head', labo_user_settings_css() === '<style>body {--menu-w: 30vw;}</style>');
+$_SESSION = array('user' => array());
+check('no setting => nothing in the head', labo_user_settings_css() === '' && labo_user_setting('menu_width', 20) === 20);
+$_SESSION = $saved_session;
+check('users table has the settings column', strpos(labo_basis_tables_sql('page_with_modules')['users'], 'settings TEXT') !== false);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";

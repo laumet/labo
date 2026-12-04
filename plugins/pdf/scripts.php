@@ -10,7 +10,7 @@
 		// module of the button (a page can contain several modules in page_with_modules)
 		f.append('generator', e != null && e.getAttribute('index') != null ? e.getAttribute('index') : generator);
 		// see_as management
-		let seeAs = editor.querySelector('select[name="see_as"]');
+		let seeAs = labSeeAs(e);
 		let seeAsVal = false;
 		if (seeAs != null) {
 			f.append('see_as', seeAs.value);

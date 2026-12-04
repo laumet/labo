@@ -27,6 +27,11 @@ if (!$generator) {
 	exit ('ko-request_not_valid (save_row 2)');
 }
 
+// module without table: nothing to save
+if (!empty($generator['file_include'])) {
+	exit ('ko-request_not_valid (file module)');
+}
+
 // if plugin, break the way and go to plugin file 'save.php'
 if (strpos($generator['table_name'], '/plugins/') !== false) {
 	include '../plugins/' . substr($generator['table_name'], 9) . '/save.php';
@@ -145,8 +150,20 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		$db_values['labo_row_id'] = $_POST['row_id'];
 	}
 	
-	$db_exec = $db->prepare($db_request);
-	if (!$db_exec->execute($db_values)) {
+	try {
+		$db_exec = $db->prepare($db_request);
+		if (!$db_exec->execute($db_values)) {
+			exit('ko-fail_writing_in_db');
+		}
+	} catch (PDOException $e) {
+		// 1062: the values already exist in another row (UNIQUE key, e.g. role + module in module_permissions)
+		if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
+			exit('ko-duplicate_entry');
+		}
+		labo_log('database', 'Row could not be saved.', array(
+			'table' => $generator['table_name'],
+			'error' => $e->getMessage()
+		));
 		exit('ko-fail_writing_in_db');
 	}
 

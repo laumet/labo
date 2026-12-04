@@ -4,12 +4,23 @@
 //   my_project:orders  => plugins/my_project/save_orders.php (prefix save_: never mixed up with a hook file)
 // returns the file to include, or null if the name is not valid or the file is missing
 function labo_save_action_file ($name, $root = null) {
+	return labo_action_file('save_', $name, $root);
+}
+
+// column file_include of the generator: a module without table, shown by a file
+//   plugins           => modules/generator_table_actions/page_plugins.php
+//   my_project:stats  => plugins/my_project/page_stats.php
+function labo_page_file ($name, $root = null) {
+	return labo_action_file('page_', $name, $root);
+}
+
+function labo_action_file ($prefix, $name, $root = null) {
 	if (!is_string($name) || !preg_match('/^(?:([A-Za-z0-9_-]+):)?([A-Za-z0-9_-]+)$/D', $name, $m)) {
 		return null;
 	}
 	$root = $root === null ? __DIR__ . '/../..' : $root;
 	$folder = $m[1] === '' ? $root . '/modules/generator_table_actions' : $root . '/plugins/' . $m[1];
-	$file = realpath($folder . '/' . 'save_' . $m[2] . '.php');
+	$file = realpath($folder . '/' . $prefix . $m[2] . '.php');
 	$folder = realpath($folder);
 	// realpath: a link can't lead out of the folder
 	return $file !== false && $folder !== false && is_file($file) && strpos($file, $folder . DIRECTORY_SEPARATOR) === 0 ? $file : null;

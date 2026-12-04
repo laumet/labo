@@ -4,27 +4,16 @@ require_once __DIR__ . '/mail_functions.php';
 if (plugin_mail_allowed(isset($_SESSION['roles']['max_level']) ? $_SESSION['roles']['max_level'] : null)) {
 ?>
 <style>
-	.plugin_mail_button_fixator {
-		height: 0;
-		width: 100%;
-		position: relative;
-    	z-index: 10;
-	}
-
 	.plugin_mail_button_container {
-    	background-color: white;
-	    border-radius: 50%;
-	    padding: 0.25rem;
-	    margin: 0.5rem;
-	    height: 3rem;
-	    width: 3rem;
-	    position: absolute;
-	    top: 0;
-	    right: 0;
+		padding: 0.25rem;
+		margin: 0 0.5rem;
+		height: 3rem;
+		width: 3rem;
 	}
 
 	.plugin_mail_button {
-		background-image: url("icons/mail.svg");
+		background-color: var(--bar-color);
+		mask: url("icons/mail.svg") center / contain no-repeat;
 	}
 
 	splashcontainer {

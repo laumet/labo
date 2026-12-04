@@ -31,15 +31,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
     runPlugins('labo_head.php');
 ?>
 <div id="sessid" sessid="<?php echo session_id(); ?>"></div>
-<div style="position:fixed; top: 1vh; right: 1vh; display: flex;flex-direction: row; z-index: 10;">
-<?php if (in_array('sa', labo_session_user_roles(), true)) { ?>
-    <a href="../?page=plugins" style="margin-right: 1rem;"><?php echo labo_t('plugins.title'); ?></a>
-<?php } ?>
-    <a href="../" title="<?php echo $site_default['site_link_in_labo']; ?>"><home></home></a>
-    <a href="../?page=deconnexion" title="Déconnexion" ><exit></exit></a>
-</div>
-<?php
-?>
+<?php include __DIR__ . '/inc/top_bar.php'; ?>
     <!-- <install></install> -->
     <!-- <page mode="menu">
     </page> -->
@@ -51,12 +43,6 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
         <splashcontainer></splashcontainer>
     </splashanchor>
     <menu>
-<?php
-    runPlugins('labo_menu_top.php');
-?>
-        <h1> <!-- HTML -->
-            <img src="<?php echo labo_brand_url(labo_brand('logo')); ?>" alt="<?php echo labo_brand_html('name'); ?>" />
-        </h1>
 <?php
     // page_with_modules: one menu entry per page (modules/inc/page_menu.php)
     if (labo_page_mode()) {
@@ -165,6 +151,7 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
     runPlugins('labo_menu_end.php');
 ?>            
     </menu>
+    <div id="menu_resizer" title="<?php echo labo_t('bar.menu_resize'); ?>" data-i18n-title="bar.menu_resize"></div>
     <editor>
     </editor>
 </page>

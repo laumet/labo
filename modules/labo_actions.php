@@ -40,6 +40,12 @@ switch ($_POST['to_do']) {
 	case 'restore_row' :
 		include 'inc/restore_row.php';
 		break;
+	case 'save_settings' :
+		include 'inc/save_settings.php';
+		break;
+	case 'plugins_manage' :
+		include 'inc/plugins_manage.php';
+		break;
 	case 'plugin_job' :
 		if (!isset($_POST['plugin']) || !isset($_POST['plugin_job'])) {
 			exit('ko-incomplete_request');

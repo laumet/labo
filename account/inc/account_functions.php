@@ -92,6 +92,9 @@ function connect_user($user)
 		$_SESSION['lang'] = $user['lang'];
 	}
 
+	// personal display settings (menu width...), see LABO_USER_SETTINGS
+	$_SESSION['user']['settings'] = labo_user_settings_decode(isset($user['settings']) ? $user['settings'] : null);
+
 	//var_dump($site_default);
 	//var_dump($_SESSION['roles']);
 

@@ -14,6 +14,7 @@
     "username_or_pw_missing": "Le nom d'utilisateur ou le mot de passe manquent.",
     "writing_in_db_problem": "Nous avons rencontré un problème lors de l'enregistrement de votre compte. Veuillez prendre contact avec l'administrateur.",
     "fail_writing_in_db": "Problème rencontré lors de l'inscription dans la base de données.",
+    "duplicate_entry": "Ces valeurs existent déjà dans une autre ligne : cette ligne n’a pas été enregistrée.",
     "problem_with_db": "Problème rencontré lors de l'inscription dans la base de données.",
     "ko-site_in_maintenance": "Le site est actuellement en maintenance. Vos droits ne vous permettent pas de vous connecter.",
     "ko-db_problem": "Problème rencontré avec la base de données.",
@@ -90,5 +91,8 @@
     "plugins.uninstalled": "Les lignes sont masquées. Aucune donnée n’a été supprimée.",
     "plugins.failed": "L’action a échoué. Voir logs/plugin.log.",
     "plugins.invalid": "Le fichier du plugin contient des erreurs.",
-    "plugins.changed": "Le plan a changé. Vérifiez-le, puis réessayez."
+    "plugins.changed": "Le plan a changé. Vérifiez-le, puis réessayez.",
+    "bar.logout": "Déconnexion",
+    "bar.menu_resize": "Glisser pour changer la largeur, double-clic pour la réinitialiser",
+    "file_include_not_found": "Le fichier de ce module est introuvable."
 }

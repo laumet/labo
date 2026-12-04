@@ -23,23 +23,17 @@ switch ($_POST['to_do']) {
 			defineHomePageUser(substr($_POST['index'], 9));
 		} else if (isset($page_access) && $page_access['type'] === 'page') {
 			// page_with_modules: the modules of the page the user can view (checked in check_hability.php), in order
-			// several modules: one headertab per module (same tabs as form_complement headertabs), js/script.js setModuleTabs()
-			$module_tabs = count($page_access['modules']) > 1;
-			if ($module_tabs) {
-				$content .= '<headertabs class="module_tabs">';
-				foreach ($page_access['modules'] as $i_module => $module) {
-					$content .= '<headertab key="module_' . (int) $module['generator_id'] . '"' . ($i_module === 0 ? ' active' : '') . '>';
-					$content .= htmlspecialchars((string) $module['title'], ENT_QUOTES, 'UTF-8') . '</headertab>';
-				}
-				$content .= '</headertabs>';
+			// one headertab per module, moved to the top bar by js/script.js labSetContent()
+			$content .= '<headertabs class="module_tabs">';
+			foreach ($page_access['modules'] as $i_module => $module) {
+				$content .= '<headertab key="module_' . (int) $module['generator_id'] . '"' . ($i_module === 0 ? ' active' : '') . '>';
+				$content .= htmlspecialchars((string) $module['title'], ENT_QUOTES, 'UTF-8') . '</headertab>';
 			}
+			$content .= '</headertabs>';
 			foreach ($page_access['modules'] as $i_module => $module) {
 				// page id on each module: the row actions send it with the module id (js/script.js labAppendPage)
 				$content .= '<module index="' . (int) $module['generator_id'] . '" page="' . (int) $page_access['page_id'] . '" key="module_' . (int) $module['generator_id'] . '"';
-				$content .= ($module_tabs && $i_module > 0) ? ' class="hidden">' : '>';
-				if (!$module_tabs) {
-					$content .= '<h2 class="module_title">' . htmlspecialchars((string) $module['title'], ENT_QUOTES, 'UTF-8') . '</h2>';
-				}
+				$content .= $i_module > 0 ? ' class="hidden">' : '>';
 				defineContent($module['generator_id']);
 				$content .= '</module>';
 			}

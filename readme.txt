@@ -155,7 +155,8 @@ you save this form, the basis tables are created (account/inc/first_setup.php):
 	generator  LABO blocs; first lines: GENERATOR (edit this table),
 	           Statuts (edit the roles), Utilisateurs (list of the users)
 	roles      first line: super-admin (sa, level 100)
-	users      created last; your account gets roles "sa", max_level 100
+	users      created last; your account gets roles "sa", max_level 100;
+	           column settings: personal display settings (see "User settings")
 
 As soon as the users table exists, the installation account no longer works.
 If you stop before saving, nothing is created and the installation account
@@ -216,7 +217,7 @@ plugins/my_project/generator_rows.json:
 	  }
 	}
 
-Nothing is installed automatically. A super-admin (sa) opens the link
+Nothing is installed automatically. A super-admin (sa) opens the module
 "Plugins", checks the plan and clicks Install:
 - missing tables are created (with the base columns); existing tables are
   never changed or deleted;
@@ -228,6 +229,61 @@ Nothing is installed automatically. A super-admin (sa) opens the link
 Column types: INT, BIGINT, DOUBLE, DATE, DATETIME, TIME, TEXT, LONGTEXT,
 VARCHAR(n), DECIMAL(n,n), with NULL / NOT NULL and DEFAULT. The code is in
 modules/inc/plugin_install.php.
+
+Modules without table
+---------------------
+
+A generator line can show a file instead of a table: leave table_name empty
+and write a name (never a path) in file_include:
+
+	plugins           modules/generator_table_actions/page_plugins.php (LABO)
+	my_project:stats  plugins/my_project/page_stats.php
+
+The file writes its html; $db is available. Scripts: <script
+type="text/labo-generator">. The module Plugins works this way. Add it to an
+installation made before (with the DB_* variables):
+
+	php maintenance/upgrade_file_include.php --dry-run
+	php maintenance/upgrade_file_include.php
+
+or run maintenance/upgrade_file_include.sql (page_with_modules).
+
+Top bar
+-------
+
+modules/inc/top_bar.php: logo and plugin buttons (hook labo_menu_top.php),
+modules of the open page, see as, languages, log out.
+
+User settings
+-------------
+
+Personal display settings of each user, saved for ever for the user on the
+server (same choice on every browser and device):
+
+	menu_width   width of the menu and of the left part of the top bar, in vw
+	             (10 to 50, default 20 in modules/css/main.css: --menu-w)
+
+How it works:
+- The user drags the right border of the menu (#menu_resizer, between the menu
+  and the content, also beside the logo). Double-click: back to the default.
+- modules/js/script.js (labMenuResizer) changes --menu-w on the body while
+  dragging and, when the mouse is released, sends to_do=save_settings with a
+  JSON object, e.g. {"menu_width": 24.5} ({"menu_width": null} = default).
+- modules/inc/save_settings.php accepts only the keys of LABO_USER_SETTINGS
+  (inc/basis_functions.php) and checks their limits, keeps the other settings
+  of the user, writes users.settings (JSON) and updates the session.
+- At login, connect_user() (account/inc/account_functions.php) loads the
+  settings in $_SESSION['user']['settings'].
+- modules/inc/labo_head.php writes them in the head of the page
+  (labo_user_settings_css: <style>body {--menu-w: 24.5vw;}</style>), so the
+  page opens at the right width, without jump. No localStorage.
+- Every width that depends on the menu uses var(--menu-w) (menu, #bar_left,
+  editor margin, contentcontainer): never write a fixed width for them, also
+  not in a css_include of a generator line (a min-width on menu breaks it).
+
+To add a setting: add its key and limits to LABO_USER_SETTINGS, read it with
+labo_user_setting('key', $default) or output it in labo_user_settings_css(),
+and send it from js with to_do=save_settings.
 
 Save actions
 ------------

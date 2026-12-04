@@ -1,7 +1,8 @@
 <?php
 // language switcher: one box per available language, handled by js/labo_basis.js
 // needs inc/basis_functions.php
-if (!labo_feature('lang_switcher')) {
+// nothing to choose with only one language
+if (!labo_feature('lang_switcher') || count(LABO_LANGS) < 2) {
 	return;
 }
 ?>

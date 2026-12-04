@@ -5,7 +5,7 @@ if ($selector['plugin_pdf_button'] == 1 && is_countable($rows) && $rows > 0) {
 		pdfcreator {
 			width: 3em !important;
 			height: 3em !important;
-			top: 3em;
+			top: calc(3em + var(--bar));
 			position: fixed;
 			right: 6em;
 		}

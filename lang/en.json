@@ -14,6 +14,7 @@
     "username_or_pw_missing": "The user name or the password is missing.",
     "writing_in_db_problem": "We encountered a problem while saving your account. Please contact the administrator.",
     "fail_writing_in_db": "A problem occurred while saving to the database.",
+    "duplicate_entry": "These values already exist in another row: this row was not saved.",
     "problem_with_db": "A problem occurred while saving to the database.",
     "ko-site_in_maintenance": "The site is currently under maintenance. Your rights do not allow you to log in.",
     "ko-db_problem": "A problem occurred with the database.",
@@ -90,5 +91,8 @@
     "plugins.uninstalled": "The rows are hidden. No data was deleted.",
     "plugins.failed": "The action failed. See logs/plugin.log.",
     "plugins.invalid": "The plugin file contains errors.",
-    "plugins.changed": "The plan has changed. Check it, then try again."
+    "plugins.changed": "The plan has changed. Check it, then try again.",
+    "bar.logout": "Log out",
+    "bar.menu_resize": "Drag to change the width, double-click to reset it",
+    "file_include_not_found": "The file of this module was not found."
 }

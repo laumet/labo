@@ -1,12 +1,12 @@
 <?php
 // plugins that bring their own tables and generator rows: plugins/<name>/generator_rows.json (see readme.txt)
-// nothing is installed automatically: the page ?page=plugins (modules/plugins_page.php) shows the plan, sa installs it
+// nothing is installed automatically: the module Plugins (modules/generator_table_actions/page_plugins.php) shows the plan, sa installs it
 require_once __DIR__ . '/save_actions.php';
 require_once __DIR__ . '/../../account/inc/first_setup.php';
 
 // columns a plugin can set, with their default values
 const LABO_PLUGIN_ROW_DEFAULTS = array(
-	'text_id' => '', 'title' => '', 'table_name' => '', 'user_type' => 'sa', 'generator_see_as' => '',
+	'text_id' => '', 'title' => '', 'table_name' => '', 'file_include' => '', 'user_type' => 'sa', 'generator_see_as' => '',
 	'page' => 'labo', 'form' => 'table', 'section' => 1, 'position_in_section' => 1,
 	'request_select' => '*', 'request_from' => '', 'request_where' => '', 'request_order' => '', 'request_values' => '',
 	'display' => '{}', 'css_include' => '', 'js_include' => '', 'save_include' => '',
@@ -42,6 +42,8 @@ function labo_plugin_row_hash ($row) {
 	foreach (array_keys(LABO_PLUGIN_ROW_DEFAULTS) as $c) {
 		$values[$c] = isset($row[$c]) ? str_replace("\r\n", "\n", (string) $row[$c]) : '';
 	}
+	// column added later: rows installed before keep their fingerprint
+	if ($values['file_include'] === '') { unset($values['file_include']); }
 	return hash('sha256', json_encode($values));
 }
 
@@ -96,10 +98,17 @@ function labo_plugin_definition ($name, $root) {
 			}
 			$row[$column] = is_bool($value) ? (int) $value : $value;
 		}
-		foreach (array('title', 'table_name', 'user_type') as $required) {
+		foreach (array('title', 'user_type') as $required) {
 			if ((string) $row[$required] === '') {
 				$def['errors'][] = 'row ' . $id . ': ' . $required . ' is missing';
 			}
+		}
+		// a table, or a file without table
+		if (((string) $row['table_name'] === '') === ((string) $row['file_include'] === '')) {
+			$def['errors'][] = 'row ' . $id . ': table_name or file_include is needed (only one)';
+		}
+		if ((string) $row['file_include'] !== '' && labo_page_file($row['file_include'], $root) === null) {
+			$def['errors'][] = 'row ' . $id . ': file not found (' . $row['file_include'] . ')';
 		}
 		if (!is_array(json_decode((string) $row['display'], true))) {
 			$def['errors'][] = 'row ' . $id . ': display is not valid JSON';
@@ -165,7 +174,7 @@ function labo_plugin_plan ($db, $name, $root) {
 		$db_row = isset($installed[$id]) ? $installed[$id] : null;
 		$state = labo_plugin_row_state($row, $db_row);
 		$hidden = $db_row !== null && (int) $db_row['logical_delete'] !== 0;
-		$plan['rows'][$id] = array('title' => (string) $row['title'], 'table' => (string) $row['table_name'], 'role' => (string) $row['user_type'],
+		$plan['rows'][$id] = array('title' => (string) $row['title'], 'table' => (string) ($row['table_name'] !== '' ? $row['table_name'] : $row['file_include']), 'role' => (string) $row['user_type'],
 			'state' => $state, 'hidden' => $hidden);
 		$plan['todo'] += in_array($state, array('new', 'update', 'conflict'), true) || $hidden ? 1 : 0;
 	}
@@ -173,7 +182,7 @@ function labo_plugin_plan ($db, $name, $root) {
 		$hidden = (int) $db_row['logical_delete'] !== 0;
 		$plan['visible'] += $hidden ? 0 : 1;
 		if (!isset($def['rows'][$id])) {
-			$plan['rows'][$id] = array('title' => (string) $db_row['title'], 'table' => (string) $db_row['table_name'], 'role' => (string) $db_row['user_type'],
+			$plan['rows'][$id] = array('title' => (string) $db_row['title'], 'table' => (string) ($db_row['table_name'] !== '' ? $db_row['table_name'] : $db_row['file_include']), 'role' => (string) $db_row['user_type'],
 				'state' => 'removed', 'hidden' => $hidden);
 		}
 	}
@@ -184,6 +193,9 @@ function labo_plugin_plan ($db, $name, $root) {
 // columns source_* of installations made before this feature
 function labo_plugin_add_source_columns ($db) {
 	$existing = labo_plugin_table_columns($db, 'generator');
+	if (!in_array('file_include', $existing, true)) {
+		$db->exec('ALTER TABLE generator ADD COLUMN file_include VARCHAR(255) NULL DEFAULT NULL AFTER table_name');
+	}
 	foreach (LABO_PLUGIN_SOURCE_COLUMNS as $column => $type) {
 		if (!in_array($column, $existing, true)) {
 			$db->exec('ALTER TABLE generator ADD COLUMN ' . $column . ' ' . $type);

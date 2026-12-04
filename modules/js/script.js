@@ -44,6 +44,37 @@ function labAppendPage (f, el) {
     if (p != null && p !== '') { f.append('labo_page', p); }
 }
 
+// content of a menu entry: the module tabs and the see as selectors go to the top bar (modules/inc/top_bar.php)
+let barModules = document.getElementById('bar_modules');
+let barSeeAs = document.getElementById('bar_see_as');
+
+function labSetContent (html) {
+    barModules.innerHTML = '';
+    barSeeAs.innerHTML = '';
+    editor.innerHTML = html;
+    let moduleTabs = editor.querySelector('headertabs.module_tabs');
+    if (moduleTabs != null) { barModules.appendChild(moduleTabs); }
+    editor.querySelectorAll('select[name="see_as"]').forEach(s => {
+        // module of the selector (page_with_modules), empty in single_generator_per_page
+        let m = s.closest('module');
+        s.setAttribute('module', m != null ? m.getAttribute('key') : '');
+        barSeeAs.appendChild(s);
+        s.addEventListener('change', () => { setTable(generator, s.value); });
+    });
+}
+
+// see as selector of the module of an element (null if the module has none)
+function labSeeAs (el) {
+    let m = el && el.closest ? el.closest('module') : null;
+    return [...barSeeAs.querySelectorAll('select')].find(s => s.getAttribute('module') == (m != null ? m.getAttribute('key') : '')) || null;
+}
+
+function labShowSeeAs (m) {
+    barSeeAs.querySelectorAll('select').forEach(s => {
+        s.classList.toggle('hidden', m == null || s.getAttribute('module') != m.getAttribute('key'));
+    });
+}
+
 function setup() {
     tabList.forEach(t => {
         t.addEventListener('click', () => {
@@ -882,8 +913,8 @@ function saveRow (toSaveButton) {
             }
 
             // see_as management
-            let seeAs = editor.querySelector('select[name="see_as"]');
-            if (seeAs != null && seeAs.basis_user != seeAs.value) {
+            let seeAs = labSeeAs(toSaveButton);
+            if (seeAs != null && seeAs.getAttribute('basis_user') != seeAs.value) {
                 f.append('see_as', seeAs.value);
             }
 
@@ -1276,32 +1307,6 @@ function setEditor(row = false) {
         })
     }
 
-    // set see_as
-    let seeAs = editor.querySelector('select[name="see_as"]');
-    if (seeAs != null) {
-        seeAs.addEventListener('change', () => {
-            let w = editor.querySelector('wrapper');
-            if (w == null) { console.log('no wrapper'); return; }
-            let f = new FormData();
-            f.append('to_do', 'get_content');
-            f.append('index', w.getAttribute('content'));
-            f.append('see_as', seeAs.value);
-            ajaxPost(labSwapUrl, f, function (r) {
-                if (r == 'ko-not_logged') {
-                    window.location.href = '';
-                } else if (r.substr(0, 5) == 'ok-sp') {
-                    // set splash 
-                } else if (r.substr(0, 2) == 'ok') {
-                    editor.innerHTML = r.substr(3);
-                    setEditor();
-                } else {
-                    console.log(r);
-                    throwMessage(r.substr(3));
-                }
-            })
-        })
-    }
-
     // set headertabs (tabs of the rows of a module, and tabs of the modules of a page)
     setModuleTabs();
 
@@ -1363,8 +1368,8 @@ function setHeaderTabs (scope) {
                             let maxHeight = window.getComputedStyle(t).getPropertyValue('max-height');
                             t.style.maxHeight = 'calc(' + maxHeight + ' - ' + (headerTabHeight + titleHeight) + 'px)';
                         } else {
-                            t.style.top = '12vh';
-                            t.style.maxHeight = '85vh';
+                            t.style.top = 'calc(12vh + var(--bar))';
+                            t.style.maxHeight = 'calc(85vh - var(--bar))';
                             t.classList.toggle('hidden', true);
                             console.log('key', t.getAttribute('key'));
                             if (scope.querySelector('#table_title_' + t.getAttribute('key')) != null) {
@@ -1388,7 +1393,7 @@ function setModuleTabs () {
         setHeaderTabs(editor);
         return;
     }
-    let bar = editor.querySelector('headertabs.module_tabs');
+    let bar = document.querySelector('#bar_modules headertabs.module_tabs');
     if (bar == null) {
         // page with one module: no module tab
         modules.forEach(m => {
@@ -1406,17 +1411,14 @@ function setModuleTabs () {
 
     let showModule = function (key) {
         tabs.forEach(t => {
-            if (t.getAttribute('key') == key) { t.setAttribute('active', ''); } else { t.removeAttribute('active'); }
+            if (t.getAttribute('key') == key) { t.setAttribute('active', ''); t.scrollIntoView({'block': 'nearest', 'inline': 'nearest'}); } else { t.removeAttribute('active'); }
         });
         modules.forEach(m => { m.classList.toggle('hidden', m.getAttribute('key') != key); });
         let m = modules.find(m => m.getAttribute('key') == key);
-        // first display of a module: room for the module tabs above its fixed content, then its own headertabs
+        // see as of this module only
+        labShowSeeAs(m);
         if (m != null && !m.hasAttribute('tabs_set')) {
             m.setAttribute('tabs_set', '');
-            m.querySelectorAll('contentcontainer').forEach(c => {
-                c.style.top = (c.offsetTop + bar.offsetHeight) + 'px';
-                c.style.maxHeight = 'calc(' + window.getComputedStyle(c).getPropertyValue('max-height') + ' - ' + bar.offsetHeight + 'px)';
-            });
             setHeaderTabs(m);
         }
         try { sessionStorage.setItem('module_tab_' + generator, key); } catch (e) {}
@@ -1478,11 +1480,12 @@ function setTotalisers () {
     }
 }
 
-function setTable(b) {
+function setTable(b, seeAs = null) {
     console.log('get_table', b)
     let f = new FormData();
     f.append('to_do', 'get_content');
     f.append('index', b);
+    if (seeAs !== null) { f.append('see_as', seeAs); }
     ajaxPost(labSwapUrl, f, function (r) {
         if (r == 'ko-not_logged') {
             window.location.href = '';
@@ -1490,7 +1493,7 @@ function setTable(b) {
             // set splash 
         } else if (r.substr(0, 2) == 'ok') {
             generator = b;
-            editor.innerHTML = r.substr(3);
+            labSetContent(r.substr(3));
             wrapper = editor.querySelector('wrapper');
             setEditor();
         } else {
@@ -1635,5 +1638,60 @@ function editFileList (b) {
 }
 
 // END OF FILE GALERY /////////////////////////////////////////
+
+// MENU WIDTH /////////////////////////////////////////////////
+// drag the right border of the menu (#menu_resizer) to change --menu-w, saved for the user on the server
+// (users.settings, LABO_USER_SETTINGS in inc/basis_functions.php, written back in the head at the next load)
+// double-click: back to the default width of main.css
+
+function labMenuResizer () {
+    let handle = document.getElementById('menu_resizer');
+    if (handle == null) { return; }
+    const min = 10, max = 50; // vw, same limits as the server
+
+    function save (value) {
+        let f = new FormData();
+        f.append('to_do', 'save_settings');
+        f.append('settings', JSON.stringify({ menu_width: value }));
+        ajaxPost(labSwapUrl, f, function (r) {
+            if (r == 'ko-not_logged') {
+                window.location.href = '';
+            } else if (r.substr(0, 2) != 'ok') {
+                console.error('menu width not saved: ' + r);
+            }
+        });
+    }
+
+    handle.addEventListener('pointerdown', (e) => {
+        if (e.button != 0) { return; }
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        document.body.classList.add('menu_resizing');
+        let width = null;
+
+        function move (ev) {
+            width = Math.round(Math.min(max, Math.max(min, ev.clientX / window.innerWidth * 100)) * 100) / 100;
+            document.body.style.setProperty('--menu-w', width + 'vw');
+        }
+        function end () {
+            handle.removeEventListener('pointermove', move);
+            handle.removeEventListener('pointerup', end);
+            handle.removeEventListener('pointercancel', end);
+            document.body.classList.remove('menu_resizing');
+            if (width != null) { save(width); }
+        }
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', end);
+        handle.addEventListener('pointercancel', end);
+    });
+
+    handle.addEventListener('dblclick', () => {
+        // the head may carry the saved width: the default of main.css is set back explicitly
+        document.body.style.setProperty('--menu-w', '20vw');
+        save(null);
+    });
+}
+
+labMenuResizer();
 
 setup();

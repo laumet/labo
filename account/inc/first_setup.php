@@ -54,6 +54,12 @@ function labo_generator_editor_display ($display, $only_text = false) {
 		$position = array_search('css_include', $columns, true);
 		array_splice($entries, $position === false ? count($entries) : $position + 1, 0, array($js_entry));
 	}
+	if (!in_array('file_include', $columns, true)) {
+		$file_entry = array('column_name' => 'file_include', 'label' => 'file (module without table)', 'input' => array('type' => 'text'));
+		$names = array_map(function ($entry) { return is_array($entry) && isset($entry['column_name']) ? $entry['column_name'] : null; }, $entries);
+		$position = array_search('table_name', $names, true);
+		array_splice($entries, $position === false ? 0 : $position + 1, 0, array($file_entry));
+	}
 	// keys "1", "2"... (as the display editor saves them)
 	$entries = array_combine(range(1, count($entries)), $entries);
 	$inputs = labo_generator_editor_inputs();
@@ -149,7 +155,23 @@ JSON
 		));
 	}
 
+	$lines[] = labo_plugins_generator_line();
+
 	return $lines;
+}
+
+// generator line "Plugins": a module without table, shown by modules/generator_table_actions/page_plugins.php
+function labo_plugins_generator_line () {
+	return array(
+		'text_id' => '', 'logical_delete' => 0, 'can_not_be_deleted' => 1,
+		'title' => 'Plugins', 'table_name' => '', 'file_include' => 'plugins', 'user_type' => 'sa', 'generator_see_as' => '',
+		'page' => 'labo', 'form' => '', 'section' => 1, 'position_in_section' => 3,
+		'request_select' => '', 'request_from' => '', 'request_where' => '', 'request_order' => '', 'request_values' => '',
+		'display' => '{}', 'css_include' => '', 'js_include' => '', 'save_include' => '',
+		'container_start' => '', 'after_start_include' => '', 'before_end_include' => '', 'container_end' => '',
+		'counter_rows' => 0, 'can_edit' => 0, 'can_add' => 0, 'can_delete' => 0, 'can_filter' => 0, 'can_refresh' => 0, 'edit_by_row_mode' => 0,
+		'conditional_display' => 'null', 'in_case_of_null' => null, 'reset_session' => null
+	);
 }
 
 function labo_users_table_exists () {
@@ -188,6 +210,7 @@ function labo_basis_tables_sql ($mode) {
 		can_not_be_deleted INT(4) DEFAULT 0,
 		title VARCHAR(255) NULL DEFAULT NULL,
 		table_name VARCHAR(255) NULL DEFAULT NULL,
+		file_include VARCHAR(255) NULL DEFAULT NULL,
 		user_type VARCHAR(50) NULL DEFAULT NULL,
 		generator_see_as VARCHAR(50) NULL DEFAULT NULL,
 		page VARCHAR(50) NULL DEFAULT NULL,
@@ -294,6 +317,7 @@ function labo_basis_tables_sql ($mode) {
 		max_level INT(11) DEFAULT 10,
 		two_factors_authentication INT(4) DEFAULT 0,
 		lang CHAR(2) NULL DEFAULT NULL,
+		settings TEXT NULL DEFAULT NULL,
 		PRIMARY KEY (id),
 		UNIQUE KEY username (username)
 	)' . LABO_TABLE_OPTIONS;
@@ -332,9 +356,9 @@ function labo_fill_basis_table ($table, $mode) {
 			break;
 		case 'generator' :
 			// a line already there is not inserted again
-			$d_line = $db->prepare('SELECT COUNT(*) FROM generator WHERE table_name = :table_name AND user_type = :user_type AND page = :page');
+			$d_line = $db->prepare('SELECT COUNT(*) FROM generator WHERE table_name = :table_name AND COALESCE(file_include, "") = :file_include AND user_type = :user_type AND page = :page');
 			foreach (labo_first_setup_generator_lines($mode) as $line) {
-				$d_line->execute(array('table_name' => $line['table_name'], 'user_type' => $line['user_type'], 'page' => $line['page']));
+				$d_line->execute(array('table_name' => $line['table_name'], 'file_include' => isset($line['file_include']) ? $line['file_include'] : '', 'user_type' => $line['user_type'], 'page' => $line['page']));
 				if ($d_line->fetchColumn() > 0) {
 					continue;
 				}
@@ -354,12 +378,13 @@ function labo_fill_basis_table ($table, $mode) {
 			$db->exec('INSERT IGNORE INTO pages (can_not_be_deleted, slug, title, tab_order, enabled) VALUES (1, "administration", "Administration", 0, 1)');
 			$page_id = $db->query('SELECT id FROM pages WHERE slug = "administration"')->fetchColumn();
 			$role_id = $db->query('SELECT id FROM roles WHERE role_short_name = "sa"')->fetchColumn();
-			$d_module = $db->prepare('SELECT id FROM generator WHERE table_name = :table_name AND user_type = "sa" AND page = "labo" ORDER BY id LIMIT 1');
+			$d_module = $db->prepare('SELECT id FROM generator WHERE table_name = :table_name AND COALESCE(file_include, "") = :file_include AND user_type = "sa" AND page = "labo" ORDER BY id LIMIT 1');
 			$i_page_module = $db->prepare('INSERT IGNORE INTO page_modules (page_id, generator_id, position) VALUES (:page_id, :generator_id, :position)');
 			$i_permission = $db->prepare('INSERT IGNORE INTO module_permissions (role_id, generator_id, can_view, can_edit, can_add, can_delete) VALUES (:role_id, :generator_id, 1, 1, 1, 1)');
 			$position = 1;
-			foreach (array('generator', 'roles', 'users', 'pages', 'page_modules', 'module_permissions') as $module_table) {
-				$d_module->execute(array('table_name' => $module_table));
+			foreach (array('generator', 'roles', 'users', 'pages', 'page_modules', 'module_permissions', '') as $module_table) {
+				// no table: the module Plugins
+				$d_module->execute(array('table_name' => $module_table, 'file_include' => $module_table === '' ? 'plugins' : ''));
 				$generator_id = $d_module->fetchColumn();
 				if ($generator_id === false) {
 					continue;

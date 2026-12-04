@@ -310,6 +310,53 @@ function labo_is_connected () {
         $_SESSION['roles'];
 }
 
+// personal display settings of a user (users.settings, JSON), loaded in the session at login
+// each key has a check: a value that does not pass it is refused when saved and ignored when read
+//   menu_width: width of the menu and of the left part of the top bar, in vw (default in main.css: 20)
+const LABO_USER_SETTINGS = array(
+    'menu_width' => array('min' => 10, 'max' => 50)
+);
+
+// valid value of a setting, or null (unknown key or value out of range)
+function labo_user_setting_clean ($key, $value) {
+    if (!isset(LABO_USER_SETTINGS[$key]) || !is_numeric($value)) {
+        return null;
+    }
+    $value = round((float) $value, 2);
+    $rule = LABO_USER_SETTINGS[$key];
+    return $value >= $rule['min'] && $value <= $rule['max'] ? $value : null;
+}
+
+// settings read from the JSON of the users table, only the valid ones are kept
+function labo_user_settings_decode ($json) {
+    $settings = array();
+    $data = is_string($json) ? json_decode($json, true) : null;
+    if (is_array($data)) {
+        foreach ($data as $key => $value) {
+            $clean = labo_user_setting_clean($key, $value);
+            if ($clean !== null) {
+                $settings[$key] = $clean;
+            }
+        }
+    }
+    return $settings;
+}
+
+// setting of the connected user, or $default when not set
+function labo_user_setting ($key, $default = null) {
+    return isset($_SESSION['user']['settings'][$key]) ? $_SESSION['user']['settings'][$key] : $default;
+}
+
+// inline css for the settings of the connected user, printed in the head of the LABO page
+function labo_user_settings_css () {
+    $css = '';
+    $width = labo_user_setting('menu_width');
+    if ($width !== null) {
+        $css .= '--menu-w: ' . $width . 'vw;';
+    }
+    return $css === '' ? '' : '<style>body {' . $css . '}</style>';
+}
+
 // data management mode, chosen in default/labo_settings.json BEFORE the first setup (see readme.txt)
 //   single_generator_per_page: one generator line = one menu page (legacy, default)
 //   page_with_modules: a page (table pages) groups several generator lines (modules)

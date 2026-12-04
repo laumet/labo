@@ -22,10 +22,7 @@ if (isset($_GET['page']) && $_GET['page'] === 'manifest') {
 // plugins handling their own requests before the page is chosen (e.g. MicrosoftConnection sign-in)
 runPlugins('index_request.php');
 
-if (labo_is_connected() && isset($_GET['page']) && $_GET['page'] === 'plugins') {
-	// super-admins only (checked there)
-	require __DIR__ . '/modules/plugins_page.php';
-} else if (labo_is_connected()) {
+if (labo_is_connected()) {
 	require __DIR__ . '/modules/labo_page.php';
 } else {
 	require __DIR__ . '/account/account_page.php';

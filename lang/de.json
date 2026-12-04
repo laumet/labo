@@ -14,6 +14,7 @@
     "username_or_pw_missing": "Der Benutzername oder das Passwort fehlt.",
     "writing_in_db_problem": "Beim Speichern Ihres Kontos ist ein Problem aufgetreten. Bitte wenden Sie sich an den Administrator.",
     "fail_writing_in_db": "Beim Speichern in der Datenbank ist ein Problem aufgetreten.",
+    "duplicate_entry": "Diese Werte gibt es bereits in einer anderen Zeile: Diese Zeile wurde nicht gespeichert.",
     "problem_with_db": "Beim Speichern in der Datenbank ist ein Problem aufgetreten.",
     "ko-site_in_maintenance": "Die Website wird derzeit gewartet. Ihre Berechtigungen erlauben Ihnen keine Anmeldung.",
     "ko-db_problem": "Es ist ein Problem mit der Datenbank aufgetreten.",
@@ -90,5 +91,8 @@
     "plugins.uninstalled": "Die Zeilen sind ausgeblendet. Es wurden keine Daten gelöscht.",
     "plugins.failed": "Die Aktion ist fehlgeschlagen. Siehe logs/plugin.log.",
     "plugins.invalid": "Die Plugin-Datei enthält Fehler.",
-    "plugins.changed": "Der Plan hat sich geändert. Bitte prüfen und erneut versuchen."
+    "plugins.changed": "Der Plan hat sich geändert. Bitte prüfen und erneut versuchen.",
+    "bar.logout": "Abmelden",
+    "bar.menu_resize": "Ziehen, um die Breite zu ändern, Doppelklick zum Zurücksetzen",
+    "file_include_not_found": "Die Datei dieses Moduls wurde nicht gefunden."
 }

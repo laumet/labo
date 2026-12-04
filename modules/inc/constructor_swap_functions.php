@@ -877,6 +877,11 @@ function defineRow ($generator_index, $id_row) {
        }
     }
  
+    // module without table: no rows
+    if (!empty($selector['file_include'])) {
+        exit('ko-request_not_valid (file module)');
+    }
+
     // define display mode
     $display_mode = $selector['form'];
 
@@ -1051,6 +1056,34 @@ function defineContent($generator_index) {
         }
     }
 
+    // module without table: only a file (column file_include), no see as, no rows
+    if (!empty($selector['file_include'])) {
+        require_once __DIR__ . '/save_actions.php';
+        $page_file = labo_page_file($selector['file_include']);
+        $content .= '<wrapper role="' . $selector['user_type'] . '" content="' . $selector['id'] . '">';
+        if (!empty($selector['css_include'])) {
+            $content .= '<style>' . generatorIncludeContent($selector['css_include'], 'css', true) . '</style>';
+        }
+        $content .= $selector['container_start'] . '<h1>' . $selector['title'] . '</h1>';
+        if ($page_file === null) {
+            $content .= '<p>' . labo_t('file_include_not_found') . '</p>';
+        } else {
+            // alone in its function: the variables of the file never change the ones of LABO
+            $content .= (function () use ($page_file, $selector, $db) {
+                ob_start();
+                include $page_file;
+                return ob_get_clean();
+            })();
+        }
+        $content .= $selector['container_end'];
+        $js_include = isset($selector['js_include']) ? generatorIncludeContent($selector['js_include'], 'js') : '';
+        if (trim($js_include) !== '') {
+            $content .= '<script type="text/labo-generator" data-generator="' . $selector['id'] . '">' . str_ireplace('</script', '<\/script', $js_include) . '</script>';
+        }
+        $content .= '</wrapper>';
+        return;
+    }
+
     // "see as" for ad and sa management
     if (in_array('ad', $_SESSION['display_roles']) || in_array('sa', $_SESSION['display_roles'])) {
         // create "see as" selector
@@ -1079,6 +1112,10 @@ function defineContent($generator_index) {
             $content .= 'selected ';
         }
         $content .= 'value="' . $_SESSION['user']['id'] . '" >' .  $_SESSION['user']['name'] . ' ' .  $_SESSION['user']['lastname'] . '</option>';
+        // the user seen is always in the list, even if this module is not for this user
+        if ($see_as && !in_array($see_as['id'], array_column($all_other_users, 'id'))) {
+            $all_other_users[] = $see_as;
+        }
         foreach($all_other_users AS $u) {
             if ($u['id'] != $_SESSION['user']['id']) {
                 $content .= '<option ';

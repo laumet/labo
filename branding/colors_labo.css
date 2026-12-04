@@ -5,4 +5,6 @@ body {
 	--bg: #EBEBEB;      /* page background */
 	--dark: #1F1F3D;
 	--light: #FFF;
+	--bar-bg: #EBEBEB;     /* top bar, except the logo: background */
+	--bar-color: #67AEAA;  /* top bar, except the logo: texts and icons */
 }
