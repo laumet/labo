@@ -59,7 +59,7 @@ function labSetContent (html) {
         let m = s.closest('module');
         s.setAttribute('module', m != null ? m.getAttribute('key') : '');
         barSeeAs.appendChild(s);
-        s.addEventListener('change', () => { setTable(generator, s.value); });
+        // change: delegated event (below setEditor)
     });
 }
 
@@ -76,21 +76,7 @@ function labShowSeeAs (m) {
 }
 
 function setup() {
-    tabList.forEach(t => {
-        t.addEventListener('click', () => {
-            if (t.getAttribute('activeRole') == null) {
-                activeRole(t.getAttribute("role"))
-            }
-        })
-    });
-    blocList.forEach(b => {
-        b.addEventListener('click', () => {
-            if (b.getAttribute('activeTable') == null) {
-                activeBloc(b.getAttribute('index'));
-                setTable(b.getAttribute('index'));
-            }
-        })
-    })
+    // clicks on the tabs and blocs of the menu: delegated events (below setEditor)
 
     let sessid = document.getElementById('sessid');
     console.log('Sessid => ', sessid);
@@ -1150,59 +1136,8 @@ function setEditor(row = false) {
         })
     }
 
-    // add header input (complete_all input)
-    let completeAll = editor.querySelectorAll('*[id*="_complete_all_"]');
-    if (completeAll.length > 0) {
-        completeAll.forEach(ca => {
-            // column name
-            let n = ca.getAttribute('column');
-            // type of change (filtred / unfiltred)
-            let t = ca.id.substr(ca.id.lastIndexOf('_') + 1);
-            // search
-            let s; 
-            if (t == 'filtred') { s = ':not(.hidden)' ; } else if (t == 'unfiltred') { s = ''} else { return; } 
-            
-            
-            switch (ca.type) {
-                case 'checkbox' :
-                     ca.addEventListener('change', () => {
-                        let txt = ca.getAttribute('confirm_name') != null ? ' ' + ca.getAttribute('confirm_name') : '';
-                        if (confirm('En modifiant cette valeur, les colonnes' + txt + ' de toutes les lignes affichées vont être mise à la même valeur. Sans sauvegarder, un rafraîchissement de la page (F5) remettra la page dans son état initial. Voulez-vous poursuivre ?')) {
-                            let toComplete = editor.querySelectorAll('row' + s + ' [name="' + n + '"]');
-                            console.log('input to complete', toComplete, s, n)
-                            if (toComplete.length = 0) { return; }
-                            // value to insert
-                            let v = ca.checked;
-                            toComplete.forEach(tc => {
-                                tc.checked = v;
-                                tc.dispatchEvent(new Event('change', { bubbles: true }));
-                            })
-                        }
-                        ca.checked = false;
-                    });
-                    break;
-                default :
-                    ca.addEventListener('keyup', e => {
-                        if (e.key == 'Enter') {
-                            let txt = ca.getAttribute('confirm_name') != null ? ' ' + ca.getAttribute('confirm_name') : '';
-                            if (confirm('En modifiant cette valeur, les colonnes' + txt + ' de toutes les lignes affichées vont être mise à la même valeur. Sans sauvegarder, un rafraîchissement de la page (F5) remettra la page dans son état initial. Voulez-vous poursuivre ?')) {
-                                let toComplete = editor.querySelectorAll('row' + s + ' [name="' + n + '"]');
-                                console.log('input to complete', toComplete, s, n)
-                                if (toComplete.length = 0) { return; }
-                                // value to insert
-                                let v = ca.value;
-                                toComplete.forEach(tc => {
-                                    tc.value = v;
-                                    tc.dispatchEvent(new Event('change', { bubbles: true }));
-                                })
-                            }
-                        }
-                    })
-                    ca.value = null;
-                    break;
-            }
-        })
-    }
+    // header inputs "complete all" (id ..._complete_all_filtred / _unfiltred): emptied, events delegated (below setEditor)
+    editor.querySelectorAll('*[id*="_complete_all_"]:not([type="checkbox"])').forEach(ca => { ca.value = null; });
 
     // set headertabs (tabs of the rows of a module, and tabs of the modules of a page)
     setModuleTabs();
@@ -1300,6 +1235,50 @@ labOn('click', ':is(add, save, edit, editrow, refresh, remove, restore, splashcl
     }
 });
 
+// menu: tabs of the roles and blocs (pages / generator lines)
+labOn('click', 'menu tab[role]', (el) => {
+    if (el.getAttribute('activeRole') == null) { activeRole(el.getAttribute('role')); }
+});
+labOn('click', 'menu bloc[index]', (el) => {
+    if (el.getAttribute('activeTable') == null) {
+        activeBloc(el.getAttribute('index'));
+        setTable(el.getAttribute('index'));
+    }
+});
+
+// see as selector of a module (moved to the top bar by labSetContent)
+labOn('change', '#bar_see_as select', (el) => { setTable(generator, el.value); });
+
+// tabs of the modules of a page (top bar) and tabs inside a module
+labOn('click', '#bar_modules headertabs.module_tabs headertab', (el) => {
+    if (el.getAttribute('active') == null) { labShowModule(el.getAttribute('key')); }
+});
+labOn('click', 'headertabs:not(.module_tabs) headertab', labHeaderTabClick);
+
+// header inputs "complete all": the value is copied to the column of all the rows (filtred: the rows shown only)
+function labCompleteAll (ca, value) {
+    let n = ca.getAttribute('column');
+    let t = ca.id.substr(ca.id.lastIndexOf('_') + 1);
+    let s;
+    if (t == 'filtred') { s = ':not(.hidden)'; } else if (t == 'unfiltred') { s = ''; } else { return; }
+    let txt = ca.getAttribute('confirm_name') != null ? ' ' + ca.getAttribute('confirm_name') : '';
+    if (!confirm('En modifiant cette valeur, les colonnes' + txt + ' de toutes les lignes affichées vont être mise à la même valeur. Sans sauvegarder, un rafraîchissement de la page (F5) remettra la page dans son état initial. Voulez-vous poursuivre ?')) { return; }
+    let toComplete = labScope(ca).querySelectorAll('row' + s + ' [name="' + n + '"]');
+    console.log('input to complete', toComplete, s, n);
+    toComplete.forEach(tc => {
+        if (ca.type == 'checkbox') { tc.checked = value; } else { tc.value = value; }
+        // bubbles: the delegated change of the row fields marks the rows to be saved
+        tc.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+}
+labOn('change', 'input[type="checkbox"][id*="_complete_all_"]', (el) => {
+    labCompleteAll(el, el.checked);
+    el.checked = false;
+});
+labOn('keyup', '[id*="_complete_all_"]:not([type="checkbox"])', (el, e) => {
+    if (e.key == 'Enter') { labCompleteAll(el, el.value); }
+});
+
 // blocks shown / reduced by a click (the first child stays visible)
 labOn('click', '.expandable', (el) => { el.classList.toggle('reduced'); });
 
@@ -1356,39 +1335,39 @@ function setHeaderTabs (scope) {
             let maxHeight = window.getComputedStyle(tables[0]).getPropertyValue('max-height');
             tables[0].style.maxHeight = 'calc(' + maxHeight + ' - ' + (headerTabHeight + titleHeight) + 'px)';
         }
-        headerTabs.forEach(h => {
-            h.addEventListener('click', () => {
-                if (h.getAttribute('active') != null) { return; }
-                headerTabs.forEach(h2 => { h2.removeAttribute('active'); })
-                h.setAttribute('active' , '');
-                if (tables.length > 0) {
-                    tables.forEach(t => {
-                        if (t.getAttribute('key') == h.getAttribute('key')) {
-                            t.classList.toggle('hidden', false);
-                            title = scope.querySelector('#table_title_' + t.getAttribute('key'));
-                            let titleHeight = 0;   
-                            if (title != null) {
-                                title.classList.toggle('hidden', false);
-                                titleHeight = title.offsetHeight
-                            }
-                            t.style.top = t.offsetTop + headerTabHeight + titleHeight + 'px';
-                            let maxHeight = window.getComputedStyle(t).getPropertyValue('max-height');
-                            t.style.maxHeight = 'calc(' + maxHeight + ' - ' + (headerTabHeight + titleHeight) + 'px)';
-                        } else {
-                            t.style.top = 'calc(12vh + var(--bar))';
-                            t.style.maxHeight = 'calc(85vh - var(--bar))';
-                            t.classList.toggle('hidden', true);
-                            console.log('key', t.getAttribute('key'));
-                            if (scope.querySelector('#table_title_' + t.getAttribute('key')) != null) {
-                                console.log('title founded...');
-                                scope.querySelector('#table_title_' + t.getAttribute('key')).classList.toggle('hidden', true);
-                            }
-                        }
-                    })
-                }
-            })
-        })
+        // click on a tab: delegated event (labHeaderTabClick, below setEditor)
     }
+}
+
+// tab of a module (headertabs not in the bar): shows its table (contentcontainer) and its title, hides the others
+// scope: the module of the tab (page_with_modules), else the editor
+function labHeaderTabClick (h) {
+    if (h.getAttribute('active') != null) { return; }
+    let scope = h.closest('module') || editor;
+    let headerTabs = [...h.parentElement.querySelectorAll('headertab')];
+    let headerTabHeight = h.parentElement.offsetHeight;
+    let tables = scope.querySelectorAll('contentcontainer');
+    headerTabs.forEach(h2 => { h2.removeAttribute('active'); });
+    h.setAttribute('active', '');
+    tables.forEach(t => {
+        let title = scope.querySelector('#table_title_' + t.getAttribute('key'));
+        if (t.getAttribute('key') == h.getAttribute('key')) {
+            t.classList.toggle('hidden', false);
+            let titleHeight = 0;
+            if (title != null) {
+                title.classList.toggle('hidden', false);
+                titleHeight = title.offsetHeight;
+            }
+            t.style.top = t.offsetTop + headerTabHeight + titleHeight + 'px';
+            let maxHeight = window.getComputedStyle(t).getPropertyValue('max-height');
+            t.style.maxHeight = 'calc(' + maxHeight + ' - ' + (headerTabHeight + titleHeight) + 'px)';
+        } else {
+            t.style.top = 'calc(12vh + var(--bar))';
+            t.style.maxHeight = 'calc(85vh - var(--bar))';
+            t.classList.toggle('hidden', true);
+            if (title != null) { title.classList.toggle('hidden', true); }
+        }
+    });
 }
 
 // page_with_modules: one headertab per module of the page (modules/inc/get_content.php)
@@ -1415,31 +1394,29 @@ function setModuleTabs () {
     if (bar.hasAttribute('tabs_set')) { return; }
     bar.setAttribute('tabs_set', '');
     let tabs = [...bar.querySelectorAll('headertab')];
-
-    let showModule = function (key) {
-        tabs.forEach(t => {
-            if (t.getAttribute('key') == key) { t.setAttribute('active', ''); t.scrollIntoView({'block': 'nearest', 'inline': 'nearest'}); } else { t.removeAttribute('active'); }
-        });
-        modules.forEach(m => { m.classList.toggle('hidden', m.getAttribute('key') != key); });
-        let m = modules.find(m => m.getAttribute('key') == key);
-        // see as of this module only
-        labShowSeeAs(m);
-        if (m != null && !m.hasAttribute('tabs_set')) {
-            m.setAttribute('tabs_set', '');
-            setHeaderTabs(m);
-        }
-        try { sessionStorage.setItem('module_tab_' + generator, key); } catch (e) {}
-    };
-
-    tabs.forEach(t => {
-        t.addEventListener('click', () => {
-            if (t.getAttribute('active') == null) { showModule(t.getAttribute('key')); }
-        });
-    });
-
+    // click on a module tab: delegated event (below setEditor)
     let remembered = null;
     try { remembered = sessionStorage.getItem('module_tab_' + generator); } catch (e) {}
-    showModule(tabs.some(t => t.getAttribute('key') == remembered) ? remembered : tabs[0].getAttribute('key'));
+    labShowModule(tabs.some(t => t.getAttribute('key') == remembered) ? remembered : tabs[0].getAttribute('key'));
+}
+
+// shows the module of the page with this key (tab of the bar), remembered for the page
+function labShowModule (key) {
+    let bar = document.querySelector('#bar_modules headertabs.module_tabs');
+    let modules = [...editor.querySelectorAll('module')];
+    if (bar == null) { return; }
+    bar.querySelectorAll('headertab').forEach(t => {
+        if (t.getAttribute('key') == key) { t.setAttribute('active', ''); t.scrollIntoView({'block': 'nearest', 'inline': 'nearest'}); } else { t.removeAttribute('active'); }
+    });
+    modules.forEach(m => { m.classList.toggle('hidden', m.getAttribute('key') != key); });
+    let m = modules.find(m => m.getAttribute('key') == key);
+    // see as of this module only
+    labShowSeeAs(m);
+    if (m != null && !m.hasAttribute('tabs_set')) {
+        m.setAttribute('tabs_set', '');
+        setHeaderTabs(m);
+    }
+    try { sessionStorage.setItem('module_tab_' + generator, key); } catch (e) {}
 }
 
 function setTotalisers () {

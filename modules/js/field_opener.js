@@ -97,7 +97,7 @@ function labSetupOpeners (container) {
             edit.className = 'field_opener_edit';
             edit.setAttribute('role', 'button');
             labSetText(edit, 'opener.edit', 'data-i18n-title');
-            edit.addEventListener('click', () => labOpenField(field, preview));
+            // click: delegated event (below)
             box.appendChild(edit);
         }
         field.after(box);
@@ -106,6 +106,13 @@ function labSetupOpeners (container) {
 }
 
 // object of a lang_text value, or null for a plain text
+// edit icon of an opener: the field is just before its box (delegated click, js/labo_events.js)
+labOn('click', '.field_opener_edit', (el) => {
+    let box = el.closest('.field_opener');
+    let field = box ? box.previousElementSibling : null;
+    if (field && field.dataset.opener === 'true') { labOpenField(field, box.querySelector('.field_opener_preview')); }
+});
+
 function labLangTextObject (value) {
     if (typeof value !== 'string' || value.trim().charAt(0) !== '{') { return null; }
     try {
@@ -404,18 +411,24 @@ function labSetupAiInputs (container) {
         button.className = 'ai_generate';
         button.setAttribute('role', 'button');
         labSetText(button, config.edit ? 'ai.generate_edit' : 'ai.generate', 'data-i18n-title');
-        button.addEventListener('click', () => {
-            if (button.classList.contains('busy')) { return; }
-            if (config.edit) {
-                labAiPromptSplash(field, config, button);
-            } else {
-                if (field.value.trim() !== '' && !confirm(labT('ai.replace'))) { return; }
-                labAiGenerate(field, config, labAiTemplate(config), button, (message) => { alert(message); });
-            }
-        });
+        // click: delegated event (below)
         box.appendChild(button);
     });
 }
+
+// button "generate with AI": the field is in the same box (delegated click, js/labo_events.js)
+labOn('click', '.ai_field > .ai_generate', (button) => {
+    let field = button.parentElement.querySelector('[data-ai]');
+    if (!field || field.disabled || button.classList.contains('busy')) { return; }
+    let config = null;
+    try { config = JSON.parse(field.dataset.ai); } catch (err) { return; }
+    if (config.edit) {
+        labAiPromptSplash(field, config, button);
+    } else {
+        if (field.value.trim() !== '' && !confirm(labT('ai.replace'))) { return; }
+        labAiGenerate(field, config, labAiTemplate(config), button, (message) => { alert(message); });
+    }
+});
 
 // prompt of the display in the language of the page
 function labAiTemplate (config) {

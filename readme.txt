@@ -333,9 +333,17 @@ Migrated (js/script.js, below setEditor):
   (add, save, edit, editrow, refresh, remove, restore, .other_buttons...):
   the function named is called with the button, only in the editor and the
   splash; the global splashcloser and the top bar keep their own listeners;
-- the .expandable blocks (a button inside doesn't toggle the block).
-Not migrated yet: the "complete all" inputs, the openers and AI buttons
-(js/field_opener.js), the tabs of the menu and of the modules.
+- the .expandable blocks (a button inside doesn't toggle the block);
+- the menu (tabs of the roles, blocs), the see as selectors, the tabs of the
+  modules of a page (top bar) and the tabs inside a module;
+- the header inputs "complete all" (they fill the rows of their own module);
+- the edit icons of the openers and the buttons "generate with AI"
+  (js/field_opener.js).
+Kept on their element (one element, or only while a splash is open): the
+global splashcloser, the arrows of the module tabs, the menu resizer, the
+keys and buttons of the splashes, the file gallery, the internal events of
+the visual display editor and of the text editor (Quill), the document
+listeners of the zoom and of the language switcher.
 
 Radio buttons: their name is unique in the page (column_row_token: two
 modules can show the same column of the same row id, and a radio group is all
