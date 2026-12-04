@@ -1,6 +1,6 @@
 const generatorDisplayInputTypes = [
     'text', 'tel', 'number', 'text_empty', 'select', 'checkbox', 'radio',
-    'textarea', 'text_editor', 'db_selector', 'db_checkboxes', 'json', 'lang_text', 'ai',
+    'textarea', 'text_editor', 'db_selector', 'db_checkboxes', 'json', 'lang_text', 'ai', 'module',
     'display', 'mailto', 'display_on_db', 'hidden', 'file', 'thumb', 'file_list'
 ];
 
@@ -488,6 +488,11 @@ function setupGeneratorDisplayEditors(container) {
                 addSetting('as', 'Affiché comme (text, textarea, number)');
                 addSetting('prompt', 'Consigne pour l\'IA ({colonne} = valeur de la ligne, vide = écrite par l\'utilisateur)', { multiline: true });
                 addSetting('edit_prompt', 'Consigne modifiable avant de générer (true / false)');
+            } else if (type === 'module') {
+                // button opening another module in a splash, filtered on the value of this column (js/module_splash.js)
+                addSetting('module', 'Module ouvert (id ou text_id de la ligne generator)');
+                addSetting('on', 'Colonne du module ouvert égale à cette valeur (vide = id)');
+                addSetting('text', 'Texte du bouton (vide = titre du module)', { langs: true });
             } else if (type === 'json') {
                 // closed json: one field per key, @langs = languages of LABO (labo_json_keys, inc/basis_functions.php)
                 addSetting('keys', 'Clés fixes (séparées par des virgules, @langs = langues)', { list: true });
@@ -619,7 +624,7 @@ function setupGeneratorDisplayEditors(container) {
                     card.appendChild(textareaSettings);
                 } else {
                     const hasVisualSettings = [
-                        'checkbox', 'db_selector', 'db_checkboxes', 'display_on_db',
+                        'checkbox', 'db_selector', 'db_checkboxes', 'display_on_db', 'module',
                         'number', 'text', 'tel', 'text_empty', 'text_editor'
                     ].includes(type);
                     if (!hasVisualSettings) {

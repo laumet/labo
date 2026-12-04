@@ -122,6 +122,7 @@ if (is_countable($inputs) && count($inputs) > 0) {
 					(
 						$i['input']['type'] != 'display' &&
 						$i['input']['type'] != 'mailto' &&
+						$i['input']['type'] != 'module' &&
 						!isset($i['input']['attributes']['disabled'])
 					)
 				)

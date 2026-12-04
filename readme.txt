@@ -347,6 +347,8 @@ Migrated (js/script.js, below setEditor):
   before labo_events.js).
 - the files of the gallery splash (select / unselect) and the {column}
   chips of the prompt splash of an input ai;
+- the buttons of the input module, of the module splashes and of their tabs
+  (js/module_splash.js);
 - the plugins: pdf and table_export through their buttons
   (class="other_buttons" function="..."), mail with labOn.
 Kept on their element (one element, window / document, or only while a
@@ -509,6 +511,46 @@ switcher changes them without reload (labTranslate, js/labo_basis.js).
 The visual editor of the display shows one input per language for "Libellé
 affiché", "Texte indicatif" and the texts of the select and radio options (order of LABO_LANGS: en, fr, de; the same text
 everywhere is saved as plain text).
+
+Input module (a module in a splash)
+-----------------------------------
+
+A button in a row opens another module, already existing, in a splash, with
+only its rows linked to this row (e.g. a list of students with a few columns
+and a button opening the module "student card" with everything about the
+student):
+
+	{"column_name": "id", "label": "Fiche",
+	 "input": {"type": "module", "module": "student_card", "on": "id", "text": {"fr": "Ouvrir", "en": "Open"}}}
+
+- column_name: the column of THIS row giving the value (id, or e.g.
+  class_id to open the class of the student); never saved by save_row;
+- module: id or text_id of the generator line opened;
+- on: column of the table of the module opened that must equal the value
+  (default id); only id or a column shown by that module (its display) is
+  accepted, a column of a join (not of its table) can't be used;
+- text: text of the button, plain or one per language (default: the title
+  of the module opened).
+No button when the value is empty or when the user can't view the module
+opened (page_with_modules: the module must be on one of the user's pages,
+with module_permissions; single_generator_per_page: a module of the menu of
+the user). The module opened keeps all its rules: request_where (the filter
+is added, never replaces it), rights of the user, see as of the module of the
+button.
+The splash (js/module_splash.js): the module works as in the editor (edit,
+save, add, openers, AI, another input module inside...), title of the module
+in the head; top right its global buttons (add, save all), reduce and close.
+- reduce: the splash is hidden and a tab goes to the bottom of the screen with
+  the texts of the first two fields of the module (first row, empty fields
+  skipped); click on the tab: the splash again; its cross: closed;
+- close (in the head or the cross of the tab): asks a confirmation when rows
+  are modified and not saved;
+- several splashes can be open or reduced; the same button again shows its
+  splash (no second copy).
+Server: to_do get_content with module_splash, filter_on, filter_value
+(labo_module_splash_content, labo_content_filter_column in
+modules/inc/constructor_swap_functions.php); page_with_modules: the <module>
+of the splash gets a page of the user showing it, for its row actions.
 
 Assist services (translation by a plugin)
 -----------------------------------------

@@ -33,7 +33,8 @@ function addFilter($display, $type) {
             $options_filter = '';
             $options_order = '';
             foreach($display as $v) {
-                if (isset($v['column_name'])) {
+                // not the buttons opening a module (no value shown)
+                if (isset($v['column_name']) && !(isset($v['input']['type']) && $v['input']['type'] === 'module')) {
                     // translated label: {"fr": "Niveau", "en": "Level"} (labo_text, inc/basis_functions.php)
                     $option = '<option value="' . $v['column_name'] . '"' . (isset($v['label']) ? labo_text_attr($v['label']) : '') . '>';
                     $option .= isset($v['label']) ? labo_text($v['label']) : $v['column_name'];
@@ -765,6 +766,22 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
             }
             $elt .= $display_mode != 'table' ? '</checkboxes>' : '';
             break;
+        case 'module' :
+            // button opening another module in a splash, filtered on the value of this field (js/module_splash.js)
+            // nothing when the user can't view the module or the value is empty
+            $target = labo_module_target(isset($format['input']['module']) ? $format['input']['module'] : '');
+            if ($target === null || $value === null || $value === '') {
+                break;
+            }
+            $module_on = isset($format['input']['on']) && is_string($format['input']['on']) && $format['input']['on'] !== '' ? $format['input']['on'] : 'id';
+            $module_text = isset($format['input']['text']) && $format['input']['text'] !== '' ? $format['input']['text'] : $target['title'];
+            $module_langs = labo_text_langs($module_text);
+            $elt .= '<span class="module_opener" role="button" id="' . $id_elt . '" data-module="' . (int) $target['id'] . '"'
+                . ' data-on="' . htmlspecialchars($module_on, ENT_QUOTES, 'UTF-8') . '"'
+                . ' data-value="' . ($value_encoded ? $value : htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8')) . '"'
+                . labo_text_attr($module_langs ? array_map(function ($t) { return htmlspecialchars($t, ENT_QUOTES, 'UTF-8'); }, $module_langs) : null)
+                . '>' . htmlspecialchars(labo_text($module_text), ENT_QUOTES, 'UTF-8') . '</span>';
+            break;
         case 'lang_text' :
             // text in several languages: plain text (same for all) or {"fr": "...", "en": "..."}
             // a hidden input, shown closed by js/field_opener.js: the splash has one row per language (LABO_LANGS)
@@ -856,6 +873,93 @@ function labo_apply_module_rights ($selector) {
     $selector['can_add'] = $rights['can_add'];
     $selector['can_delete'] = $rights['can_delete'];
     return $selector;
+}
+
+// MODULE IN A SPLASH (input type "module", js/module_splash.js) ///////////////////////////////////////
+// a button of a row opens another module in a splash, filtered on a value of the row:
+//   {"column_name": "id", "label": "Fiche", "input": {"type": "module", "module": "student_card", "on": "id", "text": "Ouvrir"}}
+//   module: id or text_id of the generator line opened; on: column of its table equal to the value of column_name
+//   (default id); text: text of the button (plain or {"fr": ..., "en": ...}, default: title of the module)
+
+// generator line opened by an input module (id or text_id) if the user can view it, else null
+function labo_module_target ($ref) {
+    global $db;
+    static $cache = array();
+    $ref = is_int($ref) ? (string) $ref : (is_string($ref) ? trim($ref) : '');
+    if ($ref === '') {
+        return null;
+    }
+    if (!array_key_exists($ref, $cache)) {
+        // by id when only digits, else by text_id (never id = 'text': MySQL would compare the number at the start of the text)
+        $d_target = $db->prepare('SELECT id, title, user_type FROM generator WHERE ' . (ctype_digit($ref) ? 'id' : 'text_id') . ' = :ref AND COALESCE(logical_delete, 0) = 0');
+        $d_target->execute(array('ref' => $ref));
+        $target = $d_target->fetch(PDO::FETCH_ASSOC);
+        $d_target->closeCursor();
+        $cache[$ref] = $target && labo_module_can_view($target) ? $target : null;
+    }
+    return $cache[$ref];
+}
+
+// same rule as check_hability.php: a module of the session (menu, or page_with_modules: module_permissions),
+// or (single_generator_per_page) a generator line with a numeric user_type below the level of the user
+function labo_module_can_view ($generator) {
+    $id = (int) $generator['id'];
+    if (isset($_SESSION['authorized'][$id])) {
+        return true;
+    }
+    if (labo_page_mode()) {
+        return false;
+    }
+    $level = intval($generator['user_type']);
+    return $level !== 0 && isset($_SESSION['roles']['max_level']) && $_SESSION['roles']['max_level'] > $level;
+}
+
+// page_with_modules: a page of the user showing the module (the row actions of the splash send it, check_hability.php)
+function labo_module_page ($generator_id) {
+    if (!isset($_SESSION['authorized_pages']) || !is_array($_SESSION['authorized_pages'])) {
+        return null;
+    }
+    foreach ($_SESSION['authorized_pages'] as $page_id => $modules) {
+        if (in_array((int) $generator_id, array_map('intval', array_column($modules, 'generator_id')), true)) {
+            return (int) $page_id;
+        }
+    }
+    return null;
+}
+
+// column of a content filter, null if refused: a column name, id or a column shown by the module (display),
+// so that a filter never tells anything about a column the module doesn't show
+function labo_content_filter_column ($display, $column) {
+    if (!is_string($column) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]{0,63}$/', $column)) {
+        return null;
+    }
+    if ($column === 'id') {
+        return $column;
+    }
+    $display = is_array($display) ? $display : json_decode((string) $display, true);
+    if (is_array($display)) {
+        foreach ($display as $d) {
+            if (is_array($d) && isset($d['column_name']) && $d['column_name'] === $column) {
+                return $column;
+            }
+        }
+    }
+    return null;
+}
+
+// content of a module for a splash (to_do get_content + module_splash): the module, filtered on filter_on = filter_value
+function labo_module_splash_content ($index) {
+    global $content, $labo_content_filter;
+    if (!ctype_digit((string) $index)) {
+        exit('ko-request_not_valid (module splash)');
+    }
+    $on = isset($_POST['filter_on']) && is_string($_POST['filter_on']) ? $_POST['filter_on'] : '';
+    $value = isset($_POST['filter_value']) && is_string($_POST['filter_value']) ? $_POST['filter_value'] : '';
+    $labo_content_filter = $on !== '' ? array('column' => $on, 'value' => $value) : null;
+    $page = labo_page_mode() ? labo_module_page((int) $index) : null;
+    $content .= '<module index="' . (int) $index . '"' . ($page !== null ? ' page="' . $page . '"' : '') . ' key="splash_module_' . (int) $index . '">';
+    defineContent((int) $index);
+    $content .= '</module>';
 }
 
 function defineHomePageUser ($user_type) {
@@ -1031,7 +1135,7 @@ function defineRow ($generator_index, $id_row) {
 
 
 function defineContent($generator_index) {
-    global $content, $see_as, $display_mode, $db, $to_be_highlighted, $highlight_check;
+    global $content, $see_as, $display_mode, $db, $to_be_highlighted, $highlight_check, $labo_content_filter;
 
     $global_editing_tools = true; // add end editing tools 
     $content_container = true; // create a container to receive rows and new_rows
@@ -1184,6 +1288,18 @@ function defineContent($generator_index) {
         $content .= '</select>'; 
     }
 
+    // module opened in a splash by an input module: only the rows whose column equals the value (labo_module_splash_content)
+    $filter_values = array();
+    $filter_sql = '';
+    if (!empty($labo_content_filter)) {
+        $filter_column = labo_content_filter_column($selector['display'], $labo_content_filter['column']);
+        if ($filter_column === null) {
+            exit('ko-request_not_valid (content filter)');
+        }
+        $filter_sql = 'tb.`' . $filter_column . '` = :labo_filter_value';
+        $filter_values = array('labo_filter_value' => $labo_content_filter['value']);
+    }
+
     $rows = false;
     if (strpos($selector['table_name'], '/plugins/') === false) {
         $request = 'SELECT ';
@@ -1199,12 +1315,20 @@ function defineContent($generator_index) {
             $request .= ' ' . $selector['request_from'] . ' ';
         }
 
+        $has_where = false;
         if ($selector['request_where'] != null && $selector['request_where'] != '') {
-            $request .= 'WHERE ' . $selector['request_where'] . ' ';
+            // with a filter: in brackets, an OR of request_where must not take the filter away
+            $request .= $filter_sql !== '' ? 'WHERE (' . $selector['request_where'] . ') ' : 'WHERE ' . $selector['request_where'] . ' ';
+            $has_where = true;
+        }
+
+        if ($filter_sql !== '') {
+            $request .= ($has_where ? 'AND ' : 'WHERE ') . $filter_sql . ' ';
+            $has_where = true;
         }
 
         if ($delete !== 1) {
-            $request .= empty($selector['request_where']) ? "WHERE tb.logical_delete != 1 " : "AND tb.logical_delete <> 1 "; 
+            $request .= !$has_where ? "WHERE tb.logical_delete != 1 " : "AND tb.logical_delete <> 1 "; 
         }
 
         if ($selector['request_order'] != null && $selector['request_order'] != '') {
@@ -1214,13 +1338,22 @@ function defineContent($generator_index) {
         echo 'ok-' . $request;
         */
         // then get content based on selector
-        $d_rows = $db->prepare($request);
-        if ($selector['request_values'] == null) {
-            $d_rows->execute();
-        } else {
-            $where_values = json_decode($selector['request_values'], true);
-            $where_values = stringToSession($where_values);
-            $d_rows->execute($where_values);
+        try {
+            $d_rows = $db->prepare($request);
+            if ($selector['request_values'] == null) {
+                $d_rows->execute($filter_values);
+            } else {
+                $where_values = json_decode($selector['request_values'], true);
+                $where_values = stringToSession($where_values);
+                $d_rows->execute(array_merge($where_values, $filter_values));
+            }
+        } catch (PDOException $e) {
+            if ($filter_sql === '') {
+                throw $e;
+            }
+            // filter on a column shown but not of the table (column of a join): the module can't be filtered on it
+            labo_log('database', 'Module could not be filtered.', array('generator' => (int) $selector['id'], 'column' => $labo_content_filter['column'], 'error' => $e->getMessage()));
+            exit('ko-request_not_valid (content filter)');
         }
         $rows = $d_rows->fetchAll(PDO::FETCH_ASSOC);
         

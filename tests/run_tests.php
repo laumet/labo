@@ -616,6 +616,19 @@ check('input ai: prompt per language and edit_prompt "true" accepted', strpos($a
 $ai = labo_ai_input_format(array('type' => 'ai', 'as' => 'number'), false);
 check('input ai not editable: no AI data, no button', $ai['type'] === 'number' && !isset($ai['attributes']));
 
+section('Input module (module in a splash)');
+$module_display = '{"1":{"column_name":"name","input":{"type":"text"}},"2":{"column_name":"class_id","input":{"type":"select"}},"3":{"formatting":"newline"}}';
+check('filter on id always accepted', labo_content_filter_column($module_display, 'id') === 'id');
+check('filter on a column shown by the module accepted (json text or array)', labo_content_filter_column($module_display, 'class_id') === 'class_id' && labo_content_filter_column(json_decode($module_display, true), 'name') === 'name');
+check('filter on a column not shown refused (no clue about hidden columns)', labo_content_filter_column($module_display, 'password') === null);
+check('filter column: only a column name', labo_content_filter_column($module_display, 'id` OR 1=1 -- ') === null && labo_content_filter_column($module_display, 'tb.id') === null && labo_content_filter_column($module_display, '') === null && labo_content_filter_column($module_display, array('id')) === null);
+check('filter column: display not valid => only id', labo_content_filter_column('not json', 'name') === null && labo_content_filter_column('not json', 'id') === 'id');
+$_SESSION['authorized_pages'] = array(3 => array(array('generator_id' => 7, 'title' => 'A')), 5 => array(array('generator_id' => '12', 'title' => 'B')));
+check('page of a module: first page of the user showing it', labo_module_page(12) === 5 && labo_module_page(7) === 3 && labo_module_page(99) === null);
+unset($_SESSION['authorized_pages']);
+check('page of a module: no pages in the session => null', labo_module_page(12) === null);
+check('save_row never writes the column of an input module', strpos(file_get_contents($root . '/modules/inc/save_row.php'), "\$i['input']['type'] != 'module'") !== false);
+
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
 exit($labo_tests_failed === 0 ? 0 : 1);

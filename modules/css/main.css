@@ -243,6 +243,32 @@ textarea.json_editor + .field_opener .field_opener_preview { font-family: monosp
 .lab_ai_fields { display: flex; flex-wrap: wrap; gap: 0.3rem; }
 .lab_ai_chip { padding: 0.15rem 0.5rem; border: 1px solid var(--second); border-radius: 1rem; font-size: 0.9rem; color: var(--second); cursor: pointer; }
 .lab_ai_chip:hover { background: var(--second); color: var(--light); }
+/* input module: button opening a module in a splash, the splash and the dock of the reduced splashes (js/module_splash.js) */
+.module_opener { display: inline-block; padding: 0.15rem 0.7rem; border: 1px solid var(--second); border-radius: var(--pad); color: var(--second); cursor: pointer; white-space: nowrap; }
+.module_opener:hover { background: var(--second); color: var(--light); }
+.module_opener.busy { opacity: 0.4; cursor: progress; }
+modulesplash { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; }
+modulesplash[hidden] { display: none; }
+.module_splash_bg { position: absolute; inset: 0; background: var(--second); opacity: 0.85; }
+.module_splash_box { contain: layout; position: relative; width: min(94vw, 90rem); height: 88vh; display: flex; flex-direction: column; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.35) 0 10px 30px; box-sizing: border-box; }
+.module_splash_head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; }
+.module_splash_title { font-size: 1.6rem; font-weight: bolder; }
+.module_splash_tools { display: flex; gap: 0.6rem; }
+.module_splash_tools span { width: 2rem; height: 2rem; background: center / contain no-repeat; cursor: pointer; }
+.module_splash_tools span:hover, .module_splash_tab_close:hover { opacity: 0.7; }
+.module_splash_tools .module_splash_reduce { background-image: url("../icons/reduce.svg"); }
+.module_splash_tools .module_splash_close, .module_splash_tab .module_splash_tab_close { background-image: url("../icons/close.svg"); }
+.module_splash_body { flex: 1 1 auto; overflow: auto; }
+.module_splash_body *:not(sup) { font-size: 1.2rem; }
+/* the boxes fixed on the screen in the editor: in the box of the splash (contain: layout makes it their containing block) */
+modulesplash editingtools.global { top: 0.9rem; right: 6.5rem; }
+modulesplash contentcontainer { position: static; top: auto !important; width: auto; max-height: none !important; }
+modulesplash #counter_rows.counter_table { position: static; width: auto; }
+#module_splash_dock { position: fixed; left: calc(var(--menu-w) + 1vw); right: 5rem; bottom: 0; z-index: 95; display: flex; flex-wrap: wrap-reverse; gap: 0.4rem; pointer-events: none; }
+.module_splash_tab { display: flex; align-items: center; gap: 0.5rem; max-width: 22rem; padding: 0.35rem 0.5rem 0.35rem 0.8rem; background: var(--bg); border: 1px solid var(--second); border-bottom: none; border-radius: var(--pad) var(--pad) 0 0; box-shadow: rgba(0, 0, 0, 0.25) 0 -2px 8px; cursor: pointer; pointer-events: auto; }
+.module_splash_tab:hover { background: var(--second); color: var(--light); }
+.module_splash_tab_text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.module_splash_tab_close { flex: 0 0 1.1rem; height: 1.1rem; background: center / contain no-repeat; }
 .generator-display-translate { flex: 0 0 1.4rem; height: 1.4rem; align-self: center; }
 
 splashfilegalery fileelement[selected] { border: 4px solid greenyellow; }

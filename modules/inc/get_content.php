@@ -21,6 +21,9 @@ switch ($_POST['to_do']) {
 	case 'get_content' :
 		if (strpos($_POST['index'], 'homepage_') !== false) {
 			defineHomePageUser(substr($_POST['index'], 9));
+		} else if (isset($_POST['module_splash'])) {
+			// module opened in a splash by an input module, filtered on a value (js/module_splash.js)
+			labo_module_splash_content($_POST['index']);
 		} else if (isset($page_access) && $page_access['type'] === 'page') {
 			// page_with_modules: the modules of the page the user can view (checked in check_hability.php), in order
 			// one headertab per module, moved to the top bar by js/script.js labSetContent()

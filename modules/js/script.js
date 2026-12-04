@@ -508,7 +508,7 @@ function filterRow (clear = false) {
         }
     }
     // change totalisers values
-    setTotalisers();
+    setTotalisers(filter && filter.input && filter.input.closest('modulesplash') ? labScope(filter.input) : editor);
 }   
 
 // selector made by filterAdapt for the column chosen (checkboxes, radio, options of a select, one checkbox), null if none
@@ -798,7 +798,7 @@ function saveRow (toSaveButton) {
 
         }
 
-        if (row.indexOf('new_row') != -1 && editor.querySelectorAll('.save_row.clickable:not(.not)').length > 1) {
+        if (row.indexOf('new_row') != -1 && labScope(toSaveButton).querySelectorAll('.save_row.clickable:not(.not)').length > 1) {
             if (!confirm('Attention ! En validant une ligne nouvellement créée, vous perdrez les modifications faites sur les autres lignes ! Voulez-vous continuer ?')) {
                 return;
             }
@@ -998,7 +998,7 @@ function defineToSave (r, el = null) {
             }
         }
     }
-    setTotalisers();
+    setTotalisers(el != null && el.closest && el.closest('modulesplash') ? labScope(el) : editor);
 }
 
 let filter = false;
@@ -1203,7 +1203,7 @@ labOn('change', 'filter input', (el) => {
 // (addRow, saveRow, editFileList, getPdf, tableExport...); only in the editor and the splash (the global
 // splashcloser and the buttons of the top bar have their own listeners and no function attribute)
 labOn('click', ':is(add, save, edit, editrow, refresh, remove, restore, splashcloser, exit, home, locked, unlocked, .other_buttons)[function]', (el, e) => {
-    if (!el.closest('editor, splashanchor, splashcontainer')) { return; }
+    if (!el.closest('editor, splashanchor, splashcontainer, modulesplash')) { return; }
     if (el.parentElement.tagName != 'A') {
         e.stopPropagation();
         e.preventDefault();
@@ -1402,8 +1402,9 @@ function labShowModule (key) {
     try { sessionStorage.setItem('module_tab_' + generator, key); } catch (e) {}
 }
 
-function setTotalisers () {
-    let totalisers = editor.querySelectorAll('totaliser[totalfromcolumn]');
+// scope: the editor, or the module of a module splash (js/module_splash.js)
+function setTotalisers (scope = editor) {
+    let totalisers = scope.querySelectorAll('totaliser[totalfromcolumn]');
     if (totalisers.length > 0) {
         totalisers.forEach(t => {
             let c = t.getAttribute('column');
@@ -1439,7 +1440,7 @@ function setTotalisers () {
             }
         })
     }
-    let counters = editor.querySelectorAll('totaliser[totalrows]');
+    let counters = scope.querySelectorAll('totaliser[totalrows]');
     if (counters.length > 0) {
         counters.forEach(c => {
             c.textContent = labScope(c).querySelectorAll('row:not(.hidden)').length;
@@ -1543,7 +1544,7 @@ function editFileList (b) {
     console.log('start editing file list', b);
     // get actual content of file list
     if (b.dataset.file_list_id == null) { return; }
-    let fl = editor.querySelector('#' + b.dataset.file_list_id);
+    let fl = labScope(b).querySelector('#' + b.dataset.file_list_id);
     if (fl == null) { return; }
 
     // prepare splash
