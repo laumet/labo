@@ -826,18 +826,29 @@ check('person: module (text_id person, logical delete, sa)', $pe_def['rows']['pe
 check('person: no longer in the core', !is_file($root . '/inc/person_functions.php') && strpos(file_get_contents($root . '/account/inc/first_setup.php'), 'labo_person') === false);
 
 $sc_tables = array_keys($pe_def['tables']);
-check('school: 14 tables, one module for each table', count($sc_tables) === 14 && count($pe_def['rows']) === 14
+check('school: 15 tables, 18 modules (one for each table, Identity of the students and of the team, guardians and comments of the page Students), 4 pages',
+	count($sc_tables) === 15 && count($pe_def['rows']) === 18 && count($pe_def['pages']) === 4
 	&& count(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === 0);
 $sc_bad = array();
 foreach ($pe_def['rows'] as $sc_id => $sc_row) {
 	$sc_cols = array_keys($pe_def['tables'][$sc_row['table_name']]);
 	foreach (json_decode($sc_row['display'], true) as $sc_e) {
-		if (!in_array($sc_e['column_name'], $sc_cols, true)) { $sc_bad[] = $sc_id . '.' . $sc_e['column_name']; }
+		// a column of the table, a base column or a column of request_select (joined table, alias)
+		$sc_selected = preg_match('/(?:\\.|\\bAS\\s+)' . preg_quote($sc_e['column_name'], '/') . '\\b/', (string) $sc_row['request_select']) === 1;
+		if (!in_array($sc_e['column_name'], $sc_cols, true) && !in_array($sc_e['column_name'], array('creation_date', 'id'), true) && !$sc_selected) { $sc_bad[] = $sc_id . '.' . $sc_e['column_name']; }
 		$sc_t = $sc_e['input']['table'] ?? '';
 		if ($sc_e['input']['type'] === 'db_selector' && strpos($sc_t, '(') === 0 && strpos($sc_t, 'logical_delete') === false) { $sc_bad[] = $sc_id . '.' . $sc_e['column_name'] . ' (logical_delete)'; }
 	}
 }
-check('school: every column of a display is a column of its table, sub-query selectors have logical_delete', $sc_bad === array());
+check('school: every column of a display is a column of its table or of request_select, sub-query selectors have logical_delete', $sc_bad === array());
+$sc_save_of = array('school_student_identity' => 'student_identity', 'school_team_identity' => 'team_identity', 'school_student_guardians' => 'student_guardian', 'school_student_comments' => 'student_comment');
+check('school: the modules showing two tables have their save action (the fields of the other table written with it)', count(array_filter($sc_save_of, function ($a, $r) use ($pe_def, $root) {
+	return $pe_def['rows'][$r]['save_include'] !== 'school:' . $a || labo_save_action_file('school:' . $a, $root) === null; }, ARRAY_FILTER_USE_BOTH)) === 0);
+check('school: pages Students (Identity, guardians, adult referents, comments) and Educational team, rights given later',
+	array_column($pe_def['pages']['students']['modules'], 0) === array('school_student_identity', 'school_student_guardians', 'school_child_staff', 'school_student_comments')
+	&& $pe_def['pages']['educational_team']['modules'][0][0] === 'school_team_identity');
+check('school: comments encrypted, author set by the server and only the author changes a comment', isset($pe_def['tables']['school_child_comment']['comment_enc'])
+	&& strpos(file_get_contents($root . '/plugins/school/save_student_comment.php'), "exit('ko-comment_not_yours')") !== false && labo_t('comment_not_yours') !== 'comment_not_yours');
 $sc_order = true;
 foreach ($pe_def['keys'] as $sc_table => $sc_keys) {
 	foreach ($sc_keys as $sc_k) {
@@ -851,6 +862,26 @@ $sc_date = createInput(array('column_name' => 'start_date', 'input' => array('ty
 check('date input: browser date picker, value YYYY-MM-DD', strpos($sc_date, 'type="date"') !== false && strpos($sc_date, 'value="2026-08-17"') !== false
 	&& strpos(file_get_contents($root . '/modules/js/generator-display-editor.js'), "'date'") !== false);
 
+section('Search of the top bar (modules/inc/search_functions.php)');
+require_once $root . '/modules/inc/search_functions.php';
+check('search: text made single-spaced and trimmed, too short refused', labo_search_query("  Du   pont ") === 'Du pont' && labo_search_query(' a ') === null && labo_search_query(array('x')) === null
+	&& mb_strlen(labo_search_query(str_repeat('é', 100))) === LABO_SEARCH_MAX_LENGTH);
+check('search: words for LIKE, % _ \\ escaped, at most 4', labo_search_words('a%b c_d') === array('%a\\%b%', '%c\\_d%') && count(labo_search_words('a b c d e f')) === 4);
+check('search: filters of a page read from POST (generator id => column, value), others refused',
+	labo_search_post_filters(array('filters' => '{"12":["child_id",5],"x":["a",1],"13":["a"],"14":[["a"],1]}')) === array(12 => array('column' => 'child_id', 'value' => '5'))
+	&& labo_search_post_filters(array('filters' => 'nope')) === array() && labo_search_post_filters(array()) === array());
+$se_get = file_get_contents($root . '/modules/inc/get_content.php');
+check('search: each module of a page gets its filter or none (a filter never stays for the next module)', substr_count($se_get, '$labo_content_filter = ') === 2 && strpos($se_get, 'labo_search_post_filters($_POST)') !== false);
+check('search: action search, field in the top bar only if a plugin offers it, texts', strpos(file_get_contents($root . '/modules/labo_actions.php'), "case 'search'") !== false
+	&& strpos(file_get_contents($root . '/modules/inc/top_bar.php'), 'labo_search_available(') !== false
+	&& count(array_filter(array('search.open', 'search.placeholder', 'search.none', 'search.filtered', 'search.show_all'), function ($k) { return labo_t($k) === $k; })) === 0);
+require_once $root . '/plugins/school/search.php';
+$se_values = array();
+check('school search: every word in one of the columns, one placeholder per use', labo_school_search_where(array('%a%', '%b%'), array('p.lastname', 'p.firstname'), 'c', $se_values)
+	=== '(p.lastname LIKE :c0_0 OR p.firstname LIKE :c0_1) AND (p.lastname LIKE :c1_0 OR p.firstname LIKE :c1_1)' && count($se_values) === 4);
+check('school search: filters of a child on the modules of the child (Identity: the person)', labo_school_child_filters(3, 9)['school_student_identity'] === array('id', 9)
+	&& labo_school_child_filters(3, 9)['school_student_comments'] === array('child_id', 3) && count(labo_school_child_filters(3, 9)) === 7);
+
 section('Plugin keys and take-over (modules/inc/plugin_install.php)');
 $pk_errors = array();
 $pk = labo_plugin_table_keys('t', array(array('unique' => array('a', 'b')), array('foreign' => 'a', 'references' => 'users', 'on_delete' => 'cascade')), array('id', 'a', 'b'), $pk_errors);
@@ -861,6 +892,24 @@ check('keys: unknown column, bad table, bad on_delete, unknown kind refused', co
 check('keys: a plain table has none', labo_plugin_table_sql('t', array('a' => 'INT')) === 'CREATE TABLE IF NOT EXISTS `t` (' . LABO_BASE_COLUMNS . "\n\t`a` INT,\n\tPRIMARY KEY (id)\n)" . LABO_TABLE_OPTIONS);
 check('take-over: shown in the plan and counted as a change', strpos(file_get_contents($root . '/modules/inc/plugin_install.php'), "\$state = \$db_row === null && isset(\$adoptable[\$id]) ? 'adopt'") !== false
 	&& labo_t('plugins.row_adopt') !== 'plugins.row_adopt');
+
+$pp_dir = sys_get_temp_dir() . '/labo_pp_' . getmypid();
+@mkdir($pp_dir . '/plugins/pp', 0777, true);
+file_put_contents($pp_dir . '/plugins/pp/generator_rows.json', json_encode(array('rows' => array('m' => array('title' => 'M', 'table_name' => 't', 'display' => array())),
+	'pages' => array('ok' => array('title' => array('en' => 'P'), 'modules' => array('m', array('row' => 'm', 'title' => 'On the page'))), 'Bad slug' => array('title' => 'x', 'modules' => array('m')),
+		'unknown' => array('title' => 'x', 'modules' => array('nope')), 'untitled' => array('modules' => array('m'))))));
+$pp_def = labo_plugin_definition('pp', $pp_dir);
+check('plugin pages: title per language, modules with a title on the page; bad slug, unknown module, no title refused',
+	$pp_def['pages']['ok']['modules'] === array(array('m', ''), array('m', 'On the page')) && $pp_def['pages']['ok']['title'] === '{"en":"P"}' && count($pp_def['errors']) === 4);
+@unlink($pp_dir . '/plugins/pp/generator_rows.json'); @rmdir($pp_dir . '/plugins/pp'); @rmdir($pp_dir . '/plugins'); @rmdir($pp_dir);
+check('save actions: $save_after_write called in the transaction of the row, before its scope check', strpos(file_get_contents($root . '/modules/inc/save_row.php'), '$save_after_write($db, $written_id, $update)') !== false
+	&& strpos(file_get_contents($root . '/modules/inc/save_row.php'), '$save_after_write($db') < strpos(file_get_contents($root . '/modules/inc/save_row.php'), 'labo_row_in_scope($db, $generator, $written_id)'));
+require_once $root . '/modules/inc/save_related.php';
+$_POST = array('a' => 'x', 'b' => 'y', 'c' => 'z');
+$sr_inputs = array(array('column_name' => 'a', 'input' => array('type' => 'text')), array('column_name' => 'b', 'input' => array('type' => 'display')), array('column_name' => 'z', 'input' => array('type' => 'text')));
+check('save actions: a field taken out of the inputs only if the user may edit it (not read only, not hidden by the roles)',
+	labo_save_take_field($sr_inputs, 'a') === 'x' && labo_save_take_field($sr_inputs, 'b') === null && labo_save_take_field($sr_inputs, 'c') === null && count($sr_inputs) === 1);
+$_POST = array();
 
 section('Maintenance (maintenance/maintenance_tasks.php)');
 require_once $root . '/maintenance/maintenance_tasks.php';

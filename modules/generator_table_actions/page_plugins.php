@@ -63,6 +63,13 @@ foreach ($plans as $plan) {
 <?php } ?></li>
 <?php } ?>
 		</ul>
+<?php } if (count($plan['pages']) > 0) { ?>
+		<h3><?php echo labo_t('plugins.pages'); ?></h3>
+		<ul>
+<?php foreach ($plan['pages'] as $slug => $pg) { ?>
+			<li><b><?php echo $h(labo_text($pg['title'])); ?></b> (<?php echo $h($slug) . ', ' . (int) $pg['modules'] . ' ' . labo_t('plugins.page_modules'); ?>): <?php echo labo_t('plugins.page_' . $pg['state']); ?></li>
+<?php } ?>
+		</ul>
 <?php } if ($plan['has_file'] && count($plan['errors']) === 0 && $plan['todo'] > 0) { ?>
 		<form id="<?php echo $h($form_id); ?>">
 			<input type="hidden" name="token" value="<?php echo $h($_SESSION['plugins_token']); ?>">

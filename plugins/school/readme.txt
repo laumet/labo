@@ -7,7 +7,9 @@ project): scope on writes ("Scope of the writes"), encryption of the _enc
 columns ("Encryption"), audit log, content history, columns per role and
 ROLE=> values ("Columns per role").
 
-Files: generator_rows.json (tables and modules of the plugin), this readme.
+Files: generator_rows.json (tables, modules and pages of the plugin), search.php
+(search of the top bar), save_*.php (save actions of the modules showing two
+tables), .htaccess (folder closed to the web), this readme.
 
 Installation
 ------------
@@ -19,7 +21,8 @@ Module "Plugins" (super-admins): the plan of the plugin school, Install.
   the plugin already has this module as a line of the application: Install
   takes it over ("will be taken over by the plugin"), then updates it like
   a line of the plugin. Its page and its rights are kept;
-- the school_* tables (with their keys) and their 13 modules are added;
+- the school_* tables (with their keys), their modules and the pages
+  Students, Educational team, School settings and Persons are added;
 - page_with_modules: put a new module on a page and give its rights on the
   page "Modules and rights".
 
@@ -81,6 +84,60 @@ Not built: the totals and percentages of an engagement (Nb leçons %, Total
 en %, Total coll. socio-péd. h, Pourcentage coll. classe %, Total EJC h, EJC
 pourcentage %, Total coll. et EJC %, Total tout %): computed, never stored,
 formulas to give; bus (routes, drivers, stops): later, if needed.
+
+Pages
+-----
+
+Created by Install (page_with_modules) with the rights of the super-admins;
+give the other roles theirs on the page "Modules and rights". A page already
+there (same slug) is kept as it is.
+- Students (students): Identity, Parents and legal guardians, Adult
+  referents, Comments;
+- Educational team (educational_team): Identity, Training and diplomas,
+  Engagements, Class assignments;
+- School settings (school_settings): years, sites, classes, functions,
+  posts, enrolments, and the plain modules children, staff, guardians;
+- Persons (person): super-admins only (erasing a person, duplicates).
+Only the super-admins have the page Persons: everything the other users need
+is edited on Students and Educational team.
+
+Modules showing two tables (save actions, readme of the project "Save actions
+writing other tables"), one save and one transaction:
+- Identity of the students (school_student_identity, table person joined to
+  school_child): the person fields, entry and leaving dates, the class (read
+  only: last enrolment). Add: a new person and their child line;
+  save_student_identity.php. No delete (leaving date; erasing: Persons);
+- Identity of the team (school_team_identity, person joined to school_staff):
+  the person fields and the staff fields; save_team_identity.php;
+- Parents and legal guardians (school_student_guardians, school_guardian with
+  the person of the guardian): new link without a guardian chosen => a new
+  person (a last name is needed); an existing guardian chosen (the parent of a
+  sibling) => the link only; changing a link updates the person of the
+  guardian (a parent of two children: changed once for both). The list of
+  existing guardians shows only people who are already guardians;
+  save_student_guardian.php;
+- Comments (school_student_comments, table school_child_comment: child,
+  comment_enc, author_user_id): everyone with the module adds comments; the
+  author (logged-in user) and the date are written by the server; only the
+  author can change a comment; no delete; newest first;
+  save_student_comment.php.
+On a page opened by the search, a new guardian, referent or comment gets the
+child of the page.
+
+Search of the top bar
+---------------------
+
+search.php (readme of the project, "Search of the top bar"): persons by last
+name and first name, the staff also by visa; one result per role:
+- child (with their last class): the page Students (module Identity; else
+  the page with the module Children), filtered on the child;
+- staff: the page Educational team (module Identity; else the module Staff),
+  filtered on the staff member;
+- guardian ("Guardian of ..."): the page Students of the child, tab Parents
+  and legal guardians;
+- a person without these roles: the module Persons.
+The first page of the menu with the module is opened. An erased person
+(erased_on) is never found.
 
 Rights (rows: request_where of the modules; columns: "roles" in display):
 - direction: everything;

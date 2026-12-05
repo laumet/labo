@@ -2076,6 +2076,12 @@ function defineEmptyRow ($generator_index, $generator_content = false)
         
         $display_mode = $selector['form'];
 
+        // module filtered on a row (page opened by the search of the top bar, js/script.js labSearchFilters): the new row
+        // gets the value of the filter (e.g. the child of the page), a column the module shows (labo_content_filter_column)
+        $prefill = isset($_POST['prefill']) && is_string($_POST['prefill']) ? json_decode($_POST['prefill'], true) : null;
+        $prefill_column = is_array($prefill) && count($prefill) === 2 && isset($prefill[1]) && is_scalar($prefill[1]) && ($prefill[0] ?? null) !== 'id'
+            ? labo_content_filter_column($format, $prefill[0] ?? null) : null;
+
         $id_row  = 'new_row_' . intval(microtime(true) * 1000);
         $content .= '<row id="row_' . $id_row . '"';
         if ($selector['form'] == 'column') {
@@ -2102,7 +2108,7 @@ function defineEmptyRow ($generator_index, $generator_content = false)
                             break;
                     }
                 } else {
-                    $input_value = '';
+                    $input_value = $prefill_column !== null && isset($format_value['column_name']) && $format_value['column_name'] === $prefill_column ? (string) $prefill[1] : '';
 
                     // maybe input use other elements from row
                     if (isset($format_value['input']['request_values'])) {

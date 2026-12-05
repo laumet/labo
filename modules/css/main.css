@@ -38,6 +38,23 @@ body {background: var(--bg); position:relative; height: 100%;}
 .bar_scroll:hover { background: rgba(103, 174, 170, 0.2); }
 #bar_modules_box.more_left .bar_scroll_left, #bar_modules_box.more_right .bar_scroll_right { display: block; }
 #bar_see_as, #labo_bar .lang_switcher, #bar_exit { flex: 0 0 auto; }
+/* search of the top bar (js/search.js): a field on a screen, a magnifier opening the field under the bar on a phone */
+#bar_search { flex: 0 1 14rem; min-width: 8rem; position: relative; }
+#bar_search_open { display: none; }
+#bar_search_input { width: 100%; padding: 0.35rem 0.5rem 0.35rem 1.9rem; color: var(--dark); background: var(--light) url(../icons/search.svg) 0.5rem center / 1rem no-repeat;
+  border: 1px solid var(--bar-color); border-radius: 0.4rem; font-size: 0.95rem; }
+#bar_search_results { position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 31; width: max(100%, 22rem); max-height: 60vh; overflow-y: auto;
+  background: var(--light); color: var(--dark); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.3) 0 6px 18px; }
+#bar_search_results[hidden] { display: none; }
+.bar_search_item { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.55rem 0.8rem; cursor: pointer; border-bottom: 1px solid var(--bg); }
+.bar_search_item span { font-size: 85%; opacity: 0.75; }
+.bar_search_item:hover, .bar_search_item[aria-selected="true"] { background: rgba(103, 174, 170, 0.18); }
+.bar_search_none { padding: 0.7rem 0.8rem; opacity: 0.75; }
+/* page opened by a search: filtered on the row found, a button shows all the rows again */
+.search_filtered { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 3rem 0.8rem 0; padding: 0.5rem 0.8rem; background: rgba(103, 174, 170, 0.18); border-radius: var(--pad); }
+.search_filtered_detail { opacity: 0.75; }
+.search_filtered_detail:not(:empty)::before { content: "· "; }
+.search_filtered button { margin-left: auto; padding: 0.3rem 0.8rem; color: var(--light); background: var(--second); border: 0; border-radius: 0.4rem; cursor: pointer; }
 /* settings button and its panel: only on a phone (below); on a screen the panel is not a box, its content stays in the bar */
 #bar_settings { display: none; }
 #bar_settings_panel { display: contents; }
@@ -407,6 +424,14 @@ row.highlighted {background-color : var(--main);}
   #bar_plugins { gap: 0.2rem; }
   .bar_scroll { display: none !important; }
   #labo_bar headertab { display: flex; align-items: center; min-height: 2.5rem; }
+  #bar_search { flex: 0 0 2.75rem; min-width: 0; position: static; }
+  #bar_search_open { display: block; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; cursor: pointer; background: var(--bar-color);
+    mask: url(../icons/search.svg) center / 1.5rem no-repeat; -webkit-mask: url(../icons/search.svg) center / 1.5rem no-repeat; }
+  #labo_bar.search_open #bar_search_open { background: var(--dark); }
+  #bar_search_input { display: none; position: fixed; top: calc(var(--bar) + 0.4rem); left: 0.5rem; width: calc(100vw - 1rem); z-index: 31; min-height: 2.75rem; font-size: 1rem; }
+  #labo_bar.search_open #bar_search_input { display: block; }
+  #bar_search_results { position: fixed; top: calc(var(--bar) + 3.6rem); left: 0.5rem; right: auto; width: calc(100vw - 1rem); }
+  .bar_search_item { min-height: 2.75rem; justify-content: center; }
   #bar_settings { display: block; flex: 0 0 2.75rem; height: 2.75rem; padding: 0; border: 0; cursor: pointer; background: var(--bar-color);
     mask: url(../icons/settings.svg) center / 1.7rem no-repeat; -webkit-mask: url(../icons/settings.svg) center / 1.7rem no-repeat; }
   #labo_bar.settings_open #bar_settings { background: var(--dark); }

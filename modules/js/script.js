@@ -341,6 +341,7 @@ function addRow (toAddButton) {
     f.append('to_do', 'get_empty_row');
     f.append('index', t);
     labAppendPage(f, toAddButton);
+    if (labSearchFilters[t] != undefined) { f.append('prefill', JSON.stringify(labSearchFilters[t])); }
     if ( sp != null) {
         f.append('splash', true)
     }
@@ -1605,12 +1606,58 @@ function setTotalisers (scope = editor) {
     }
 }
 
+// SEARCH OF THE TOP BAR (js/search.js): the page of a result is loaded with its modules filtered on the row found
+// labSearchPending: result waiting for its page (index of the menu entry, filters, module of the row, label)
+let labSearchPending = null;
+// filters of the page shown (generator id => [column, value]): a new row of a filtered module gets the value (addRow)
+let labSearchFilters = {};
+
+// labSearchCurrent: result the page shown is filtered on; labSearchFresh: just chosen (else the same page loaded again)
+let labSearchCurrent = null;
+let labSearchFresh = false;
+
+function labSearchTake (b) {
+    let s = labSearchPending;
+    labSearchPending = null;
+    labSearchFresh = s != null && s.index == b;
+    if (labSearchFresh) { labSearchCurrent = s; return s; }
+    // the same page loaded again (e.g. after a new row is saved): it stays filtered
+    if (labSearchCurrent != null && labSearchCurrent.index == b && b == generator) { return labSearchCurrent; }
+    labSearchCurrent = null;
+    return null;
+}
+
+// the page shows the result: tab of the module of the row, a bar "shown only: name, detail" with a button to show all the rows
+function labSearchShown (s) {
+    // the tab of the module of the row when the result is chosen; the tab of the user when the page is loaded again
+    if (labSearchFresh) { labShowModule('module_' + s.module); }
+    let bar = document.createElement('div');
+    bar.className = 'search_filtered';
+    let text = document.createElement('span');
+    labSetText(text, 'search.filtered');
+    let name = document.createElement('strong');
+    name.textContent = s.label;
+    let detail = typeof s.detail == 'object' && s.detail !== null ? labPickLang(s.detail) : s.detail;
+    let more = document.createElement('span');
+    more.className = 'search_filtered_detail';
+    more.textContent = detail ? detail : '';
+    let all = document.createElement('button');
+    all.type = 'button';
+    labSetText(all, 'search.show_all');
+    all.addEventListener('click', () => { labSearchCurrent = null; setTable(generator); });
+    bar.append(text, ' ', name, more, all);
+    editor.prepend(bar);
+}
+
 function setTable(b, seeAs = null) {
     console.log('get_table', b)
+    let search = labSearchTake(b);
     let f = new FormData();
     f.append('to_do', 'get_content');
     f.append('index', b);
     if (seeAs !== null) { f.append('see_as', seeAs); }
+    if (search !== null) { f.append('filters', JSON.stringify(search.filters)); }
+    labSearchFilters = search !== null && search.filters ? search.filters : {};
     ajaxPost(labSwapUrl, f, function (r) {
         if (r == 'ko-not_logged') {
             window.location.href = '';
@@ -1621,6 +1668,7 @@ function setTable(b, seeAs = null) {
             labSetContent(r.substr(3));
             wrapper = editor.querySelector('wrapper');
             setEditor();
+            if (search !== null) { labSearchShown(search); }
         } else {
             console.log(r);
             throwMessage(r.substr(3));

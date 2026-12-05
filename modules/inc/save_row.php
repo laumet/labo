@@ -94,6 +94,7 @@ if (is_array($inputs)) {
 if ($generator['save_include'] != null &&
 	$generator['save_include'] != '') {
 	require_once __DIR__ . '/save_actions.php';
+	require_once __DIR__ . '/save_related.php';
 	$save_action_file = labo_save_action_file($generator['save_include']);
 	if ($save_action_file === null) {
 		exit('ko-save_include_file_not_found');
@@ -234,6 +235,16 @@ if (is_countable($inputs) && count($inputs) > 0) {
 			exit('ko-fail_writing_in_db');
 		}
 		$written_id = $update ? $_POST['row_id'] : $db->lastInsertId();
+		// save action with $save_after_write: the other tables of the row (e.g. the child line of a new person), in this
+		// transaction (modules/inc/save_related.php); true, or a ko- answer and nothing is written
+		if (isset($save_after_write) && is_callable($save_after_write)) {
+			$after_write = $save_after_write($db, $written_id, $update);
+			if ($after_write !== true) {
+				$db->rollBack();
+				labo_audit_release($db);
+				exit(is_string($after_write) && strpos($after_write, 'ko-') === 0 ? $after_write : 'ko-fail_writing_in_db');
+			}
+		}
 		if (!labo_row_in_scope($db, $generator, $written_id)) {
 			$db->rollBack();
 			labo_row_scope_refused($generator, $written_id, $update ? 'update out of the scope' : 'insert out of the scope');

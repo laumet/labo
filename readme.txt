@@ -228,7 +228,8 @@ Nothing is installed automatically. A super-admin (sa) opens the module
 - "orders_list" is the fixed id of the row: don't change it later;
 - a row you edited in LABO is replaced only if you tick its box;
 - Uninstall hides the rows; nothing is deleted. Install shows them again;
-- in page_with_modules, choose the page and the rights of the new rows.
+- in page_with_modules, choose the page and the rights of the new rows, or let
+  the plugin bring its pages (below).
 
 Column types: INT, BIGINT, DOUBLE, DATE, DATETIME, TIME, TEXT, LONGTEXT,
 VARCHAR(n), DECIMAL(n,n), with NULL / NOT NULL and DEFAULT.
@@ -239,6 +240,15 @@ Keys of a new table: "@keys" in its columns (checked, never free SQL):
 A row with a text_id that a line of the application already has (made before
 the plugin existed) is taken over by Install instead of added twice: it
 becomes the line of the plugin, then is updated like one.
+Pages (page_with_modules only): "pages" next to "rows", by slug:
+	"pages": {
+	  "students": { "title": {"en": "Students", "fr": "Élèves"}, "icon": "person", "tab_order": 20,
+	    "modules": [ "orders_list", {"row": "other_row", "title": {"en": "Title on this page"}} ] }
+	}
+Install creates a page that doesn't exist yet (same slug: kept as it is, its
+modules never changed), its modules in order (a title on the page if given)
+and all the rights of the super-admins on them; the other roles get theirs on
+the page "Modules and rights".
 The code is in modules/inc/plugin_install.php.
 
 Modules without table
@@ -423,11 +433,45 @@ Top bar
 
 modules/inc/top_bar.php: logo (width of the menu), plugin buttons (hook
 labo_menu_top.php, left out when no plugin writes one),
-modules of the open page, see as, languages, log out.
+modules of the open page, search (only if a plugin offers one, see "Search of
+the top bar"), see as, languages, log out.
 The module tabs have no scrollbar: when some are hidden, the side where they
 are fades out and shows an arrow (click: move the tabs); the mouse wheel over
 the tabs moves them (Ctrl + wheel zooms the bar), js/script.js
 labBarModulesScroll.
+
+Search of the top bar
+---------------------
+
+A field before "see as" and the languages (a magnifier on a phone) that finds
+rows and opens the page that shows them. Files: modules/inc/search_functions.php,
+modules/inc/search.php (to_do = search), js/search.js; the page is loaded by
+js/script.js setTable with the filters of the result (labSearchTake,
+labSearchShown).
+- the rows come from the plugins: plugins/<name>/search.php defines
+  labo_search_<name>($db, $q), a list of results (label, detail, module: text_id
+  of the module of the row, row: its id, filters: text_id => [column, value]
+  for the modules of the page). Used only when the lines of the plugin are
+  installed (generator.source_plugin); the field is not shown without one;
+- 2 characters or more, after a pause; words: each one must be found
+  (labo_search_words gives them escaped for LIKE); at most 20 results;
+- rights: a result is kept only if the user has the module (session
+  authorizations) and the row is one the module shows to the user (scope:
+  request_where, request_values, row_scope.php). Asked to the server at each
+  search, never a list of names sent in advance: a user only finds the rows
+  they may see. The search is not written in the audit log; the page opened
+  is, as any view;
+- page opened: page_with_modules, the first page of the menu with the module
+  of the row; single_generator_per_page, the module. Each module of the page
+  with a filter shows only its rows (a filter on a column the module doesn't
+  show is refused, labo_content_filter_column), the tab of the module of the
+  row is shown, a bar "Shown only: ..." has a button "Show all"; the page
+  loaded again (a new row saved) stays filtered, on the tab of the user; a new
+  row of a filtered module gets the value of its filter (e.g. the child);
+- a result can give targets (modules in order of preference) instead of
+  module and row: the first one the user can open is used;
+- encrypted columns can't be searched.
+Example: plugins/school/search.php (persons as child, staff, guardian).
 
 Events of the page (event delegation)
 -------------------------------------
@@ -1068,6 +1112,19 @@ with a .htaccess "Require all denied". An installation made before this rule:
 	php maintenance/upgrade_save_include.php
 
 (with the DB_* variables, see the top of the script)
+
+Save actions writing other tables: a module can show the columns of two
+tables (request_from joins the other one, e.g. a person and its child line).
+Its save action takes the fields of the other table out of the inputs
+(labo_save_take_field: only a field the user may edit, never one hidden by the
+roles or read only) and defines
+	$save_after_write = function ($db, $written_id, $update) { ... return true; };
+save_row.php calls it in the transaction of the row, just after the row is
+written and before its scope check: it writes the other table with
+labo_save_related($db, $table, $row_id or null, $values, $generator_id) (only
+its columns, _enc encrypted, empty date or number NULL, audit log and content
+history) and returns true, or a ko- answer and nothing is written.
+modules/inc/save_related.php; examples: plugins/school/save_*.php.
 
 Sign-in rules
 -------------

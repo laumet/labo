@@ -70,6 +70,10 @@ switch ($_POST['to_do']) {
 		// audit log and content history, read only, super-admins (modules/inc/audit_view_functions.php)
 		include 'inc/audit_view.php';
 		break;
+	case 'search' :
+		// search of the top bar: rows given by the plugins (modules/inc/search_functions.php)
+		include 'inc/search.php';
+		break;
 	case 'audit_event' :
 		// event done in the browser (export), written in the audit log
 		include 'inc/audit_event.php';

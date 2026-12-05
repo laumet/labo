@@ -5,6 +5,8 @@ require_once 'inc/check_hability.php';
 
 require_once 'inc/constructor_swap_functions.php';
 
+require_once 'inc/search_functions.php';
+
 $content = '';
 $display_mode = '';
 $see_as = false;
@@ -20,6 +22,9 @@ $audit_see_as = $see_as && $see_as['id'] != $_SESSION['user']['id'] ? (int) $see
 if ($audit_see_as !== null && $_POST['to_do'] === 'get_content') {
 	labo_audit($db, 'see_as', array('see_as_user_id' => $audit_see_as, 'generator_id' => is_numeric($_POST['index']) ? $_POST['index'] : null));
 }
+
+// page opened by the search of the top bar: modules filtered on the row found (generator id => column, value)
+$search_filters = labo_search_post_filters($_POST);
 
 switch ($_POST['to_do']) {
 	case 'get_content' :
@@ -45,11 +50,13 @@ switch ($_POST['to_do']) {
 				// page id on each module: the row actions send it with the module id (js/script.js labAppendPage)
 				$content .= '<module index="' . (int) $module['generator_id'] . '" page="' . (int) $page_access['page_id'] . '" key="module_' . (int) $module['generator_id'] . '"';
 				$content .= $i_module > 0 ? ' class="hidden">' : '>';
+				$labo_content_filter = isset($search_filters[(int) $module['generator_id']]) ? $search_filters[(int) $module['generator_id']] : null;
 				defineContent($module['generator_id']);
 				labo_audit_module_view($db, $module['generator_id'], 'view', null, $audit_see_as);
 				$content .= '</module>';
 			}
 		} else {
+			$labo_content_filter = ctype_digit((string) $_POST['index']) && isset($search_filters[(int) $_POST['index']]) ? $search_filters[(int) $_POST['index']] : null;
 			defineContent($_POST['index']);
 			labo_audit_module_view($db, $_POST['index'], 'view', null, $audit_see_as);
 		}

@@ -47,10 +47,14 @@ function tables () {
 	sort($tables, SORT_STRING);
 	return $tables;
 }
-// empty the test database: only the LABO tables (children first)
+// empty the test database: only the LABO tables (children first) and the tables of the plugin school
 function reset_test_db () {
 	global $db;
 	$db->exec('SET FOREIGN_KEY_CHECKS = 0');
+	// tables of the plugin school (plugins/school/generator_rows.json)
+	foreach ($db->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE "school\\_%"')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+		$db->exec('DROP TABLE IF EXISTS `' . $t . '`');
+	}
 	foreach (array('person', 'content_history', 'audit_log', 'module_permissions', 'page_modules', 'pages', 'users', 'roles', 'generator', 'labo_settings', 'base', 'test_items') as $t) {
 		$db->exec('DROP TABLE IF EXISTS ' . $t);
 	}
@@ -129,15 +133,53 @@ check('plugin school: the old line is the line of the plugin (same id, updated),
 check('plugin school: person.user_id unique and linked to users', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name = "person" AND referenced_table_name = "users"') === 1
 	&& (int) value('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = "person" AND index_name = "person_user_id" AND non_unique = 0') === 1);
 $sc_tables = array_keys(labo_plugin_definition('school', $sc_root)['tables']);
-check('plugin school: all its tables created, 14 modules', count(array_intersect($sc_tables, tables())) === 14
-	&& (int) value('SELECT COUNT(*) FROM generator WHERE source_plugin = "school"') === 14);
-check('plugin school: foreign keys of the school tables', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name LIKE "school\\_%"') === 19);
+check('plugin school: all its tables created, 18 modules', count(array_intersect($sc_tables, tables())) === 15
+	&& (int) value('SELECT COUNT(*) FROM generator WHERE source_plugin = "school"') === 18);
+check('plugin school: pages Students, Educational team, School settings, Persons created with their modules and the rights of sa',
+	$db->query('SELECT g.text_id FROM page_modules pm JOIN pages p ON p.id = pm.page_id JOIN generator g ON g.id = pm.generator_id WHERE p.slug = "students" ORDER BY pm.position')->fetchAll(PDO::FETCH_COLUMN)
+		=== array('school_student_identity', 'school_student_guardians', 'school_child_staff', 'school_student_comments')
+	&& (int) value('SELECT COUNT(*) FROM pages WHERE slug IN ("students", "educational_team", "school_settings", "person")') === 4
+	&& (int) value('SELECT COUNT(*) FROM module_permissions mp JOIN roles r ON r.id = mp.role_id JOIN generator g ON g.id = mp.generator_id WHERE r.role_short_name = "sa" AND g.source_plugin = "school" AND mp.can_view = 1') === 18
+	&& value('SELECT pm.title FROM page_modules pm JOIN generator g ON g.id = pm.generator_id WHERE g.text_id = "school_child_staff" AND pm.title IS NOT NULL') === '{"en":"Adult referents","fr":"Adultes référents","de":"Bezugspersonen"}');
+check('plugin school: foreign keys of the school tables', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name LIKE "school\\_%"') === 21);
 $db->exec('INSERT INTO person (lastname, firstname) VALUES ("Test", "Staff")');
 $sc_person = (int) $db->lastInsertId();
 $db->exec('INSERT INTO school_staff (person_id, visa) VALUES (' . $sc_person . ', "TS")');
 $sc_refused = false;
 try { $db->exec('DELETE FROM person WHERE id = ' . $sc_person); } catch (PDOException $e) { $sc_refused = true; }
 check('plugin school: a person who is staff can not be deleted (RESTRICT)', $sc_refused);
+// search of the top bar: results of the plugin school the user can open
+require_once __DIR__ . '/../modules/inc/search_functions.php';
+$db->exec('INSERT INTO school_child (person_id) VALUES (' . $sc_person . ')');
+$sc_child = (int) $db->lastInsertId();
+$sc_gid = function ($t) { return (int) value('SELECT id FROM generator WHERE text_id = "' . $t . '"'); };
+$sc_saved_session = $_SESSION ?? array();
+$_SESSION['authorized'] = array($sc_gid('school_child') => array(), $sc_gid('school_enrolment') => array(), $sc_gid('school_staff') => array());
+$_SESSION['authorized_pages'] = array(7 => array(array('generator_id' => $sc_gid('school_enrolment')), array('generator_id' => $sc_gid('school_child'))), 8 => array(array('generator_id' => $sc_gid('school_staff'))));
+$sc_found = labo_search_run($db, 'staf tes', $sc_root);
+$sc_by_module = array_column($sc_found, null, 'module');
+check('search: school plugin found by the core, a person found as child and as staff (two results)', labo_search_providers($db, $sc_root) === array('school') && count($sc_found) === 2
+	&& isset($sc_by_module[$sc_gid('school_child')], $sc_by_module[$sc_gid('school_staff')]));
+$sc_cf = (array) $sc_by_module[$sc_gid('school_child')]['filters'];
+check('search: child result filters the modules of the child the user has (enrolments), not the others (guardians)', $sc_cf == array($sc_gid('school_child') => array('id', (string) $sc_child), $sc_gid('school_enrolment') => array('child_id', (string) $sc_child)));
+check('search: menu entry of the page with the module (page_with_modules: page_<id>, else the module id)',
+	$sc_by_module[$sc_gid('school_child')]['index'] === (labo_page_mode() ? 'page_7' : (string) $sc_gid('school_child')) && $sc_by_module[$sc_gid('school_staff')]['index'] === (labo_page_mode() ? 'page_8' : (string) $sc_gid('school_staff')));
+unset($_SESSION['authorized'][$sc_gid('school_staff')]);
+check('search: a module the user doesn\'t have gives no result', count(labo_search_run($db, 'Staff', $sc_root)) === 1);
+$db->exec('UPDATE generator SET request_where = "tb.id = 0" WHERE text_id = "school_child"');
+check('search: a row out of the scope of the module (request_where) gives no result', count(labo_search_run($db, 'Staff', $sc_root)) === 0);
+$db->exec('UPDATE generator SET request_where = "" WHERE text_id = "school_child"');
+check('search: too short, nothing asked', labo_search_run($db, 'S', $sc_root) === array());
+// a write of a save action in another table (modules/inc/save_related.php): audit log and content history, empty date => NULL
+require_once __DIR__ . '/../modules/inc/save_related.php';
+$sc_rel = labo_save_related($db, 'school_child', $sc_child, array('entry_date' => '2026-08-17', 'leaving_date' => '', 'not_a_column' => 'x'), 1);
+check('save related: row of another table written, empty date NULL, unknown column left out, audit log and content history',
+	$sc_rel === $sc_child && value('SELECT entry_date FROM school_child WHERE id = ' . $sc_child) === '2026-08-17' && value('SELECT leaving_date FROM school_child WHERE id = ' . $sc_child) === null
+	&& (int) value('SELECT COUNT(*) FROM audit_log WHERE table_name = "school_child" AND row_id = ' . $sc_child . ' AND action = "update"') === 1
+	&& (int) value('SELECT COUNT(*) FROM content_history WHERE table_name = "school_child" AND row_id = ' . $sc_child) === 1);
+check('save related: a table name not valid refused', labo_save_related($db, 'x; DROP', null, array(), 1) === 'ko-request_not_valid');
+$_SESSION = $sc_saved_session;
+$db->exec('DELETE FROM school_child WHERE id = ' . $sc_child);
 $db->exec('DELETE FROM school_staff WHERE person_id = ' . $sc_person);
 $db->exec('DELETE FROM person WHERE id = ' . $sc_person);
 check('plugin school: installed again, nothing to do', labo_plugin_plan($db, 'school', $sc_root)['todo'] === 0);
@@ -154,8 +196,8 @@ $db->exec('INSERT INTO generator (title, table_name, user_type, page, form, can_
 $list = (int) value('SELECT id FROM generator WHERE title = "Students list"');
 $admin = (int) value('SELECT id FROM generator WHERE title = "Students admin"');
 $hidden = (int) value('SELECT id FROM generator WHERE title = "Hidden module"');
-$db->exec('INSERT INTO pages (slug, title, tab_order) VALUES ("students", "Students", 1), ("disabled", "Disabled", 2)');
-$students = (int) value('SELECT id FROM pages WHERE slug = "students"');
+$db->exec('INSERT INTO pages (slug, title, tab_order) VALUES ("test_students", "Students", 1), ("disabled", "Disabled", 2)');
+$students = (int) value('SELECT id FROM pages WHERE slug = "test_students"');
 $disabled = (int) value('SELECT id FROM pages WHERE slug = "disabled"');
 $db->exec('UPDATE pages SET enabled = 0 WHERE id = ' . $disabled);
 $db->exec("INSERT INTO page_modules (page_id, generator_id, position, title) VALUES ($students, $list, 1, NULL), ($students, $admin, 2, 'Administration of the students'), ($students, $hidden, 3, NULL), ($disabled, $list, 1, NULL)");

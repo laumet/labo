@@ -50,14 +50,14 @@ function labo_plugin_row_hash ($row) {
 
 // content of generator_rows.json, checked: array('tables' => , 'rows' => , 'errors' => )
 function labo_plugin_definition ($name, $root) {
-	$def = array('tables' => array(), 'keys' => array(), 'rows' => array(), 'errors' => array());
+	$def = array('tables' => array(), 'keys' => array(), 'rows' => array(), 'pages' => array(), 'errors' => array());
 	$file = $root . '/plugins/' . $name . '/generator_rows.json';
 	$content = is_file($file) ? json_decode(file_get_contents($file), true) : null;
 	if (!is_array($content)) {
 		$def['errors'][] = 'generator_rows.json: not valid JSON';
 		return $def;
 	}
-	foreach (array('tables', 'rows') as $part) {
+	foreach (array('tables', 'rows', 'pages') as $part) {
 		if (isset($content[$part]) && !is_array($content[$part])) {
 			$def['errors'][] = $part . ': must be an object';
 			return $def;
@@ -126,7 +126,44 @@ function labo_plugin_definition ($name, $root) {
 		}
 		$def['rows'][(string) $id] = $row;
 	}
+
+	// "pages" (page_with_modules): slug => {"title": text or {"en": ..}, "icon": name, "tab_order": n, "modules": [row id,
+	// or {"row": row id, "title": title of the module on this page}]}; created with the rights of sa, an existing page
+	// (same slug) is kept as it is
+	foreach (isset($content['pages']) ? $content['pages'] : array() as $slug => $page) {
+		if (!preg_match('/^[a-z0-9_-]{1,100}$/D', (string) $slug) || !is_array($page)) {
+			$def['errors'][] = 'page ' . $slug . ': slug or content not valid';
+			continue;
+		}
+		$text = function ($v) { return is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : (is_scalar($v) ? (string) $v : ''); };
+		$p = array('title' => $text(isset($page['title']) ? $page['title'] : ''), 'icon' => isset($page['icon']) && is_string($page['icon']) ? $page['icon'] : '',
+			'tab_order' => isset($page['tab_order']) && is_int($page['tab_order']) ? $page['tab_order'] : 10, 'modules' => array());
+		if ($p['title'] === '') {
+			$def['errors'][] = 'page ' . $slug . ': title is missing';
+		}
+		if ($p['icon'] !== '' && labo_icon_file($p['icon'], $root) === null) {
+			$def['errors'][] = 'page ' . $slug . ': icon not found (' . $p['icon'] . ')';
+		}
+		foreach (isset($page['modules']) && is_array($page['modules']) ? $page['modules'] : array() as $m) {
+			$row_id = is_array($m) ? (isset($m['row']) ? (string) $m['row'] : '') : (string) $m;
+			if (!isset($def['rows'][$row_id])) {
+				$def['errors'][] = 'page ' . $slug . ': module ' . $row_id . ' is not a row of the plugin';
+				continue;
+			}
+			$p['modules'][] = array($row_id, is_array($m) && isset($m['title']) ? $text($m['title']) : '');
+		}
+		if (count($p['modules']) === 0) {
+			$def['errors'][] = 'page ' . $slug . ': no module';
+		}
+		$def['pages'][(string) $slug] = $p;
+	}
 	return $def;
+}
+
+// the installation has pages (page_with_modules): the plugin pages are created only then
+function labo_plugin_has_pages ($db) {
+	return count(labo_plugin_table_columns($db, 'pages')) > 0 && count(labo_plugin_table_columns($db, 'page_modules')) > 0
+		&& count(labo_plugin_table_columns($db, 'module_permissions')) > 0;
 }
 
 // "@keys" of a table, checked; returns the clauses of CREATE TABLE, errors added to $errors
@@ -222,7 +259,7 @@ function labo_plugin_installed_rows ($db, $name) {
 function labo_plugin_plan ($db, $name, $root) {
 	$has_file = is_file($root . '/plugins/' . $name . '/generator_rows.json');
 	$def = $has_file ? labo_plugin_definition($name, $root) : array('tables' => array(), 'rows' => array(), 'errors' => array());
-	$plan = array('name' => $name, 'has_file' => $has_file, 'errors' => $def['errors'], 'tables' => array(), 'rows' => array(), 'visible' => 0, 'todo' => 0);
+	$plan = array('name' => $name, 'has_file' => $has_file, 'errors' => $def['errors'], 'tables' => array(), 'rows' => array(), 'pages' => array(), 'visible' => 0, 'todo' => 0);
 
 	foreach ($def['tables'] as $table => $columns) {
 		$existing = labo_plugin_table_columns($db, $table);
@@ -246,6 +283,15 @@ function labo_plugin_plan ($db, $name, $root) {
 		if (!isset($def['rows'][$id])) {
 			$plan['rows'][$id] = array('title' => (string) $db_row['title'], 'table' => (string) ($db_row['table_name'] !== '' ? $db_row['table_name'] : $db_row['file_include']), 'role' => (string) $db_row['user_type'],
 				'state' => 'removed', 'hidden' => $hidden);
+		}
+	}
+	if (isset($def['pages']) && count($def['pages']) > 0 && labo_plugin_has_pages($db)) {
+		foreach ($def['pages'] as $slug => $page) {
+			$d = $db->prepare('SELECT COUNT(*) FROM pages WHERE slug = :s');
+			$d->execute(array('s' => $slug));
+			$state = (int) $d->fetchColumn() > 0 ? 'kept' : 'new';
+			$plan['pages'][$slug] = array('title' => $page['title'], 'state' => $state, 'modules' => count($page['modules']));
+			$plan['todo'] += $state === 'new' ? 1 : 0;
 		}
 	}
 	$plan['token'] = hash('sha256', json_encode(array($plan, $def, array_map('labo_plugin_row_hash', $installed))));
@@ -338,10 +384,42 @@ function labo_plugin_install ($db, $name, $root, $token, $replace = array()) {
 			$u_visible = $db->prepare('UPDATE generator SET logical_delete = 0 WHERE id = :id');
 			$u_visible->execute(array('id' => $db_row['id']));
 		}
+		labo_plugin_install_pages($db, $name, $def);
 		$db->commit();
 	} catch (Throwable $e) {
 		if ($db->inTransaction()) { $db->rollBack(); }
 		throw $e;
+	}
+}
+
+// pages of the plugin not there yet (slug): the page, its modules in order (title on the page), the rights of sa
+function labo_plugin_install_pages ($db, $name, array $def) {
+	if (!isset($def['pages']) || count($def['pages']) === 0 || !labo_plugin_has_pages($db)) {
+		return;
+	}
+	$installed = labo_plugin_installed_rows($db, $name);
+	$sa = $db->query('SELECT id FROM roles WHERE role_short_name = "sa" AND logical_delete = 0')->fetchColumn();
+	foreach ($def['pages'] as $slug => $page) {
+		$d = $db->prepare('SELECT COUNT(*) FROM pages WHERE slug = :s');
+		$d->execute(array('s' => $slug));
+		if ((int) $d->fetchColumn() > 0) {
+			continue;
+		}
+		$db->prepare('INSERT INTO pages (slug, title, icon, tab_order) VALUES (:s, :t, :i, :o)')
+			->execute(array('s' => $slug, 't' => $page['title'], 'i' => $page['icon'] !== '' ? $page['icon'] : null, 'o' => $page['tab_order']));
+		$page_id = (int) $db->lastInsertId();
+		foreach ($page['modules'] as $position => $m) {
+			if (!isset($installed[$m[0]])) {
+				continue;
+			}
+			$gid = (int) $installed[$m[0]]['id'];
+			$db->prepare('INSERT INTO page_modules (page_id, generator_id, position, title) VALUES (:p, :g, :o, :t)')
+				->execute(array('p' => $page_id, 'g' => $gid, 'o' => $position + 1, 't' => $m[1] !== '' ? $m[1] : null));
+			if ($sa !== false) {
+				$db->prepare('INSERT IGNORE INTO module_permissions (role_id, generator_id, can_view, can_edit, can_add, can_delete) VALUES (:r, :g, 1, 1, 1, 1)')
+					->execute(array('r' => $sa, 'g' => $gid));
+			}
+		}
 	}
 }
 
