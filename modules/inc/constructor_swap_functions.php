@@ -1942,7 +1942,8 @@ function defineRowContent ($row, $generator_index, $selector, $edit, $edit_by_ro
                     break;
             }
         } else {
-            $input_value = $row[$format_value['column_name']];
+            // a field of the display that is not a column of the row (added by mistake): shown empty, no PHP warning
+            $input_value = isset($format_value['column_name']) && array_key_exists($format_value['column_name'], $row) ? $row[$format_value['column_name']] : null;
             /*
             echo 'ok-' . $format_value['column_name'];
             var_dump($row);

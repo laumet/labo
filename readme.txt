@@ -231,8 +231,15 @@ Nothing is installed automatically. A super-admin (sa) opens the module
 - in page_with_modules, choose the page and the rights of the new rows.
 
 Column types: INT, BIGINT, DOUBLE, DATE, DATETIME, TIME, TEXT, LONGTEXT,
-VARCHAR(n), DECIMAL(n,n), with NULL / NOT NULL and DEFAULT. The code is in
-modules/inc/plugin_install.php.
+VARCHAR(n), DECIMAL(n,n), with NULL / NOT NULL and DEFAULT.
+Keys of a new table: "@keys" in its columns (checked, never free SQL):
+	"@keys": [ {"unique": ["user_id"]}, {"index": ["lastname", "firstname"]},
+	           {"foreign": "user_id", "references": "users", "on_delete": "SET NULL"} ]
+(foreign: to the id of the table; on_delete SET NULL, CASCADE or RESTRICT).
+A row with a text_id that a line of the application already has (made before
+the plugin existed) is taken over by Install instead of added twice: it
+becomes the line of the plugin, then is updated like one.
+The code is in modules/inc/plugin_install.php.
 
 Modules without table
 ---------------------
@@ -712,7 +719,7 @@ connection and the LABO_ENC_KEY of the web server.
 - Simulate (--dry-run): says what would be done, writes nothing; Run asks a
   confirmation. Each run is written in the audit log (action maintenance).
 - tasks: upgrade_file_include, upgrade_generator_display, upgrade_save_include,
-  upgrade_table_wizard, upgrade_person_audit, upgrade_maintenance_page,
+  upgrade_table_wizard, upgrade_audit_log, upgrade_maintenance_page,
   upgrade_modules_matrix, upgrade_logs_module, upgrade_roles_display,
   upgrade_content_history, upgrade_audit_view, history_purge (with the days
   to keep), audit_check (with the anchor of the last check), enc_key --check (the key is
@@ -769,23 +776,8 @@ Maintenance, or
 Person
 ------
 
-The table person (inc/person_functions.php) holds the human beings (worker,
-child, guardian...), apart from the accounts (table users, unchanged):
-- clear: lastname, firstname, gender (f, m, x), postcode, city;
-- encrypted (see "Encryption"): birth_date_enc, email_private_enc,
-  phone_home_enc, phone_mobile_enc, street_enc;
-- user_id: the account of the person, if he has one (UNIQUE: one person for
-  one account; foreign key to users, set to NULL if the account is deleted).
-  The account of the logged-in user gives his person:
-	SELECT id FROM person WHERE user_id = :me   {"me": "SESSION=>user|id"}
-- erased_on: right to be forgotten, date the personal data was erased (the
-  line stays, for the links of other tables).
-Module "Persons" (generator line text_id person): super-admins, logical
-delete; other roles get their rights in LABO. The first setup creates the
-table and the module after users. Existing installation:
-	DB_HOST=... DB_NAME=... DB_USER=... DB_PASS=... php maintenance/upgrade_person_audit.php [--dry-run]
-(creates audit_log and person, adds the module, its page and the rights of sa
-in page_with_modules; safe to run again)
+The table person and the module Persons are in the plugin school
+(plugins/school/readme.txt), installed by the module Plugins.
 
 Audit log
 ---------

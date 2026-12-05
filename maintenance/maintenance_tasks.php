@@ -11,7 +11,6 @@ require_once __DIR__ . '/../modules/inc/save_actions.php';
 require_once __DIR__ . '/../modules/inc/table_wizard_functions.php';
 require_once __DIR__ . '/../inc/crypto_functions.php';
 require_once __DIR__ . '/../inc/audit_functions.php';
-require_once __DIR__ . '/../inc/person_functions.php';
 require_once __DIR__ . '/../modules/inc/modules_matrix_functions.php';
 require_once __DIR__ . '/../modules/inc/logs_functions.php';
 require_once __DIR__ . '/../modules/inc/audit_view_functions.php';
@@ -23,7 +22,7 @@ function labo_maintenance_tasks () {
 		'upgrade_generator_display' => array('script' => 'upgrade_generator_display.php', 'run' => 'labo_mt_upgrade_generator_display', 'dry_run' => true),
 		'upgrade_save_include' => array('script' => 'upgrade_save_include.php', 'run' => 'labo_mt_upgrade_save_include', 'dry_run' => true),
 		'upgrade_table_wizard' => array('script' => 'upgrade_table_wizard.php', 'run' => 'labo_mt_upgrade_table_wizard', 'dry_run' => true),
-		'upgrade_person_audit' => array('script' => 'upgrade_person_audit.php', 'run' => 'labo_mt_upgrade_person_audit', 'dry_run' => true),
+		'upgrade_audit_log' => array('script' => 'upgrade_audit_log.php', 'run' => 'labo_mt_upgrade_audit_log', 'dry_run' => true),
 		'upgrade_maintenance_page' => array('script' => 'upgrade_maintenance_page.php', 'run' => 'labo_mt_upgrade_maintenance_page', 'dry_run' => true),
 		'upgrade_modules_matrix' => array('script' => 'upgrade_modules_matrix.php', 'run' => 'labo_mt_upgrade_modules_matrix', 'dry_run' => true),
 		'upgrade_logs_module' => array('script' => 'upgrade_logs_module.php', 'run' => 'labo_mt_upgrade_logs_module', 'dry_run' => true),
@@ -249,9 +248,9 @@ function labo_mt_upgrade_table_wizard ($db, $dry_run) {
 	return array('ok' => true, 'lines' => labo_table_wizard_install($db, $dry_run));
 }
 
-// tables audit_log and person, the module Persons (inc/person_functions.php)
-function labo_mt_upgrade_person_audit ($db, $dry_run) {
-	return array('ok' => true, 'lines' => labo_person_audit_install($db, LABO_BASE_COLUMNS, $dry_run));
+// table audit_log (inc/audit_functions.php); the table person and the module Persons: plugin school
+function labo_mt_upgrade_audit_log ($db, $dry_run) {
+	return array('ok' => true, 'lines' => labo_audit_install($db, $dry_run));
 }
 
 // the page Maintenance itself (useful from the command line, for an installation without it)
@@ -306,7 +305,7 @@ function labo_mt_history_purge ($db, $dry_run, $days) {
 
 function labo_mt_audit_check ($db, $anchor) {
 	if (!labo_audit_table_exists($db)) {
-		return array('ok' => false, 'lines' => array('table audit_log missing: run upgrade_person_audit'));
+		return array('ok' => false, 'lines' => array('table audit_log missing: run upgrade_audit_log'));
 	}
 	list($ok, $count, $bad_id, $reason) = labo_audit_check($db);
 	$anchor = trim((string) $anchor);

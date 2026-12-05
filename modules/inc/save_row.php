@@ -147,6 +147,18 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		}
 	}
 
+	// only the columns of the table are written: a field of the display that is not one (a column of a joined table,
+	// a field added by mistake) is left out and logged, it no longer blocks every save of the module
+	$d_table_columns = $db->prepare('SELECT column_name FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :t');
+	$d_table_columns->execute(array('t' => $generator['table_name']));
+	$table_columns = $d_table_columns->fetchAll(PDO::FETCH_COLUMN);
+	$not_columns = array_values(array_diff(array_keys($db_values), $table_columns));
+	if (count($table_columns) > 0 && count($not_columns) > 0) {
+		labo_log('core', 'Fields of the display that are not columns of the table: not written.', array(
+			'generator_id' => (int) $generator['id'], 'table' => $generator['table_name'], 'fields' => $not_columns));
+		$db_values = array_diff_key($db_values, array_flip($not_columns));
+	}
+
 	// an empty field of a numeric or date column (number, empty choice of a db_selector): NULL if the column accepts it
 	// (strict mode refuses '' in these columns, the row would not be saved)
 	$empty_keys = array_keys(array_filter($db_values, function ($v) { return $v === ''; }));

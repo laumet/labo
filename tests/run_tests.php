@@ -155,7 +155,7 @@ section('4. Installer run (fake database)');
 $db = new FakeDb();
 $db->installed_mode = 'single_generator_per_page';
 labo_create_basis_tables('single_generator_per_page');
-check('single_generator_per_page: no page tables created (audit_log, person, content_history after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'users', 'audit_log', 'person', 'content_history'));
+check('single_generator_per_page: no page tables created (audit_log, content_history after users; person: plugin school)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'users', 'audit_log', 'content_history'));
 $settings = $db->executed_with('INSERT IGNORE INTO labo_settings');
 check('mode saved at installation', count($settings) === 1 && $settings[0]['values']['v'] === 'single_generator_per_page');
 check('single_generator_per_page: no page or permission line', count($db->executed_with('page_modules')) === 0);
@@ -164,12 +164,12 @@ check('single_generator_per_page: no Modules and rights (no pages nor rights)', 
 $db = new FakeDb();
 $db->installed_mode = 'page_with_modules';
 labo_create_basis_tables('page_with_modules');
-check('page_with_modules: page tables created before users (audit_log, person, content_history after users)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users', 'audit_log', 'person', 'content_history'));
-check('page_with_modules: 7 modules on the Administration page + the table wizard, Maintenance, Modules and rights and Persons on their pages', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 11);
-check('page_with_modules: 11 permissions for sa (with the table wizard, Maintenance, Modules and rights and Persons)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 11);
+check('page_with_modules: page tables created before users (audit_log, content_history after users; person: plugin school)', $db->created_tables() === array('base', 'labo_settings', 'generator', 'roles', 'pages', 'page_modules', 'module_permissions', 'users', 'audit_log', 'content_history'));
+check('page_with_modules: 7 modules on the Administration page + the table wizard, Maintenance, Modules and rights on their pages (Persons: plugin school)', count($db->executed_with('INSERT IGNORE INTO page_modules')) === 10);
+check('page_with_modules: 10 permissions for sa (with the table wizard, Maintenance, Modules and rights)', count($db->executed_with('INSERT IGNORE INTO module_permissions')) === 10);
 check('page_with_modules: page of Modules and rights', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'modules_matrix'; })) === 1);
 check('page_with_modules: page of Maintenance', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'maintenance'; })) === 1);
-check('page_with_modules: page of Persons', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'person'; })) === 1);
+check('page_with_modules: no page of Persons (plugin school)', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'person'; })) === 0);
 check('page_with_modules: page of the table wizard', count(array_filter($db->executed_with('INSERT INTO pages'), function ($e) { return isset($e['values']['slug']) && $e['values']['slug'] === 'table_wizard'; })) === 1);
 
 $db = new FakeDb();
@@ -785,7 +785,6 @@ foreach (array('save_row.php' => "labo_row_in_scope(\$db, \$generator, \$written
 
 section('Audit log (inc/audit_functions.php)');
 require_once $root . '/inc/audit_functions.php';
-require_once $root . '/inc/person_functions.php';
 $au_line = array('creation_date' => '2026-12-04 10:00:00', 'actor_user_id' => 1, 'see_as_user_id' => null, 'action' => 'update', 'generator_id' => 3,
 	'table_name' => 'person', 'row_id' => '5', 'columns_changed' => 'firstname', 'ip_hash' => null, 'prev_hash' => LABO_AUDIT_GENESIS);
 $au_hash = labo_audit_hash($au_line);
@@ -811,17 +810,31 @@ check('audit: writes in a transaction with the row (save_row, delete, restore)',
 check('audit: login ok / failed and logout written', substr_count(file_get_contents($root . '/account/inc/try_connect.php'), "labo_audit(\$db, 'login_") === 5
 	&& strpos(file_get_contents($root . '/index.php'), "labo_audit(\$db, 'logout')") !== false);
 
-section('Person (inc/person_functions.php)');
-$pe_sql = labo_person_table_sql(LABO_BASE_COLUMNS);
-check('person: base columns, user_id unique, linked to users (users unchanged)', strpos($pe_sql, 'logical_delete') !== false && strpos($pe_sql, 'UNIQUE KEY user_id (user_id)') !== false
-	&& strpos($pe_sql, 'REFERENCES users (id) ON DELETE SET NULL') !== false && strpos(labo_basis_tables_sql('page_with_modules')['users'], 'person') === false);
-$pe_display = labo_person_display();
+section('Person (plugin school, plugins/school/generator_rows.json)');
+$pe_def = labo_plugin_definition('school', $root);
+$pe_cols = $pe_def['tables']['person'];
+$pe_sql = labo_plugin_table_sql('person', $pe_cols, $pe_def['keys']['person']);
+check('person: plugin file valid, table person with its keys (user_id unique, foreign key to users)', $pe_def['errors'] === array()
+	&& strpos($pe_sql, 'UNIQUE KEY `person_user_id` (`user_id`)') !== false && strpos($pe_sql, 'FOREIGN KEY (`user_id`) REFERENCES `users` (id) ON DELETE SET NULL') !== false
+	&& strpos($pe_sql, 'KEY `person_lastname_firstname` (`lastname`, `firstname`)') !== false && strpos(labo_basis_tables_sql('page_with_modules')['users'], 'person') === false);
+$pe_display = json_decode($pe_def['rows']['person']['display'], true);
 $pe_columns = array_column($pe_display, 'column_name');
-check('person: private data encrypted (birth date, private e-mail, phones, street)', count(array_intersect(array('birth_date_enc', 'email_private_enc', 'phone_home_enc', 'phone_mobile_enc', 'street_enc'), $pe_columns)) === 5);
-check('person: every column of the display is a column of the table', count(array_filter($pe_columns, function ($c) use ($pe_sql) { return strpos($pe_sql, "\t" . $c . ' ') === false; })) === 0);
+check('person: private data encrypted (birth date, private e-mail, phones, street)', count(array_intersect(array('birth_date_enc', 'email_private_enc', 'phone_home_enc', 'phone_mobile_enc', 'street_enc'), array_keys($pe_cols))) === 5);
+check('person: every column of the display is a column of the table', count(array_diff($pe_columns, array_keys($pe_cols))) === 0);
 check('person: erased_on shown, never edited', $pe_display[(string) (array_search('erased_on', $pe_columns) + 1)]['input']['type'] === 'display');
-check('person: generator line (text_id person, logical delete, sa)', labo_person_generator_line()['text_id'] === 'person' && labo_person_generator_line()['can_delete'] === 2
-	&& json_decode(labo_person_generator_line()['display'], true) === $pe_display);
+check('person: module (text_id person, logical delete, sa)', $pe_def['rows']['person']['text_id'] === 'person' && (int) $pe_def['rows']['person']['can_delete'] === 2 && $pe_def['rows']['person']['user_type'] === 'sa');
+check('person: no longer in the core', !is_file($root . '/inc/person_functions.php') && strpos(file_get_contents($root . '/account/inc/first_setup.php'), 'labo_person') === false);
+
+section('Plugin keys and take-over (modules/inc/plugin_install.php)');
+$pk_errors = array();
+$pk = labo_plugin_table_keys('t', array(array('unique' => array('a', 'b')), array('foreign' => 'a', 'references' => 'users', 'on_delete' => 'cascade')), array('id', 'a', 'b'), $pk_errors);
+check('keys: unique and foreign written, on_delete in capitals', $pk_errors === array() && $pk === array('UNIQUE KEY `t_a_b` (`a`, `b`)', 'CONSTRAINT `t_a_fk` FOREIGN KEY (`a`) REFERENCES `users` (id) ON DELETE CASCADE'));
+$pk_errors = array();
+labo_plugin_table_keys('t', array(array('unique' => array('nope')), array('foreign' => 'a', 'references' => 'users; DROP', 'on_delete' => 'SET NULL'), array('foreign' => 'a', 'references' => 'users', 'on_delete' => 'NO ACTION'), array('sql' => 'x'), 'x'), array('id', 'a'), $pk_errors);
+check('keys: unknown column, bad table, bad on_delete, unknown kind refused', count($pk_errors) === 5);
+check('keys: a plain table has none', labo_plugin_table_sql('t', array('a' => 'INT')) === 'CREATE TABLE IF NOT EXISTS `t` (' . LABO_BASE_COLUMNS . "\n\t`a` INT,\n\tPRIMARY KEY (id)\n)" . LABO_TABLE_OPTIONS);
+check('take-over: shown in the plan and counted as a change', strpos(file_get_contents($root . '/modules/inc/plugin_install.php'), "\$state = \$db_row === null && isset(\$adoptable[\$id]) ? 'adopt'") !== false
+	&& labo_t('plugins.row_adopt') !== 'plugins.row_adopt');
 
 section('Maintenance (maintenance/maintenance_tasks.php)');
 require_once $root . '/maintenance/maintenance_tasks.php';
@@ -1025,6 +1038,12 @@ check('time zone: an unknown LABO_TIMEZONE gives the default', (function () { $o
 check('time zone: loaded by the logger and basis_functions; the db connection gets its offset', strpos(file_get_contents($root . '/core/logger.php'), "require_once __DIR__ . '/timezone.php';") !== false
 	&& strpos(file_get_contents($root . '/inc/basis_functions.php'), "core/timezone.php") !== false
 	&& strpos(file_get_contents($root . '/core/connect_db.php'), "SET time_zone = :tz") !== false && preg_match('/^[+-]\d\d:\d\d$/', labo_db_time_zone()) === 1);
+
+section('Fields of the display that are not columns of the table');
+$nc_save = file_get_contents($root . '/modules/inc/save_row.php');
+check('save_row: writes only the columns of the table, logs the others', strpos($nc_save, '$not_columns = array_values(array_diff(array_keys($db_values), $table_columns));') !== false
+	&& strpos($nc_save, "'Fields of the display that are not columns of the table: not written.'") !== false);
+check('row shown: a missing column gives an empty field, no warning', strpos(file_get_contents($root . '/modules/inc/constructor_swap_functions.php'), "array_key_exists(\$format_value['column_name'], \$row) ? \$row[\$format_value['column_name']] : null") !== false);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";

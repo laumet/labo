@@ -18,7 +18,7 @@ const LABO_AUDIT_GENESIS = '0000000000000000000000000000000000000000000000000000
 // named lock of the chain (GET_LOCK: no right needed on the table, kept until the write is committed)
 const LABO_AUDIT_LOCK = 'labo_audit_chain';
 
-// CREATE TABLE of audit_log (first setup and maintenance/upgrade_person_audit.php)
+// CREATE TABLE of audit_log (first setup and maintenance/upgrade_audit_log.php)
 // no logical_delete / modification_date: a line is never changed nor deleted
 function labo_audit_table_sql () {
 	return 'CREATE TABLE IF NOT EXISTS ' . LABO_AUDIT_TABLE . ' (
@@ -256,4 +256,16 @@ function labo_audit_module_view ($db, $index, $action, $row_id = null, $see_as_u
 	}
 	labo_audit($db, $action, array('see_as_user_id' => $see_as_user_id, 'generator_id' => $generator['id'],
 		'table' => $generator['table_name'], 'row_id' => $row_id));
+}
+
+// creates audit_log (first setup, maintenance task upgrade_audit_log; safe to run again); returns texts
+function labo_audit_install ($db, $dry_run = false) {
+	if (labo_audit_table_exists($db, true)) {
+		return array('table ' . LABO_AUDIT_TABLE . ': already there');
+	}
+	if (!$dry_run) {
+		$db->exec(labo_audit_table_sql());
+		labo_audit_table_exists($db, true);
+	}
+	return array('table ' . LABO_AUDIT_TABLE . ': ' . ($dry_run ? 'would be created' : 'created'));
 }

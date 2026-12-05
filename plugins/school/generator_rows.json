@@ -1,0 +1,233 @@
+{
+    "tables": {
+        "person": {
+            "lastname": "VARCHAR(100) NULL DEFAULT NULL",
+            "firstname": "VARCHAR(100) NULL DEFAULT NULL",
+            "gender": "VARCHAR(10) NULL DEFAULT NULL",
+            "birth_date_enc": "TEXT NULL",
+            "email_private_enc": "TEXT NULL",
+            "phone_home_enc": "TEXT NULL",
+            "phone_mobile_enc": "TEXT NULL",
+            "street_enc": "TEXT NULL",
+            "postcode": "VARCHAR(10) NULL DEFAULT NULL",
+            "city": "VARCHAR(100) NULL DEFAULT NULL",
+            "user_id": "INT NULL DEFAULT NULL",
+            "erased_on": "DATETIME NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "user_id"
+                    ]
+                },
+                {
+                    "index": [
+                        "lastname",
+                        "firstname"
+                    ]
+                },
+                {
+                    "foreign": "user_id",
+                    "references": "users",
+                    "on_delete": "SET NULL"
+                }
+            ]
+        }
+    },
+    "rows": {
+        "person": {
+            "text_id": "person",
+            "title": "{\"en\":\"Persons\",\"fr\":\"Personnes\",\"de\":\"Personen\"}",
+            "icon": "person",
+            "table_name": "person",
+            "user_type": "sa",
+            "form": "table",
+            "section": 1,
+            "position_in_section": 1,
+            "request_select": "*",
+            "request_order": "lastname ASC, firstname ASC",
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1,
+            "display": {
+                "1": {
+                    "column_name": "lastname",
+                    "label": {
+                        "en": "Last name",
+                        "fr": "Nom",
+                        "de": "Name"
+                    },
+                    "phone": true,
+                    "input": {
+                        "type": "text",
+                        "attributes": {
+                            "required": ""
+                        }
+                    }
+                },
+                "2": {
+                    "column_name": "firstname",
+                    "label": {
+                        "en": "First name",
+                        "fr": "Prénom",
+                        "de": "Vorname"
+                    },
+                    "phone": true,
+                    "input": {
+                        "type": "text"
+                    }
+                },
+                "3": {
+                    "column_name": "gender",
+                    "label": {
+                        "en": "Gender",
+                        "fr": "Genre",
+                        "de": "Geschlecht"
+                    },
+                    "input": {
+                        "type": "select",
+                        "options": [
+                            {
+                                "value": "",
+                                "text": ""
+                            },
+                            {
+                                "value": "f",
+                                "text": {
+                                    "en": "Female",
+                                    "fr": "Féminin",
+                                    "de": "Weiblich"
+                                }
+                            },
+                            {
+                                "value": "m",
+                                "text": {
+                                    "en": "Male",
+                                    "fr": "Masculin",
+                                    "de": "Männlich"
+                                }
+                            },
+                            {
+                                "value": "x",
+                                "text": {
+                                    "en": "Other",
+                                    "fr": "Autre",
+                                    "de": "Divers"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "4": {
+                    "column_name": "birth_date_enc",
+                    "label": {
+                        "en": "Birth date",
+                        "fr": "Date de naissance",
+                        "de": "Geburtsdatum"
+                    },
+                    "input": {
+                        "type": "text",
+                        "width": "8em",
+                        "attributes": {
+                            "placeholder": "dd.mm.yyyy"
+                        }
+                    }
+                },
+                "5": {
+                    "column_name": "email_private_enc",
+                    "label": {
+                        "en": "Private e-mail",
+                        "fr": "E-mail privé",
+                        "de": "Private E-Mail"
+                    },
+                    "input": {
+                        "type": "text"
+                    }
+                },
+                "6": {
+                    "column_name": "phone_home_enc",
+                    "label": {
+                        "en": "Home phone",
+                        "fr": "Tél. fixe",
+                        "de": "Tel. Festnetz"
+                    },
+                    "input": {
+                        "type": "tel"
+                    }
+                },
+                "7": {
+                    "column_name": "phone_mobile_enc",
+                    "label": {
+                        "en": "Mobile phone",
+                        "fr": "Tél. mobile",
+                        "de": "Tel. Mobil"
+                    },
+                    "input": {
+                        "type": "tel"
+                    }
+                },
+                "8": {
+                    "column_name": "street_enc",
+                    "label": {
+                        "en": "Street",
+                        "fr": "Rue",
+                        "de": "Strasse"
+                    },
+                    "input": {
+                        "type": "text"
+                    }
+                },
+                "9": {
+                    "column_name": "postcode",
+                    "label": {
+                        "en": "Postcode",
+                        "fr": "NPA",
+                        "de": "PLZ"
+                    },
+                    "input": {
+                        "type": "text",
+                        "width": "5em"
+                    }
+                },
+                "10": {
+                    "column_name": "city",
+                    "label": {
+                        "en": "City",
+                        "fr": "Commune",
+                        "de": "Gemeinde"
+                    },
+                    "input": {
+                        "type": "text"
+                    }
+                },
+                "11": {
+                    "column_name": "user_id",
+                    "label": {
+                        "en": "Account",
+                        "fr": "Compte",
+                        "de": "Konto"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "users",
+                        "value_on": "id",
+                        "option_text_on": "username",
+                        "order": "username ASC",
+                        "null_allowed": ""
+                    }
+                },
+                "12": {
+                    "column_name": "erased_on",
+                    "label": {
+                        "en": "Erased on",
+                        "fr": "Effacé le",
+                        "de": "Gelöscht am"
+                    },
+                    "input": {
+                        "type": "display"
+                    }
+                }
+            }
+        }
+    }
+}

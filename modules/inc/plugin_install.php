@@ -50,7 +50,7 @@ function labo_plugin_row_hash ($row) {
 
 // content of generator_rows.json, checked: array('tables' => , 'rows' => , 'errors' => )
 function labo_plugin_definition ($name, $root) {
-	$def = array('tables' => array(), 'rows' => array(), 'errors' => array());
+	$def = array('tables' => array(), 'keys' => array(), 'rows' => array(), 'errors' => array());
 	$file = $root . '/plugins/' . $name . '/generator_rows.json';
 	$content = is_file($file) ? json_decode(file_get_contents($file), true) : null;
 	if (!is_array($content)) {
@@ -71,12 +71,16 @@ function labo_plugin_definition ($name, $root) {
 			$def['errors'][] = 'table ' . $table . ': name or columns not valid';
 			continue;
 		}
+		// "@keys": unique keys, indexes and foreign keys of a new table (checked, never free SQL)
+		$keys = isset($columns['@keys']) ? $columns['@keys'] : array();
+		unset($columns['@keys']);
 		foreach ($columns as $column => $type) {
 			if (!preg_match($identifier, (string) $column) || in_array($column, $base_columns, true) || !is_string($type) || !preg_match(LABO_PLUGIN_COLUMN_TYPE, $type)) {
 				$def['errors'][] = 'table ' . $table . ', column ' . $column . ': name or type not allowed';
 			}
 		}
 		$def['tables'][$table] = $columns;
+		$def['keys'][$table] = labo_plugin_table_keys($table, $keys, array_merge($base_columns, array_keys($columns)), $def['errors']);
 	}
 
 	foreach (isset($content['rows']) ? $content['rows'] : array() as $id => $values) {
@@ -125,8 +129,61 @@ function labo_plugin_definition ($name, $root) {
 	return $def;
 }
 
+// "@keys" of a table, checked; returns the clauses of CREATE TABLE, errors added to $errors
+//   {"unique": ["col", ...]}  {"index": ["col", ...]}
+//   {"foreign": "col", "references": "table", "on_delete": "SET NULL" | "CASCADE" | "RESTRICT"} (to the id of the table)
+function labo_plugin_table_keys ($table, $keys, array $columns, array &$errors) {
+	$clauses = array();
+	if (!is_array($keys)) {
+		$errors[] = 'table ' . $table . ', @keys: must be a list';
+		return $clauses;
+	}
+	$identifier = '/^[a-z][a-z0-9_]{0,62}$/D';
+	foreach (array_values($keys) as $i => $key) {
+		$bad = function ($why) use ($table, $i, &$errors) { $errors[] = 'table ' . $table . ', @keys ' . ($i + 1) . ': ' . $why; };
+		if (!is_array($key)) { $bad('not valid'); continue; }
+		foreach (array('unique' => 'UNIQUE KEY', 'index' => 'KEY') as $kind => $sql) {
+			if (!isset($key[$kind])) { continue; }
+			$cols = is_array($key[$kind]) ? array_values($key[$kind]) : array();
+			if (count($cols) === 0 || count($cols) > 5 || count(array_diff($cols, $columns)) > 0) { $bad($kind . ': unknown columns'); continue 2; }
+			$clauses[] = $sql . ' `' . substr($table . '_' . implode('_', $cols), 0, 60) . '` (`' . implode('`, `', $cols) . '`)';
+			continue 2;
+		}
+		if (isset($key['foreign'])) {
+			$on = isset($key['on_delete']) ? strtoupper((string) $key['on_delete']) : 'RESTRICT';
+			if (!is_string($key['foreign']) || !in_array($key['foreign'], $columns, true)) { $bad('foreign: unknown column'); continue; }
+			if (!isset($key['references']) || !is_string($key['references']) || !preg_match($identifier, $key['references'])) { $bad('references: table not valid'); continue; }
+			if (!in_array($on, array('SET NULL', 'CASCADE', 'RESTRICT'), true)) { $bad('on_delete: SET NULL, CASCADE or RESTRICT'); continue; }
+			$clauses[] = 'CONSTRAINT `' . substr($table . '_' . $key['foreign'] . '_fk', 0, 60) . '` FOREIGN KEY (`' . $key['foreign'] . '`) REFERENCES `' . $key['references'] . '` (id) ON DELETE ' . $on;
+			continue;
+		}
+		$bad('unique, index or foreign expected');
+	}
+	return $clauses;
+}
+
+// a generator line of LABO (not from a plugin) with the text_id of a plugin row: Install adopts it (it becomes the
+// line of the plugin, updated like a line installed by it) instead of adding a second one; by row id
+function labo_plugin_adoptable_rows ($db, $name, $def) {
+	$has_source = count(array_diff(array_keys(LABO_PLUGIN_SOURCE_COLUMNS), labo_plugin_table_columns($db, 'generator'))) === 0;
+	$rows = array();
+	foreach ($def['rows'] as $id => $row) {
+		if ((string) $row['text_id'] === '') {
+			continue;
+		}
+		$d = $db->prepare('SELECT * FROM generator WHERE text_id = :t' . ($has_source ? ' AND source_plugin IS NULL' : '') . ' ORDER BY id LIMIT 1');
+		$d->execute(array('t' => $row['text_id']));
+		$found = $d->fetch(PDO::FETCH_ASSOC);
+		if ($found) {
+			$rows[$id] = $found;
+		}
+	}
+	return $rows;
+}
+
 // what to do with a row
 //   new       not installed                          => added
+//   adopt     a line of LABO with the same text_id   => becomes the line of the plugin, updated
 //   same      nothing to do
 //   update    new version, not edited by you         => replaced
 //   edited    edited by you, no new version          => kept
@@ -174,13 +231,14 @@ function labo_plugin_plan ($db, $name, $root) {
 		$plan['todo'] += count($existing) === 0 ? 1 : 0;
 	}
 	$installed = labo_plugin_installed_rows($db, $name);
+	$adoptable = labo_plugin_adoptable_rows($db, $name, $def);
 	foreach ($def['rows'] as $id => $row) {
 		$db_row = isset($installed[$id]) ? $installed[$id] : null;
-		$state = labo_plugin_row_state($row, $db_row);
+		$state = $db_row === null && isset($adoptable[$id]) ? 'adopt' : labo_plugin_row_state($row, $db_row);
 		$hidden = $db_row !== null && (int) $db_row['logical_delete'] !== 0;
 		$plan['rows'][$id] = array('title' => (string) $row['title'], 'table' => (string) ($row['table_name'] !== '' ? $row['table_name'] : $row['file_include']), 'role' => (string) $row['user_type'],
 			'state' => $state, 'hidden' => $hidden);
-		$plan['todo'] += in_array($state, array('new', 'update', 'conflict'), true) || $hidden ? 1 : 0;
+		$plan['todo'] += in_array($state, array('new', 'adopt', 'update', 'conflict'), true) || $hidden ? 1 : 0;
 	}
 	foreach ($installed as $id => $db_row) {
 		$hidden = (int) $db_row['logical_delete'] !== 0;
@@ -211,12 +269,17 @@ function labo_plugin_add_source_columns ($db) {
 	}
 }
 
-function labo_plugin_table_sql ($table, $columns) {
+// $keys: clauses of labo_plugin_table_keys (only for a new table: an existing table is never changed)
+function labo_plugin_table_sql ($table, $columns, $keys = array()) {
 	$sql = 'CREATE TABLE IF NOT EXISTS `' . $table . '` (' . LABO_BASE_COLUMNS;
 	foreach ($columns as $column => $type) {
 		$sql .= "\n\t`" . $column . '` ' . $type . ',';
 	}
-	return $sql . "\n\tPRIMARY KEY (id)\n)" . LABO_TABLE_OPTIONS;
+	$sql .= "\n\tPRIMARY KEY (id)";
+	foreach ($keys as $clause) {
+		$sql .= ",\n\t" . $clause;
+	}
+	return $sql . "\n)" . LABO_TABLE_OPTIONS;
 }
 
 // install or update; $replace: ids of the edited rows that you accept to lose
@@ -233,11 +296,19 @@ function labo_plugin_install ($db, $name, $root, $token, $replace = array()) {
 	// tables first: CREATE and ALTER can't be undone by a transaction
 	labo_plugin_add_source_columns($db);
 	foreach ($def['tables'] as $table => $columns) {
-		$db->exec(labo_plugin_table_sql($table, $columns));
+		$db->exec(labo_plugin_table_sql($table, $columns, isset($def['keys'][$table]) ? $def['keys'][$table] : array()));
 	}
 
 	$db->beginTransaction();
 	try {
+		// lines of LABO adopted: marked as lines of the plugin, as they are (then updated below like an installed line)
+		foreach (labo_plugin_adoptable_rows($db, $name, $def) as $id => $db_row) {
+			if (isset(labo_plugin_installed_rows($db, $name)[$id])) {
+				continue;
+			}
+			$db->prepare('UPDATE generator SET source_plugin = :p, source_row = :r, source_hash = :h WHERE id = :id')
+				->execute(array('p' => $name, 'r' => (string) $id, 'h' => labo_plugin_row_hash($db_row), 'id' => $db_row['id']));
+		}
 		$installed = labo_plugin_installed_rows($db, $name);
 		foreach ($def['rows'] as $id => $row) {
 			$db_row = isset($installed[$id]) ? $installed[$id] : null;

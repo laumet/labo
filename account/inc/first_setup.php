@@ -361,10 +361,9 @@ function labo_create_basis_tables ($mode) {
 		$db->exec($sql);
 		labo_fill_basis_table($table, $mode);
 	}
-	// audit_log, person (its user_id refers to users) and the module Persons (inc/person_functions.php)
-	// interrupted here: maintenance/upgrade_person_audit.php installs them
-	require_once __DIR__ . '/../../inc/person_functions.php';
-	labo_person_audit_install($db, LABO_BASE_COLUMNS, false, $mode === 'page_with_modules');
+	// audit_log (inc/audit_functions.php); interrupted here: maintenance/upgrade_audit_log.php installs it
+	// (the table person and the module Persons are in the plugin school: plugins/school)
+	labo_audit_install($db);
 	// content history (inc/history_functions.php) and the tab Audit log of the page Maintenance
 	labo_history_install($db);
 	require_once __DIR__ . '/../../modules/inc/audit_view_functions.php';

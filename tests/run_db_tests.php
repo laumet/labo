@@ -51,7 +51,7 @@ function tables () {
 function reset_test_db () {
 	global $db;
 	$db->exec('SET FOREIGN_KEY_CHECKS = 0');
-	foreach (array('person', 'audit_log', 'module_permissions', 'page_modules', 'pages', 'users', 'roles', 'generator', 'labo_settings', 'base', 'test_items') as $t) {
+	foreach (array('person', 'content_history', 'audit_log', 'module_permissions', 'page_modules', 'pages', 'users', 'roles', 'generator', 'labo_settings', 'base', 'test_items') as $t) {
 		$db->exec('DROP TABLE IF EXISTS ' . $t);
 	}
 	$db->exec('SET FOREIGN_KEY_CHECKS = 1');
@@ -71,11 +71,11 @@ section('1. Installer, single_generator_per_page');
 reset_test_db();
 check('no labo_settings table => installed mode null (installation older than the setting)', labo_installed_data_mode($db) === null);
 labo_create_basis_tables('single_generator_per_page');
-check('tables', tables() === array('audit_log', 'base', 'content_history', 'generator', 'labo_settings', 'person', 'roles', 'users'));
+check('tables (person: plugin school)', tables() === array('audit_log', 'base', 'content_history', 'generator', 'labo_settings', 'roles', 'users'));
 check('mode saved', labo_installed_data_mode($db) === 'single_generator_per_page');
-check('9 generator lines in order (GENERATOR, Statuts, Utilisateurs, Plugins, table wizard, Maintenance, Logs, Persons, Audit log)',
-	$db->query('SELECT COALESCE(NULLIF(text_id, ""), NULLIF(file_include, ""), title) FROM generator ORDER BY id')->fetchAll(PDO::FETCH_COLUMN) === array('GENERATOR', 'Statuts', 'Utilisateurs', 'plugins', 'table_wizard', 'maintenance', 'logs', 'person', 'audit_view'));
-check('person: 1 foreign key, to users', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name = "person" AND referenced_table_name = "users"') === 1);
+check('8 generator lines in order (GENERATOR, Statuts, Utilisateurs, Plugins, table wizard, Maintenance, Logs, Audit log)',
+	$db->query('SELECT COALESCE(NULLIF(text_id, ""), NULLIF(file_include, ""), title) FROM generator ORDER BY id')->fetchAll(PDO::FETCH_COLUMN) === array('GENERATOR', 'Statuts', 'Utilisateurs', 'plugins', 'table_wizard', 'maintenance', 'logs', 'audit_view'));
+check('no Persons module in the core (plugin school)', (int) value('SELECT COUNT(*) FROM generator WHERE text_id = "person"') === 0);
 check('role sa', value('SELECT level FROM roles WHERE role_short_name = "sa"') == 100);
 $before = counts();
 labo_create_basis_tables('single_generator_per_page');
@@ -93,15 +93,15 @@ check('resolution: file changed to page_with_modules => refused', labo_resolve_d
 section('2. Installer, page_with_modules');
 reset_test_db();
 labo_create_basis_tables('page_with_modules');
-check('tables', tables() === array('audit_log', 'base', 'content_history', 'generator', 'labo_settings', 'module_permissions', 'page_modules', 'pages', 'person', 'roles', 'users'));
+check('tables', tables() === array('audit_log', 'base', 'content_history', 'generator', 'labo_settings', 'module_permissions', 'page_modules', 'pages', 'roles', 'users'));
 check('mode saved', labo_installed_data_mode($db) === 'page_with_modules');
-check('13 generator lines (7 + table wizard, Maintenance, Logs, Modules and rights, Persons, Audit log)', (int) value('SELECT COUNT(*) FROM generator') === 13);
+check('12 generator lines (7 + table wizard, Maintenance, Logs, Modules and rights, Audit log)', (int) value('SELECT COUNT(*) FROM generator') === 12);
 check('page Administration with 7 modules in order',
 	$db->query('SELECT IF(g.table_name = "", CONCAT("file:", g.file_include), g.table_name) FROM page_modules pm JOIN pages p ON p.id = pm.page_id JOIN generator g ON g.id = pm.generator_id WHERE p.slug = "administration" ORDER BY pm.position')->fetchAll(PDO::FETCH_COLUMN)
 	=== array('generator', 'roles', 'users', 'pages', 'page_modules', 'module_permissions', 'file:plugins'));
-check('13 permissions for sa, all rights', (int) value('SELECT COUNT(*) FROM module_permissions mp JOIN roles r ON r.id = mp.role_id WHERE r.role_short_name = "sa" AND can_view = 1 AND can_edit = 1 AND can_add = 1 AND can_delete = 1') === 13);
-check('5 foreign keys (page_modules, module_permissions, person)', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE()') === 5);
-check('pages of the table wizard and of Persons', (int) value('SELECT COUNT(*) FROM pages WHERE slug IN ("table_wizard", "maintenance", "modules_matrix", "person")') === 4);
+check('12 permissions for sa, all rights', (int) value('SELECT COUNT(*) FROM module_permissions mp JOIN roles r ON r.id = mp.role_id WHERE r.role_short_name = "sa" AND can_view = 1 AND can_edit = 1 AND can_add = 1 AND can_delete = 1') === 12);
+check('4 foreign keys (page_modules, module_permissions)', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE()') === 4);
+check('pages of the table wizard, Maintenance, Modules and rights', (int) value('SELECT COUNT(*) FROM pages WHERE slug IN ("table_wizard", "maintenance", "modules_matrix", "person")') === 3);
 $before = array(counts(), (int) value('SELECT COUNT(*) FROM pages'), (int) value('SELECT COUNT(*) FROM page_modules'), (int) value('SELECT COUNT(*) FROM module_permissions'));
 labo_create_basis_tables('page_with_modules');
 check('rerun: nothing duplicated', $before === array(counts(), (int) value('SELECT COUNT(*) FROM pages'), (int) value('SELECT COUNT(*) FROM page_modules'), (int) value('SELECT COUNT(*) FROM module_permissions')));
@@ -114,6 +114,21 @@ check('unique: second permission line for the same role and module refused', $re
 $refused = false;
 try { $db->exec('DELETE FROM generator WHERE id = 1'); } catch (PDOException $e) { $refused = true; }
 check('foreign key: generator line used by a page can not be deleted', $refused);
+
+// plugin school (plugins/school/generator_rows.json): table person with its keys, the module Persons taken over
+require_once __DIR__ . '/../modules/inc/plugin_install.php';
+$sc_root = realpath(__DIR__ . '/..');
+$db->exec('INSERT INTO generator (text_id, title, table_name, user_type, display) VALUES ("person", "Persons (old core line)", "person", "sa", "{}")');
+$sc_old_id = (int) $db->lastInsertId();
+$sc_plan = labo_plugin_plan($db, 'school', $sc_root);
+check('plugin school: plan valid, table person new, an old line Persons taken over', $sc_plan['errors'] === array() && $sc_plan['tables']['person']['state'] === 'new' && $sc_plan['rows']['person']['state'] === 'adopt');
+labo_plugin_install($db, 'school', $sc_root, $sc_plan['token']);
+check('plugin school: the old line is the line of the plugin (same id, updated), no second line',
+	(int) value('SELECT COUNT(*) FROM generator WHERE text_id = "person"') === 1 && (int) value('SELECT id FROM generator WHERE source_plugin = "school" AND source_row = "person"') === $sc_old_id
+	&& value('SELECT title FROM generator WHERE id = ' . $sc_old_id) !== 'Persons (old core line)');
+check('plugin school: person.user_id unique and linked to users', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name = "person" AND referenced_table_name = "users"') === 1
+	&& (int) value('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = "person" AND index_name = "person_user_id" AND non_unique = 0') === 1);
+check('plugin school: installed again, nothing to do', labo_plugin_plan($db, 'school', $sc_root)['todo'] === 0);
 
 // ---------------------------------------------------------------------------
 section('3. Menu and rights, page_with_modules');
@@ -190,7 +205,7 @@ $db->exec("INSERT IGNORE INTO module_permissions (role_id, generator_id, can_vie
 	SELECT r.id, g.id, 1, g.can_edit, g.can_add, IF(g.can_delete > 0, 1, 0)
 	FROM generator AS g INNER JOIN roles AS r ON r.role_short_name = g.user_type
 	WHERE g.page = 'labo' AND g.logical_delete = 0");
-check('step 4: one permission per generator line of a role (9 sa + 1 me)', (int) value('SELECT COUNT(*) FROM module_permissions') === 10);
+check('step 4: one permission per generator line of a role (8 sa + 1 me)', (int) value('SELECT COUNT(*) FROM module_permissions') === 9);
 // step 5: mode saved
 $db->exec("INSERT INTO labo_settings (can_not_be_deleted, setting_key, setting_value) VALUES (1, 'data_management_mode', 'page_with_modules')");
 check('after: page_with_modules used', labo_resolve_data_mode('page_with_modules', labo_installed_data_mode($db)) === array('page_with_modules', null));
