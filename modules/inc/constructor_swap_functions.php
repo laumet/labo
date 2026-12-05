@@ -342,6 +342,21 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
             }
             $elt .= ' />';
             break;
+        case 'date' :
+            // date picker of the browser; the value is saved as YYYY-MM-DD (DATE column; empty: NULL, save_row.php)
+            $date_value = is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}/', $value) ? substr($value, 0, 10) : '';
+            $elt .= '<input id="' .$id_elt . '" column="' . $format['column_name'] . '" table="' . $table . '" row="' . $row . '" name="' .$format['column_name'] . '" type="date" value="' . $date_value . '"';
+            if (!$edit || !$can_be_edited) {
+                $elt .= ' disabled';
+            }
+            if ($cond && $display_mode == 'table') {
+                $elt .= ' class="' . $format['container']['class_on_condition']['class'] . '"';
+            }
+            if ($attributes) {
+                $elt .= ' ' . $attributes;
+            }
+            $elt .= ' />';
+            break;
         case 'number' :
             $elt .= '<input id="' .$id_elt . '" column="' . $format['column_name'] . '" table="' . $table . '" row="' . $row . '" name="' .$format['column_name'] . '" type="number" value="' . $value . '"';
             if (isset($format['input']['function'])) {

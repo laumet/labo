@@ -19,6 +19,7 @@ Module "Plugins" (super-admins): the plan of the plugin school, Install.
   the plugin already has this module as a line of the application: Install
   takes it over ("will be taken over by the plugin"), then updates it like
   a line of the plugin. Its page and its rights are kept;
+- the school_* tables (with their keys) and their 13 modules are added;
 - page_with_modules: put a new module on a page and give its rights on the
   page "Modules and rights".
 
@@ -43,43 +44,67 @@ Module "Persons": super-admins, logical delete; the other roles get their
 rights in the application. Its views are written in the audit log (a table
 with encrypted columns is sensitive).
 
-Planned (not built yet)
------------------------
+School tables and modules
+-------------------------
 
-Tables, all with the base columns:
-- structure: school_year (label, start, end, current), school_site,
-  school_class (name, site, year, language de / fr / bilingual),
-  school_function (teacher, assistant, educator, psychologist..., text per
-  language);
-- staff: school_staff (1 per person: visa, professional e-mail and phone,
-  language, culture, arrival date, charter signed on, extract of the criminal
-  record: only the date checked and the date it is valid until),
-  school_position (site, function, % of the post; an open post is a post
-  without current engagement, computed), school_engagement (staff, post,
-  start, end = fixed term, salary_class_enc, contract status, %),
-  school_assignment (staff x class x year: lessons, class teacher %, hours
-  with children, hours without, EJC hours, meetings);
-- the totals and percentages are computed (view school_workload_v), never
-  stored;
-- children and families: school_child (person), school_enrolment (child x
-  class x year), school_guardian (child <-> person: relation, parental
-  authority, contact order; a parent who is also a teacher stays one person);
-- very sensitive, in their own tables and modules only: school_psych_record
-  (child, author, date, content_enc: psychologists only), school_family_note
-  (content_enc: direction and psychologists);
-- bus (routes, drivers, stops): later, if needed.
+All with the base columns; one module per table (super-admins, logical delete,
+labels in en / fr / de); foreign keys RESTRICT: a line still used can't be
+deleted. Dates: input "date" (date picker of the browser, saved YYYY-MM-DD).
+- structure: school_year (label unique, start_date, end_date, is_current),
+  school_site (name unique, street, postcode, city), school_function (code
+  unique, name: text per language, e.g. teacher, assistant, educator,
+  psychologist), school_class (name, year, site, language de / fr /
+  bilingual; name unique in a year);
+- staff: school_staff (one per person: visa unique, professional e-mail and
+  phone, language, arrival date, charter signed on, extract of the criminal
+  record: only the date checked and the date it is valid until,
+  culture_responsible: yes / no, responsible of the culture domain, receives
+  its information),
+  school_qualification (staff, kind training / diploma, title, institution,
+  date): replaces the column Enseignant·e / Lehrperson of the sheet,
+  school_position (label, site, function, % of the post; an open post is a
+  post without current engagement, to compute),
+  school_engagement (staff, post, start, end: fixed term, empty: permanent,
+  %, salary_class_enc, contract sent / signed / filed, and the workload:
+  lessons, class teacher %, hours with the children, hours without the
+  children, EJC hours, meeting hours),
+  school_assignment (staff x class x function, unique: who works in which
+  class, the scope of the teachers; the year is the one of the class; no
+  hours);
+- children and families: school_child (one per person, entry, leaving),
+  school_enrolment (child x class, unique), school_guardian (child x person,
+  unique: relation, parental authority, contact order; a parent who is also
+  a teacher stays one person);
+- school_child_staff (child x staff x function, e.g. psychologist, from,
+  until): who works with a child; no psychological content stored.
+Not built: the totals and percentages of an engagement (Nb leçons %, Total
+en %, Total coll. socio-péd. h, Pourcentage coll. classe %, Total EJC h, EJC
+pourcentage %, Total coll. et EJC %, Total tout %): computed, never stored,
+formulas to give; bus (routes, drivers, stops): later, if needed.
 
 Rights (rows: request_where of the modules; columns: "roles" in display):
-- direction: everything except the content of the psychological records;
+- direction: everything;
 - secretariat: persons, children, guardians, enrolments, staff contacts; not
-  the salary, the extract, the psychological records and family notes;
-- HR: staff, posts, engagements (salary class), charter, extract;
+  the engagements (salary class), the extract;
+- HR: staff, qualifications, posts, engagements, charter, extract;
+- who sees the salary class (in school_engagement): decided later;
 - teacher, assistant, educator: the children and guardian contacts of their
   classes (school_assignment of their person, current year); their own
-  workload, read only;
-- psychologist: psychological records and family notes;
-- parents (if they get an account later): their children only.
+  engagements, read only;
+- psychologist: the children they are linked to (school_child_staff);
+- parents and children may log in later (an account linked to their person,
+  person.user_id): parents their children only (school_guardian), a child
+  their own data; nothing to build now, the model allows it.
 
-Open questions: Kultur / culture (what it holds), the column Enseignant·e,
-the EJC formulas, who sees the salary class, do parents log in, scope of the
-psychologist (children of their sites or assigned cases).
+Decisions (2026-12-05):
+- Kultur / culture: a checkbox of the staff member (culture_responsible);
+- column Enseignant·e / Lehrperson: removed, qualifications (training,
+  diplomas) instead;
+- EJC and all the workload columns: belong to the engagement, not to the
+  class assignment;
+- salary class: in the engagement, who sees it decided later;
+- parents and children: may log in later;
+- psychologists: only linked to children (who works with the child).
+
+Still open: the formulas of the totals of an engagement (how many lessons or
+hours make 100 %, how the totals add up).

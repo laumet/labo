@@ -1,5 +1,5 @@
 const generatorDisplayInputTypes = [
-    'text', 'tel', 'number', 'text_empty', 'select', 'checkbox', 'radio',
+    'text', 'tel', 'number', 'date', 'text_empty', 'select', 'checkbox', 'radio',
     'textarea', 'text_editor', 'db_selector', 'db_checkboxes', 'json', 'lang_text', 'ai', 'module',
     'display', 'mailto', 'display_on_db', 'hidden', 'file', 'thumb', 'file_list'
 ];

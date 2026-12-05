@@ -128,6 +128,18 @@ check('plugin school: the old line is the line of the plugin (same id, updated),
 	&& value('SELECT title FROM generator WHERE id = ' . $sc_old_id) !== 'Persons (old core line)');
 check('plugin school: person.user_id unique and linked to users', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name = "person" AND referenced_table_name = "users"') === 1
 	&& (int) value('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = "person" AND index_name = "person_user_id" AND non_unique = 0') === 1);
+$sc_tables = array_keys(labo_plugin_definition('school', $sc_root)['tables']);
+check('plugin school: all its tables created, 14 modules', count(array_intersect($sc_tables, tables())) === 14
+	&& (int) value('SELECT COUNT(*) FROM generator WHERE source_plugin = "school"') === 14);
+check('plugin school: foreign keys of the school tables', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name LIKE "school\\_%"') === 19);
+$db->exec('INSERT INTO person (lastname, firstname) VALUES ("Test", "Staff")');
+$sc_person = (int) $db->lastInsertId();
+$db->exec('INSERT INTO school_staff (person_id, visa) VALUES (' . $sc_person . ', "TS")');
+$sc_refused = false;
+try { $db->exec('DELETE FROM person WHERE id = ' . $sc_person); } catch (PDOException $e) { $sc_refused = true; }
+check('plugin school: a person who is staff can not be deleted (RESTRICT)', $sc_refused);
+$db->exec('DELETE FROM school_staff WHERE person_id = ' . $sc_person);
+$db->exec('DELETE FROM person WHERE id = ' . $sc_person);
 check('plugin school: installed again, nothing to do', labo_plugin_plan($db, 'school', $sc_root)['todo'] === 0);
 
 // ---------------------------------------------------------------------------

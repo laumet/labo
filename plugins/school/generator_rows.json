@@ -31,6 +31,272 @@
                     "on_delete": "SET NULL"
                 }
             ]
+        },
+        "school_year": {
+            "label": "VARCHAR(20) NULL DEFAULT NULL",
+            "start_date": "DATE NULL DEFAULT NULL",
+            "end_date": "DATE NULL DEFAULT NULL",
+            "is_current": "INT NOT NULL DEFAULT 0",
+            "@keys": [
+                {
+                    "unique": [
+                        "label"
+                    ]
+                }
+            ]
+        },
+        "school_site": {
+            "name": "VARCHAR(100) NULL DEFAULT NULL",
+            "street": "VARCHAR(150) NULL DEFAULT NULL",
+            "postcode": "VARCHAR(10) NULL DEFAULT NULL",
+            "city": "VARCHAR(100) NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "name"
+                    ]
+                }
+            ]
+        },
+        "school_function": {
+            "code": "VARCHAR(30) NULL DEFAULT NULL",
+            "name": "TEXT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "code"
+                    ]
+                }
+            ]
+        },
+        "school_class": {
+            "name": "VARCHAR(50) NULL DEFAULT NULL",
+            "site_id": "INT NULL DEFAULT NULL",
+            "year_id": "INT NULL DEFAULT NULL",
+            "language": "VARCHAR(10) NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "name",
+                        "year_id"
+                    ]
+                },
+                {
+                    "foreign": "site_id",
+                    "references": "school_site",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "year_id",
+                    "references": "school_year",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_staff": {
+            "person_id": "INT NULL DEFAULT NULL",
+            "visa": "VARCHAR(10) NULL DEFAULT NULL",
+            "email_pro": "VARCHAR(150) NULL DEFAULT NULL",
+            "phone_pro": "VARCHAR(30) NULL DEFAULT NULL",
+            "language": "VARCHAR(10) NULL DEFAULT NULL",
+            "arrival_date": "DATE NULL DEFAULT NULL",
+            "charter_signed_on": "DATE NULL DEFAULT NULL",
+            "extract_checked_on": "DATE NULL DEFAULT NULL",
+            "extract_valid_until": "DATE NULL DEFAULT NULL",
+            "culture_responsible": "INT NOT NULL DEFAULT 0",
+            "@keys": [
+                {
+                    "unique": [
+                        "person_id"
+                    ]
+                },
+                {
+                    "unique": [
+                        "visa"
+                    ]
+                },
+                {
+                    "foreign": "person_id",
+                    "references": "person",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_qualification": {
+            "staff_id": "INT NULL DEFAULT NULL",
+            "kind": "VARCHAR(20) NULL DEFAULT NULL",
+            "title": "VARCHAR(200) NULL DEFAULT NULL",
+            "institution": "VARCHAR(200) NULL DEFAULT NULL",
+            "obtained_on": "DATE NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "foreign": "staff_id",
+                    "references": "school_staff",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_position": {
+            "label": "VARCHAR(100) NULL DEFAULT NULL",
+            "site_id": "INT NULL DEFAULT NULL",
+            "function_id": "INT NULL DEFAULT NULL",
+            "percent": "DECIMAL(5,2) NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "foreign": "site_id",
+                    "references": "school_site",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "function_id",
+                    "references": "school_function",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_engagement": {
+            "staff_id": "INT NULL DEFAULT NULL",
+            "position_id": "INT NULL DEFAULT NULL",
+            "start_date": "DATE NULL DEFAULT NULL",
+            "end_date": "DATE NULL DEFAULT NULL",
+            "percent": "DECIMAL(5,2) NULL DEFAULT NULL",
+            "salary_class_enc": "TEXT NULL",
+            "contract_status": "VARCHAR(20) NULL DEFAULT NULL",
+            "lessons": "DECIMAL(5,2) NULL DEFAULT NULL",
+            "class_teacher_percent": "DECIMAL(5,2) NULL DEFAULT NULL",
+            "presence_children_h": "DECIMAL(6,2) NULL DEFAULT NULL",
+            "outside_presence_h": "DECIMAL(6,2) NULL DEFAULT NULL",
+            "ejc_h": "DECIMAL(6,2) NULL DEFAULT NULL",
+            "meetings_h": "DECIMAL(6,2) NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "foreign": "staff_id",
+                    "references": "school_staff",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "position_id",
+                    "references": "school_position",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_assignment": {
+            "staff_id": "INT NULL DEFAULT NULL",
+            "class_id": "INT NULL DEFAULT NULL",
+            "function_id": "INT NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "staff_id",
+                        "class_id",
+                        "function_id"
+                    ]
+                },
+                {
+                    "foreign": "staff_id",
+                    "references": "school_staff",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "class_id",
+                    "references": "school_class",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "function_id",
+                    "references": "school_function",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_child": {
+            "person_id": "INT NULL DEFAULT NULL",
+            "entry_date": "DATE NULL DEFAULT NULL",
+            "leaving_date": "DATE NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "person_id"
+                    ]
+                },
+                {
+                    "foreign": "person_id",
+                    "references": "person",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_enrolment": {
+            "child_id": "INT NULL DEFAULT NULL",
+            "class_id": "INT NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "child_id",
+                        "class_id"
+                    ]
+                },
+                {
+                    "foreign": "child_id",
+                    "references": "school_child",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "class_id",
+                    "references": "school_class",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_guardian": {
+            "child_id": "INT NULL DEFAULT NULL",
+            "person_id": "INT NULL DEFAULT NULL",
+            "relation": "VARCHAR(20) NULL DEFAULT NULL",
+            "parental_authority": "INT NOT NULL DEFAULT 0",
+            "contact_order": "INT NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "child_id",
+                        "person_id"
+                    ]
+                },
+                {
+                    "foreign": "child_id",
+                    "references": "school_child",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "person_id",
+                    "references": "person",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_child_staff": {
+            "child_id": "INT NULL DEFAULT NULL",
+            "staff_id": "INT NULL DEFAULT NULL",
+            "function_id": "INT NULL DEFAULT NULL",
+            "from_date": "DATE NULL DEFAULT NULL",
+            "until_date": "DATE NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "foreign": "child_id",
+                    "references": "school_child",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "staff_id",
+                    "references": "school_staff",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "function_id",
+                    "references": "school_function",
+                    "on_delete": "RESTRICT"
+                }
+            ]
         }
     },
     "rows": {
@@ -228,6 +494,1280 @@
                     }
                 }
             }
+        },
+        "school_year": {
+            "text_id": "school_year",
+            "title": "{\"en\":\"School years\",\"fr\":\"Années scolaires\",\"de\":\"Schuljahre\"}",
+            "icon": "",
+            "table_name": "school_year",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 1,
+            "request_select": "*",
+            "request_order": "start_date DESC",
+            "display": {
+                "1": {
+                    "column_name": "label",
+                    "label": {
+                        "en": "Year",
+                        "fr": "Année",
+                        "de": "Jahr"
+                    },
+                    "input": {
+                        "type": "text",
+                        "attributes": {
+                            "required": "",
+                            "placeholder": "2026-2027"
+                        }
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "start_date",
+                    "label": {
+                        "en": "Start",
+                        "fr": "Début",
+                        "de": "Beginn"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "3": {
+                    "column_name": "end_date",
+                    "label": {
+                        "en": "End",
+                        "fr": "Fin",
+                        "de": "Ende"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "4": {
+                    "column_name": "is_current",
+                    "label": {
+                        "en": "Current year",
+                        "fr": "Année en cours",
+                        "de": "Laufendes Jahr"
+                    },
+                    "input": {
+                        "type": "radio",
+                        "content": {
+                            "0": {
+                                "en": "No",
+                                "fr": "Non",
+                                "de": "Nein"
+                            },
+                            "1": {
+                                "en": "Yes",
+                                "fr": "Oui",
+                                "de": "Ja"
+                            }
+                        },
+                        "select_if_null": "0"
+                    },
+                    "phone": true
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_site": {
+            "text_id": "school_site",
+            "title": "{\"en\":\"Sites\",\"fr\":\"Sites\",\"de\":\"Schulorte\"}",
+            "icon": "",
+            "table_name": "school_site",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 2,
+            "request_select": "*",
+            "request_order": "name ASC",
+            "display": {
+                "1": {
+                    "column_name": "name",
+                    "label": {
+                        "en": "Site",
+                        "fr": "Site",
+                        "de": "Schulort"
+                    },
+                    "input": {
+                        "type": "text",
+                        "attributes": {
+                            "required": ""
+                        }
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "street",
+                    "label": {
+                        "en": "Street",
+                        "fr": "Rue",
+                        "de": "Strasse"
+                    },
+                    "input": {
+                        "type": "text"
+                    }
+                },
+                "3": {
+                    "column_name": "postcode",
+                    "label": {
+                        "en": "Postcode",
+                        "fr": "NPA",
+                        "de": "PLZ"
+                    },
+                    "input": {
+                        "type": "text",
+                        "width": "5em"
+                    }
+                },
+                "4": {
+                    "column_name": "city",
+                    "label": {
+                        "en": "City",
+                        "fr": "Commune",
+                        "de": "Gemeinde"
+                    },
+                    "input": {
+                        "type": "text"
+                    },
+                    "phone": true
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_function": {
+            "text_id": "school_function",
+            "title": "{\"en\":\"Functions\",\"fr\":\"Fonctions\",\"de\":\"Funktionen\"}",
+            "icon": "",
+            "table_name": "school_function",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 3,
+            "request_select": "*",
+            "request_order": "code ASC",
+            "display": {
+                "1": {
+                    "column_name": "code",
+                    "label": {
+                        "en": "Code",
+                        "fr": "Code",
+                        "de": "Code"
+                    },
+                    "input": {
+                        "type": "text",
+                        "attributes": {
+                            "required": "",
+                            "pattern": "[a-z][a-z0-9_]{0,29}",
+                            "title": "a-z, 0-9, _"
+                        }
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "name",
+                    "label": {
+                        "en": "Function",
+                        "fr": "Fonction",
+                        "de": "Funktion"
+                    },
+                    "input": {
+                        "type": "lang_text"
+                    },
+                    "phone": true
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_class": {
+            "text_id": "school_class",
+            "title": "{\"en\":\"Classes\",\"fr\":\"Classes\",\"de\":\"Klassen\"}",
+            "icon": "",
+            "table_name": "school_class",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 4,
+            "request_select": "*",
+            "request_order": "year_id DESC, name ASC",
+            "display": {
+                "1": {
+                    "column_name": "name",
+                    "label": {
+                        "en": "Class",
+                        "fr": "Classe",
+                        "de": "Klasse"
+                    },
+                    "input": {
+                        "type": "text",
+                        "attributes": {
+                            "required": ""
+                        }
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "year_id",
+                    "label": {
+                        "en": "Year",
+                        "fr": "Année",
+                        "de": "Jahr"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "school_year",
+                        "value_on": "id",
+                        "option_text_on": "label",
+                        "order": "start_date DESC"
+                    },
+                    "phone": true
+                },
+                "3": {
+                    "column_name": "site_id",
+                    "label": {
+                        "en": "Site",
+                        "fr": "Site",
+                        "de": "Schulort"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "school_site",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    }
+                },
+                "4": {
+                    "column_name": "language",
+                    "label": {
+                        "en": "Language",
+                        "fr": "Langue",
+                        "de": "Sprache"
+                    },
+                    "input": {
+                        "type": "select",
+                        "options": {
+                            "0": {
+                                "value": "",
+                                "text": ""
+                            },
+                            "1": {
+                                "value": "de",
+                                "text": {
+                                    "en": "German",
+                                    "fr": "Allemand",
+                                    "de": "Deutsch"
+                                }
+                            },
+                            "2": {
+                                "value": "fr",
+                                "text": {
+                                    "en": "French",
+                                    "fr": "Français",
+                                    "de": "Französisch"
+                                }
+                            },
+                            "3": {
+                                "value": "bi",
+                                "text": {
+                                    "en": "Bilingual",
+                                    "fr": "Bilingue",
+                                    "de": "Zweisprachig"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_staff": {
+            "text_id": "school_staff",
+            "title": "{\"en\":\"Staff\",\"fr\":\"Personnel\",\"de\":\"Personal\"}",
+            "icon": "",
+            "table_name": "school_staff",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 5,
+            "request_select": "tb.*",
+            "request_order": "p.lastname ASC, p.firstname ASC",
+            "display": {
+                "1": {
+                    "column_name": "person_id",
+                    "label": {
+                        "en": "Person",
+                        "fr": "Personne",
+                        "de": "Person"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT id, logical_delete, CONCAT_WS(' ', lastname, firstname) AS name FROM person) AS sel_person",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "visa",
+                    "label": {
+                        "en": "Visa",
+                        "fr": "Visa",
+                        "de": "Visum"
+                    },
+                    "input": {
+                        "type": "text",
+                        "width": "5em",
+                        "attributes": {
+                            "required": ""
+                        }
+                    },
+                    "phone": true
+                },
+                "3": {
+                    "column_name": "email_pro",
+                    "label": {
+                        "en": "Professional e-mail",
+                        "fr": "E-mail prof.",
+                        "de": "E-Mail beruflich"
+                    },
+                    "input": {
+                        "type": "text"
+                    }
+                },
+                "4": {
+                    "column_name": "phone_pro",
+                    "label": {
+                        "en": "Professional phone",
+                        "fr": "Tél. prof.",
+                        "de": "Tel. beruflich"
+                    },
+                    "input": {
+                        "type": "tel"
+                    }
+                },
+                "5": {
+                    "column_name": "language",
+                    "label": {
+                        "en": "Language",
+                        "fr": "Langue",
+                        "de": "Sprache"
+                    },
+                    "input": {
+                        "type": "select",
+                        "options": {
+                            "0": {
+                                "value": "",
+                                "text": ""
+                            },
+                            "1": {
+                                "value": "de",
+                                "text": {
+                                    "en": "German",
+                                    "fr": "Allemand",
+                                    "de": "Deutsch"
+                                }
+                            },
+                            "2": {
+                                "value": "fr",
+                                "text": {
+                                    "en": "French",
+                                    "fr": "Français",
+                                    "de": "Französisch"
+                                }
+                            },
+                            "3": {
+                                "value": "bi",
+                                "text": {
+                                    "en": "Bilingual",
+                                    "fr": "Bilingue",
+                                    "de": "Zweisprachig"
+                                }
+                            }
+                        }
+                    }
+                },
+                "6": {
+                    "column_name": "arrival_date",
+                    "label": {
+                        "en": "Arrival",
+                        "fr": "Date d'arrivée",
+                        "de": "Eintritt"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "7": {
+                    "column_name": "charter_signed_on",
+                    "label": {
+                        "en": "Charter signed on",
+                        "fr": "Charte signée le",
+                        "de": "Charta unterzeichnet am"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "8": {
+                    "column_name": "extract_checked_on",
+                    "label": {
+                        "en": "Criminal record checked on",
+                        "fr": "Extrait contrôlé le",
+                        "de": "Auszug geprüft am"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "9": {
+                    "column_name": "extract_valid_until",
+                    "label": {
+                        "en": "Criminal record valid until",
+                        "fr": "Extrait valable jusqu'au",
+                        "de": "Auszug gültig bis"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "10": {
+                    "column_name": "culture_responsible",
+                    "label": {
+                        "en": "Culture: responsible, informed",
+                        "fr": "Culture : responsable, informé·e",
+                        "de": "Kultur: verantwortlich, informiert"
+                    },
+                    "input": {
+                        "type": "radio",
+                        "content": {
+                            "0": {
+                                "en": "No",
+                                "fr": "Non",
+                                "de": "Nein"
+                            },
+                            "1": {
+                                "en": "Yes",
+                                "fr": "Oui",
+                                "de": "Ja"
+                            }
+                        },
+                        "select_if_null": "0"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1,
+            "request_from": "LEFT JOIN person p ON p.id = tb.person_id"
+        },
+        "school_qualification": {
+            "text_id": "school_qualification",
+            "title": "{\"en\":\"Training and diplomas\",\"fr\":\"Formations et diplômes\",\"de\":\"Ausbildungen und Diplome\"}",
+            "icon": "",
+            "table_name": "school_qualification",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 6,
+            "request_select": "*",
+            "request_order": "staff_id ASC, obtained_on DESC",
+            "display": {
+                "1": {
+                    "column_name": "staff_id",
+                    "label": {
+                        "en": "Staff",
+                        "fr": "Personnel",
+                        "de": "Personal"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT s.id, s.logical_delete, CONCAT_WS(' ', p.lastname, p.firstname, CONCAT('(', s.visa, ')')) AS name FROM school_staff s JOIN person p ON p.id = s.person_id) AS sel_staff",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "kind",
+                    "label": {
+                        "en": "Kind",
+                        "fr": "Type",
+                        "de": "Art"
+                    },
+                    "input": {
+                        "type": "select",
+                        "options": {
+                            "0": {
+                                "value": "",
+                                "text": ""
+                            },
+                            "1": {
+                                "value": "training",
+                                "text": {
+                                    "en": "Training",
+                                    "fr": "Formation",
+                                    "de": "Ausbildung"
+                                }
+                            },
+                            "2": {
+                                "value": "diploma",
+                                "text": {
+                                    "en": "Diploma",
+                                    "fr": "Diplôme",
+                                    "de": "Diplom"
+                                }
+                            }
+                        }
+                    }
+                },
+                "3": {
+                    "column_name": "title",
+                    "label": {
+                        "en": "Title",
+                        "fr": "Titre",
+                        "de": "Titel"
+                    },
+                    "input": {
+                        "type": "text",
+                        "attributes": {
+                            "required": ""
+                        }
+                    },
+                    "phone": true
+                },
+                "4": {
+                    "column_name": "institution",
+                    "label": {
+                        "en": "Institution",
+                        "fr": "Institution",
+                        "de": "Institution"
+                    },
+                    "input": {
+                        "type": "text"
+                    }
+                },
+                "5": {
+                    "column_name": "obtained_on",
+                    "label": {
+                        "en": "Date",
+                        "fr": "Date",
+                        "de": "Datum"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_position": {
+            "text_id": "school_position",
+            "title": "{\"en\":\"Posts\",\"fr\":\"Postes\",\"de\":\"Stellen\"}",
+            "icon": "",
+            "table_name": "school_position",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 7,
+            "request_select": "*",
+            "request_order": "site_id ASC, label ASC",
+            "display": {
+                "1": {
+                    "column_name": "label",
+                    "label": {
+                        "en": "Post",
+                        "fr": "Poste",
+                        "de": "Stelle"
+                    },
+                    "input": {
+                        "type": "text"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "site_id",
+                    "label": {
+                        "en": "Site",
+                        "fr": "Site",
+                        "de": "Schulort"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "school_site",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "3": {
+                    "column_name": "function_id",
+                    "label": {
+                        "en": "Function",
+                        "fr": "Fonction",
+                        "de": "Funktion"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "school_function",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "code ASC"
+                    }
+                },
+                "4": {
+                    "column_name": "percent",
+                    "label": {
+                        "en": "% of the post",
+                        "fr": "% du poste",
+                        "de": "% der Stelle"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_engagement": {
+            "text_id": "school_engagement",
+            "title": "{\"en\":\"Engagements\",\"fr\":\"Engagements\",\"de\":\"Anstellungen\"}",
+            "icon": "",
+            "table_name": "school_engagement",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 8,
+            "request_select": "*",
+            "request_order": "start_date DESC",
+            "display": {
+                "1": {
+                    "column_name": "staff_id",
+                    "label": {
+                        "en": "Staff",
+                        "fr": "Personnel",
+                        "de": "Personal"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT s.id, s.logical_delete, CONCAT_WS(' ', p.lastname, p.firstname, CONCAT('(', s.visa, ')')) AS name FROM school_staff s JOIN person p ON p.id = s.person_id) AS sel_staff",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "position_id",
+                    "label": {
+                        "en": "Post",
+                        "fr": "Poste",
+                        "de": "Stelle"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT po.id, po.logical_delete, CONCAT_WS(' - ', NULLIF(po.label, ''), si.name, CONCAT(po.percent, ' %')) AS name FROM school_position po JOIN school_site si ON si.id = po.site_id) AS sel_position",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC",
+                        "null_allowed": ""
+                    }
+                },
+                "3": {
+                    "column_name": "start_date",
+                    "label": {
+                        "en": "Start",
+                        "fr": "Début",
+                        "de": "Beginn"
+                    },
+                    "input": {
+                        "type": "date"
+                    },
+                    "phone": true
+                },
+                "4": {
+                    "column_name": "end_date",
+                    "label": {
+                        "en": "Fixed term until (empty: permanent)",
+                        "fr": "Déterminé jusqu'au (vide : indéterminé)",
+                        "de": "Befristet bis (leer: unbefristet)"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "5": {
+                    "column_name": "percent",
+                    "label": {
+                        "en": "%",
+                        "fr": "%",
+                        "de": "%"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                },
+                "6": {
+                    "column_name": "salary_class_enc",
+                    "label": {
+                        "en": "Salary class",
+                        "fr": "Classe salariale",
+                        "de": "Lohnklasse"
+                    },
+                    "input": {
+                        "type": "text",
+                        "width": "6em"
+                    }
+                },
+                "7": {
+                    "column_name": "contract_status",
+                    "label": {
+                        "en": "Contract",
+                        "fr": "Contrat",
+                        "de": "Vertrag"
+                    },
+                    "input": {
+                        "type": "select",
+                        "options": {
+                            "0": {
+                                "value": "",
+                                "text": ""
+                            },
+                            "1": {
+                                "value": "sent",
+                                "text": {
+                                    "en": "Sent",
+                                    "fr": "Envoyé",
+                                    "de": "Versandt"
+                                }
+                            },
+                            "2": {
+                                "value": "signed",
+                                "text": {
+                                    "en": "Signed",
+                                    "fr": "Signé",
+                                    "de": "Unterzeichnet"
+                                }
+                            },
+                            "3": {
+                                "value": "filed",
+                                "text": {
+                                    "en": "Filed",
+                                    "fr": "Classé",
+                                    "de": "Abgelegt"
+                                }
+                            }
+                        }
+                    }
+                },
+                "8": {
+                    "column_name": "lessons",
+                    "label": {
+                        "en": "Lessons",
+                        "fr": "Nb leçons",
+                        "de": "Lektionen"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                },
+                "9": {
+                    "column_name": "class_teacher_percent",
+                    "label": {
+                        "en": "Class teacher %",
+                        "fr": "Maîtrise de classe %",
+                        "de": "Klassenlehrperson %"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                },
+                "10": {
+                    "column_name": "presence_children_h",
+                    "label": {
+                        "en": "Hours with the children",
+                        "fr": "Présence enfants h",
+                        "de": "Präsenz Kinder h"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                },
+                "11": {
+                    "column_name": "outside_presence_h",
+                    "label": {
+                        "en": "Hours without the children",
+                        "fr": "Temps hors présence enfants h",
+                        "de": "Zeit ohne Kinder h"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                },
+                "12": {
+                    "column_name": "ejc_h",
+                    "label": {
+                        "en": "EJC hours",
+                        "fr": "EJC temps h",
+                        "de": "EJC Zeit h"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                },
+                "13": {
+                    "column_name": "meetings_h",
+                    "label": {
+                        "en": "Meeting hours",
+                        "fr": "Séance h",
+                        "de": "Sitzungen h"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "0.01",
+                        "min": "0"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_assignment": {
+            "text_id": "school_assignment",
+            "title": "{\"en\":\"Class assignments\",\"fr\":\"Affectations aux classes\",\"de\":\"Klassenzuteilungen\"}",
+            "icon": "",
+            "table_name": "school_assignment",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 9,
+            "request_select": "*",
+            "request_order": "class_id DESC",
+            "display": {
+                "1": {
+                    "column_name": "class_id",
+                    "label": {
+                        "en": "Class",
+                        "fr": "Classe",
+                        "de": "Klasse"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT c.id, c.logical_delete, CONCAT_WS(' ', c.name, y.label) AS name, y.start_date FROM school_class c JOIN school_year y ON y.id = c.year_id) AS sel_class",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "start_date DESC, name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "staff_id",
+                    "label": {
+                        "en": "Staff",
+                        "fr": "Personnel",
+                        "de": "Personal"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT s.id, s.logical_delete, CONCAT_WS(' ', p.lastname, p.firstname, CONCAT('(', s.visa, ')')) AS name FROM school_staff s JOIN person p ON p.id = s.person_id) AS sel_staff",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "3": {
+                    "column_name": "function_id",
+                    "label": {
+                        "en": "Function",
+                        "fr": "Fonction",
+                        "de": "Funktion"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "school_function",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "code ASC"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_child": {
+            "text_id": "school_child",
+            "title": "{\"en\":\"Children\",\"fr\":\"Enfants\",\"de\":\"Kinder\"}",
+            "icon": "",
+            "table_name": "school_child",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 10,
+            "request_select": "tb.*",
+            "request_order": "p.lastname ASC, p.firstname ASC",
+            "display": {
+                "1": {
+                    "column_name": "person_id",
+                    "label": {
+                        "en": "Person",
+                        "fr": "Personne",
+                        "de": "Person"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT id, logical_delete, CONCAT_WS(' ', lastname, firstname) AS name FROM person) AS sel_person",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "entry_date",
+                    "label": {
+                        "en": "Entry",
+                        "fr": "Entrée",
+                        "de": "Eintritt"
+                    },
+                    "input": {
+                        "type": "date"
+                    },
+                    "phone": true
+                },
+                "3": {
+                    "column_name": "leaving_date",
+                    "label": {
+                        "en": "Leaving",
+                        "fr": "Sortie",
+                        "de": "Austritt"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1,
+            "request_from": "LEFT JOIN person p ON p.id = tb.person_id"
+        },
+        "school_enrolment": {
+            "text_id": "school_enrolment",
+            "title": "{\"en\":\"Enrolments\",\"fr\":\"Inscriptions\",\"de\":\"Einschreibungen\"}",
+            "icon": "",
+            "table_name": "school_enrolment",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 11,
+            "request_select": "*",
+            "request_order": "class_id DESC",
+            "display": {
+                "1": {
+                    "column_name": "class_id",
+                    "label": {
+                        "en": "Class",
+                        "fr": "Classe",
+                        "de": "Klasse"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT c.id, c.logical_delete, CONCAT_WS(' ', c.name, y.label) AS name, y.start_date FROM school_class c JOIN school_year y ON y.id = c.year_id) AS sel_class",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "start_date DESC, name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "child_id",
+                    "label": {
+                        "en": "Child",
+                        "fr": "Enfant",
+                        "de": "Kind"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT c.id, c.logical_delete, CONCAT_WS(' ', p.lastname, p.firstname) AS name FROM school_child c JOIN person p ON p.id = c.person_id) AS sel_child",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_guardian": {
+            "text_id": "school_guardian",
+            "title": "{\"en\":\"Guardians\",\"fr\":\"Représentant·es légaux·ales\",\"de\":\"Erziehungsberechtigte\"}",
+            "icon": "",
+            "table_name": "school_guardian",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 12,
+            "request_select": "*",
+            "request_order": "child_id ASC, contact_order ASC",
+            "display": {
+                "1": {
+                    "column_name": "child_id",
+                    "label": {
+                        "en": "Child",
+                        "fr": "Enfant",
+                        "de": "Kind"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT c.id, c.logical_delete, CONCAT_WS(' ', p.lastname, p.firstname) AS name FROM school_child c JOIN person p ON p.id = c.person_id) AS sel_child",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "person_id",
+                    "label": {
+                        "en": "Guardian",
+                        "fr": "Représentant·e",
+                        "de": "Erziehungsberechtigte·r"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT id, logical_delete, CONCAT_WS(' ', lastname, firstname) AS name FROM person) AS sel_person",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "3": {
+                    "column_name": "relation",
+                    "label": {
+                        "en": "Relation",
+                        "fr": "Lien",
+                        "de": "Beziehung"
+                    },
+                    "input": {
+                        "type": "select",
+                        "options": {
+                            "0": {
+                                "value": "",
+                                "text": ""
+                            },
+                            "1": {
+                                "value": "mother",
+                                "text": {
+                                    "en": "Mother",
+                                    "fr": "Mère",
+                                    "de": "Mutter"
+                                }
+                            },
+                            "2": {
+                                "value": "father",
+                                "text": {
+                                    "en": "Father",
+                                    "fr": "Père",
+                                    "de": "Vater"
+                                }
+                            },
+                            "3": {
+                                "value": "guardian",
+                                "text": {
+                                    "en": "Legal guardian",
+                                    "fr": "Tuteur·rice",
+                                    "de": "Vormund"
+                                }
+                            },
+                            "4": {
+                                "value": "other",
+                                "text": {
+                                    "en": "Other",
+                                    "fr": "Autre",
+                                    "de": "Andere"
+                                }
+                            }
+                        }
+                    }
+                },
+                "4": {
+                    "column_name": "parental_authority",
+                    "label": {
+                        "en": "Parental authority",
+                        "fr": "Autorité parentale",
+                        "de": "Elterliche Sorge"
+                    },
+                    "input": {
+                        "type": "radio",
+                        "content": {
+                            "0": {
+                                "en": "No",
+                                "fr": "Non",
+                                "de": "Nein"
+                            },
+                            "1": {
+                                "en": "Yes",
+                                "fr": "Oui",
+                                "de": "Ja"
+                            }
+                        },
+                        "select_if_null": "0"
+                    }
+                },
+                "5": {
+                    "column_name": "contact_order",
+                    "label": {
+                        "en": "Contact order",
+                        "fr": "Ordre de contact",
+                        "de": "Kontaktreihenfolge"
+                    },
+                    "input": {
+                        "type": "number",
+                        "step": "1",
+                        "min": "0"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
+        },
+        "school_child_staff": {
+            "text_id": "school_child_staff",
+            "title": "{\"en\":\"Who works with a child\",\"fr\":\"Qui travaille avec un enfant\",\"de\":\"Wer arbeitet mit einem Kind\"}",
+            "icon": "",
+            "table_name": "school_child_staff",
+            "user_type": "sa",
+            "form": "table",
+            "section": 10,
+            "position_in_section": 13,
+            "request_select": "*",
+            "request_order": "child_id ASC",
+            "display": {
+                "1": {
+                    "column_name": "child_id",
+                    "label": {
+                        "en": "Child",
+                        "fr": "Enfant",
+                        "de": "Kind"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT c.id, c.logical_delete, CONCAT_WS(' ', p.lastname, p.firstname) AS name FROM school_child c JOIN person p ON p.id = c.person_id) AS sel_child",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "2": {
+                    "column_name": "staff_id",
+                    "label": {
+                        "en": "Staff",
+                        "fr": "Personnel",
+                        "de": "Personal"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT s.id, s.logical_delete, CONCAT_WS(' ', p.lastname, p.firstname, CONCAT('(', s.visa, ')')) AS name FROM school_staff s JOIN person p ON p.id = s.person_id) AS sel_staff",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "name ASC"
+                    },
+                    "phone": true
+                },
+                "3": {
+                    "column_name": "function_id",
+                    "label": {
+                        "en": "Role",
+                        "fr": "Rôle",
+                        "de": "Rolle"
+                    },
+                    "input": {
+                        "type": "db_selector",
+                        "table": "school_function",
+                        "value_on": "id",
+                        "option_text_on": "name",
+                        "order": "code ASC"
+                    }
+                },
+                "4": {
+                    "column_name": "from_date",
+                    "label": {
+                        "en": "From",
+                        "fr": "Du",
+                        "de": "Von"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                },
+                "5": {
+                    "column_name": "until_date",
+                    "label": {
+                        "en": "Until",
+                        "fr": "Au",
+                        "de": "Bis"
+                    },
+                    "input": {
+                        "type": "date"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 2,
+            "can_filter": 1
         }
     }
 }

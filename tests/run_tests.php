@@ -825,6 +825,32 @@ check('person: erased_on shown, never edited', $pe_display[(string) (array_searc
 check('person: module (text_id person, logical delete, sa)', $pe_def['rows']['person']['text_id'] === 'person' && (int) $pe_def['rows']['person']['can_delete'] === 2 && $pe_def['rows']['person']['user_type'] === 'sa');
 check('person: no longer in the core', !is_file($root . '/inc/person_functions.php') && strpos(file_get_contents($root . '/account/inc/first_setup.php'), 'labo_person') === false);
 
+$sc_tables = array_keys($pe_def['tables']);
+check('school: 14 tables, one module for each table', count($sc_tables) === 14 && count($pe_def['rows']) === 14
+	&& count(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === 0);
+$sc_bad = array();
+foreach ($pe_def['rows'] as $sc_id => $sc_row) {
+	$sc_cols = array_keys($pe_def['tables'][$sc_row['table_name']]);
+	foreach (json_decode($sc_row['display'], true) as $sc_e) {
+		if (!in_array($sc_e['column_name'], $sc_cols, true)) { $sc_bad[] = $sc_id . '.' . $sc_e['column_name']; }
+		$sc_t = $sc_e['input']['table'] ?? '';
+		if ($sc_e['input']['type'] === 'db_selector' && strpos($sc_t, '(') === 0 && strpos($sc_t, 'logical_delete') === false) { $sc_bad[] = $sc_id . '.' . $sc_e['column_name'] . ' (logical_delete)'; }
+	}
+}
+check('school: every column of a display is a column of its table, sub-query selectors have logical_delete', $sc_bad === array());
+$sc_order = true;
+foreach ($pe_def['keys'] as $sc_table => $sc_keys) {
+	foreach ($sc_keys as $sc_k) {
+		if (isset($sc_k['foreign']) && $sc_k['references'] !== 'users' && array_search($sc_k['references'], $sc_tables, true) >= array_search($sc_table, $sc_tables, true)) { $sc_order = false; }
+	}
+}
+check('school: a referenced table comes before the table that references it', $sc_order);
+check('school: salary class encrypted, no psychological content', isset($pe_def['tables']['school_engagement']['salary_class_enc']) && !isset($pe_def['tables']['school_engagement']['salary_class'])
+	&& array_diff(array_keys($pe_def['tables']['school_child_staff']), array('child_id', 'staff_id', 'function_id', 'from_date', 'until_date', '@keys')) === array());
+$sc_date = createInput(array('column_name' => 'start_date', 'input' => array('type' => 'date')), '2026-08-17 00:00:00', 't', 1, true);
+check('date input: browser date picker, value YYYY-MM-DD', strpos($sc_date, 'type="date"') !== false && strpos($sc_date, 'value="2026-08-17"') !== false
+	&& strpos(file_get_contents($root . '/modules/js/generator-display-editor.js'), "'date'") !== false);
+
 section('Plugin keys and take-over (modules/inc/plugin_install.php)');
 $pk_errors = array();
 $pk = labo_plugin_table_keys('t', array(array('unique' => array('a', 'b')), array('foreign' => 'a', 'references' => 'users', 'on_delete' => 'cascade')), array('id', 'a', 'b'), $pk_errors);
