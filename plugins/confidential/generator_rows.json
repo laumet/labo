@@ -1,0 +1,173 @@
+{
+    "tables": {
+        "confidential_holder": {
+            "user_id": "INT NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "user_id"
+                    ]
+                },
+                {
+                    "foreign": "user_id",
+                    "references": "users",
+                    "on_delete": "CASCADE"
+                }
+            ]
+        },
+        "confidential_field": {
+            "table_name": "VARCHAR(64) NULL DEFAULT NULL",
+            "row_id": "INT NULL DEFAULT NULL",
+            "column_name": "VARCHAR(64) NULL DEFAULT NULL",
+            "allowed_roles": "TEXT NULL",
+            "allowed_users": "TEXT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "table_name",
+                        "row_id",
+                        "column_name"
+                    ]
+                }
+            ]
+        }
+    },
+    "rows": {
+        "confidential_holders": {
+            "text_id": "confidential_holders",
+            "title": "{\"en\":\"Holders of the confidential pass\",\"fr\":\"Détenteurs du passe confidentiel\",\"de\":\"Inhaber des vertraulichen Passes\"}",
+            "icon": "locked",
+            "table_name": "confidential_holder",
+            "user_type": "sa",
+            "form": "table",
+            "section": 999,
+            "position_in_section": 10,
+            "request_select": "*",
+            "request_order": "id ASC",
+            "display": {
+                "1": {
+                    "column_name": "user_id",
+                    "label": {
+                        "en": "User",
+                        "fr": "Utilisateur·rice",
+                        "de": "Benutzer·in"
+                    },
+                    "phone": true,
+                    "input": {
+                        "type": "db_selector",
+                        "table": "(SELECT id, logical_delete, CONCAT_WS(' ', name, lastname, CONCAT('(', username, ')')) AS label FROM users) AS sel_user",
+                        "value_on": "id",
+                        "option_text_on": "label",
+                        "order": "label ASC"
+                    }
+                }
+            },
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 1,
+            "can_filter": 1
+        },
+        "confidential_fields": {
+            "text_id": "confidential_fields",
+            "title": "{\"en\":\"Restricted fields\",\"fr\":\"Champs restreints\",\"de\":\"Eingeschränkte Felder\"}",
+            "icon": "locked",
+            "table_name": "confidential_field",
+            "user_type": "sa",
+            "form": "table",
+            "section": 999,
+            "position_in_section": 11,
+            "request_select": "tb.*, (SELECT GROUP_CONCAT(CONCAT_WS(' ', u.name, u.lastname) ORDER BY u.lastname SEPARATOR ', ') FROM users u WHERE FIND_IN_SET(u.id, tb.allowed_users)) AS allowed_user_names",
+            "request_where": "tb.logical_delete = 0",
+            "request_order": "tb.modification_date DESC",
+            "display": {
+                "1": {
+                    "column_name": "table_name",
+                    "label": {
+                        "en": "Table",
+                        "fr": "Table",
+                        "de": "Tabelle"
+                    },
+                    "phone": true,
+                    "input": {
+                        "type": "display"
+                    }
+                },
+                "2": {
+                    "column_name": "row_id",
+                    "label": {
+                        "en": "Row",
+                        "fr": "Ligne",
+                        "de": "Zeile"
+                    },
+                    "input": {
+                        "type": "display"
+                    }
+                },
+                "3": {
+                    "column_name": "column_name",
+                    "label": {
+                        "en": "Field",
+                        "fr": "Champ",
+                        "de": "Feld"
+                    },
+                    "phone": true,
+                    "input": {
+                        "type": "display"
+                    }
+                },
+                "4": {
+                    "column_name": "allowed_roles",
+                    "label": {
+                        "en": "Roles allowed",
+                        "fr": "Rôles autorisés",
+                        "de": "Erlaubte Rollen"
+                    },
+                    "input": {
+                        "type": "display"
+                    }
+                },
+                "5": {
+                    "column_name": "allowed_user_names",
+                    "label": {
+                        "en": "Users allowed",
+                        "fr": "Utilisateur·rices autorisé·es",
+                        "de": "Erlaubte Benutzer"
+                    },
+                    "input": {
+                        "type": "display"
+                    }
+                },
+                "6": {
+                    "column_name": "modification_date",
+                    "label": {
+                        "en": "Changed",
+                        "fr": "Modifié",
+                        "de": "Geändert"
+                    },
+                    "input": {
+                        "type": "display"
+                    }
+                }
+            },
+            "can_edit": 0,
+            "can_add": 0,
+            "can_delete": 0,
+            "can_filter": 1
+        }
+    },
+    "pages": {
+        "confidential": {
+            "title": {
+                "en": "Confidential",
+                "fr": "Confidentiel",
+                "de": "Vertraulich"
+            },
+            "icon": "locked",
+            "tab_order": 1000,
+            "modules": [
+                "confidential_holders",
+                "confidential_fields"
+            ]
+        }
+    }
+}

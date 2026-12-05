@@ -53,6 +53,8 @@ body {background: var(--bg); position:relative; height: 100%;}
 /* page opened by a search: filtered on the row found, a button shows all the rows again */
 .search_filtered { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0 3rem 0.8rem 0; padding: 0.5rem 0.8rem; background: rgba(103, 174, 170, 0.18); border-radius: var(--pad); }
 .search_filtered_detail { opacity: 0.75; }
+/* field hidden from the user (modules/inc/field_access.php): "🔒 restricted", read only */
+[data-field-access="hidden"] .input_type_display { color: #777; font-style: italic; white-space: nowrap; }
 .search_filtered_detail:not(:empty)::before { content: "· "; }
 .search_filtered button { margin-left: auto; padding: 0.3rem 0.8rem; color: var(--light); background: var(--second); border: 0; border-radius: 0.4rem; cursor: pointer; }
 /* settings button and its panel: only on a phone (below); on a screen the panel is not a box, its content stays in the bar */

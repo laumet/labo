@@ -159,6 +159,10 @@ if (is_countable($inputs) && count($inputs) > 0) {
 			'generator_id' => (int) $generator['id'], 'table' => $generator['table_name'], 'fields' => $not_columns));
 		$db_values = array_diff_key($db_values, array_flip($not_columns));
 	}
+	// a field the user can't see (plugin of field access, modules/inc/field_access.php) is never written
+	if ($update) {
+		$db_values = labo_field_access_writable($db, $generator['table_name'], $_POST['row_id'], $db_values);
+	}
 
 	// an empty field of a numeric or date column (number, empty choice of a db_selector): NULL if the column accepts it
 	// (strict mode refuses '' in these columns, the row would not be saved)

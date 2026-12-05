@@ -123,6 +123,9 @@ writing other tables"), one save and one transaction:
   save_student_comment.php.
 On a page opened by the search, a new guardian, referent or comment gets the
 child of the page.
+The joined columns give their source ("source" in display): with the plugin
+confidential, the address of a guardian restricted in Persons is restricted in
+the guardians of each child too.
 
 Search of the top bar
 ---------------------

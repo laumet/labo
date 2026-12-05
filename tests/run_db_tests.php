@@ -47,12 +47,12 @@ function tables () {
 	sort($tables, SORT_STRING);
 	return $tables;
 }
-// empty the test database: only the LABO tables (children first) and the tables of the plugin school
+// empty the test database: only the LABO tables (children first) and the tables of the plugins school and confidential
 function reset_test_db () {
 	global $db;
 	$db->exec('SET FOREIGN_KEY_CHECKS = 0');
-	// tables of the plugin school (plugins/school/generator_rows.json)
-	foreach ($db->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE "school\\_%"')->fetchAll(PDO::FETCH_COLUMN) as $t) {
+	// tables of the plugins school and confidential (their generator_rows.json)
+	foreach ($db->query('SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND (table_name LIKE "school\\_%" OR table_name LIKE "confidential\\_%")')->fetchAll(PDO::FETCH_COLUMN) as $t) {
 		$db->exec('DROP TABLE IF EXISTS `' . $t . '`');
 	}
 	foreach (array('person', 'content_history', 'audit_log', 'module_permissions', 'page_modules', 'pages', 'users', 'roles', 'generator', 'labo_settings', 'base', 'test_items') as $t) {
@@ -178,6 +178,41 @@ check('save related: row of another table written, empty date NULL, unknown colu
 	&& (int) value('SELECT COUNT(*) FROM audit_log WHERE table_name = "school_child" AND row_id = ' . $sc_child . ' AND action = "update"') === 1
 	&& (int) value('SELECT COUNT(*) FROM content_history WHERE table_name = "school_child" AND row_id = ' . $sc_child) === 1);
 check('save related: a table name not valid refused', labo_save_related($db, 'x; DROP', null, array(), 1) === 'ko-request_not_valid');
+// plugin confidential: one field of one row seen only by the roles and users chosen (modules/inc/field_access.php)
+$cf_plan = labo_plugin_plan($db, 'confidential', $sc_root);
+labo_plugin_install($db, 'confidential', $sc_root, $cf_plan['token']);
+require_once __DIR__ . '/../modules/inc/field_access.php';
+labo_field_access_providers($db, true);
+$db->exec('UPDATE person SET city = "Bern" WHERE id = ' . $sc_person);
+$db->exec('INSERT INTO users (username, password, roles) VALUES ("cf_holder", "x", "me"), ("cf_user", "x", "me")');
+$cf_holder = (int) value('SELECT id FROM users WHERE username = "cf_holder"');
+$cf_user = (int) value('SELECT id FROM users WHERE username = "cf_user"');
+$db->exec('INSERT INTO confidential_holder (user_id) VALUES (' . $cf_holder . ')');
+$db->exec('INSERT INTO confidential_field (table_name, row_id, column_name, allowed_roles, allowed_users) VALUES ("person", ' . $sc_person . ', "city", "di", "")');
+$cf_as = function ($id, array $roles) { $_SESSION['user'] = array('id' => $id); $_SESSION['roles'] = array_merge($roles, array('max_level' => 10)); };
+$cf_city = function () use ($db, $sc_person) {
+	$row = $db->query('SELECT * FROM person WHERE id = ' . $sc_person)->fetch(PDO::FETCH_ASSOC);
+	return labo_field_access_mask($db, 'person', array($row), '{}')[0]['city'];
+};
+$cf_as($cf_user, array('me'));
+check('confidential: a user without the role nor the pass sees "restricted"', $cf_city() === LABO_FIELD_RESTRICTED);
+check('confidential: shown through a join (guardian module, source person) also restricted',
+	labo_field_access_mask($db, 'school_guardian', array(array('id' => 1, 'person_id' => $sc_person, 'city' => 'Bern')), array(array('column_name' => 'city', 'source' => array('table' => 'person', 'row' => 'person_id'))))[0]['city'] === LABO_FIELD_RESTRICTED);
+check('confidential: a write of a hidden field kept out, the other fields written', labo_field_access_writable($db, 'person', $sc_person, array('city' => '', 'postcode' => '3000')) === array('postcode' => '3000'));
+check('confidential: a module filtered on a hidden field doesn\'t show the row', count(labo_field_access_mask($db, 'person', array($db->query('SELECT * FROM person WHERE id = ' . $sc_person)->fetch(PDO::FETCH_ASSOC)), '{}', array('column' => 'city', 'value' => 'Bern'))) === 0);
+$cf_as($cf_user, array('di'));
+check('confidential: a role checked sees the field', $cf_city() === 'Bern');
+$db->exec('UPDATE confidential_field SET allowed_roles = "", allowed_users = "' . $cf_user . '"');
+$cf_as($cf_user, array('me'));
+check('confidential: a user checked sees the field', $cf_city() === 'Bern');
+$db->exec('UPDATE confidential_field SET allowed_users = ""');
+$cf_as($cf_holder, array('me'));
+check('confidential: a holder of the pass sees the field', $cf_city() === 'Bern');
+$cf_as($cf_user, array('sa'));
+check('confidential: a super-admin sees the field', $cf_city() === 'Bern');
+$db->exec('UPDATE confidential_field SET logical_delete = 1');
+$cf_as($cf_user, array('me'));
+check('confidential: restriction removed (logical delete), everybody sees the field', $cf_city() === 'Bern');
 $_SESSION = $sc_saved_session;
 $db->exec('DELETE FROM school_child WHERE id = ' . $sc_child);
 $db->exec('DELETE FROM school_staff WHERE person_id = ' . $sc_person);

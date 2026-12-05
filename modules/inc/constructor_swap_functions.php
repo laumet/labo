@@ -1,4 +1,6 @@
 <?php
+// fields hidden from some users by a plugin (LABO_FIELD_RESTRICTED, labo_field_access_mask)
+require_once __DIR__ . '/field_access.php';
 function stringToSession ($tab) {
     global $db, $see_as;
 
@@ -163,10 +165,24 @@ function createInput($format, $value, $table, $row, $edit, $can_be_edited = true
         }
     }
 
+    // FIELD ACCESS (modules/inc/field_access.php): a field the user can't see shows "🔒 restricted", read only, never
+    // sent back (no input); data-field: the stored cell (table:row:column) for the plugins (e.g. confidential)
+    global $labo_field_flags;
+    $field_key = isset($format['field_key']) && is_string($format['field_key']) ? $format['field_key'] : '';
+    $field_flag = $field_key !== '' && isset($labo_field_flags[$field_key]) ? $labo_field_flags[$field_key] : '';
+    if (defined('LABO_FIELD_RESTRICTED') && $value === LABO_FIELD_RESTRICTED) {
+        $format['input'] = array('type' => 'display');
+        $value = html_entity_decode(labo_t('field_restricted'), ENT_QUOTES, 'UTF-8');
+        $field_flag = 'hidden';
+    }
+
     $elt = '';
     $cond = false;
     if ($format['input']['type'] != 'hidden') {
         $elt .= '<div';
+        if ($field_key !== '') {
+            $elt .= ' data-field="' . htmlspecialchars($field_key, ENT_QUOTES, 'UTF-8') . '"' . ($field_flag !== '' ? ' data-field-access="' . $field_flag . '"' : '');
+        }
         if (isset($format['container'])) {
             if (isset($format['container']['class'])) {
                 $elt .= ' class="' . $format['container']['class'] . '"';
@@ -1287,6 +1303,10 @@ function defineRow ($generator_index, $id_row) {
         }
 
         $row = labo_decrypt_row($d_row->fetch(PDO::FETCH_ASSOC));
+        if ($row) {
+            // fields hidden from the user (modules/inc/field_access.php)
+            $row = labo_field_access_mask($db, $selector['table_name'], array($row), $selector['display'])[0] ?? false;
+        }
 
         if ($row) {
             $content = defineRowContent($row, $generator_index, $selector, $edit, $edit_by_row, $add, $delete, $refresh);
@@ -1533,6 +1553,8 @@ function defineContent($generator_index) {
             exit('ko-request_not_valid (content filter)');
         }
         $rows = labo_decrypt_rows($d_rows->fetchAll(PDO::FETCH_ASSOC));
+        // fields hidden from the user (modules/inc/field_access.php), before a filter on an encrypted column
+        $rows = labo_field_access_mask($db, $selector['table_name'], $rows, $selector['display'], !empty($labo_content_filter) ? $labo_content_filter : null);
         if ($filter_enc !== null) {
             $rows = labo_enc_filter_rows($rows, $filter_enc, $labo_content_filter['value']);
         }
@@ -1998,6 +2020,9 @@ function defineRowContent ($row, $generator_index, $selector, $edit, $edit_by_ro
                 $extra_condition = $row[$format_value['container']['class_on_condition']['conditions_on']];
             }
 
+            if (isset($format_value['column_name']) && isset($row['__labo_fields'][$format_value['column_name']])) {
+                $format_value['field_key'] = $row['__labo_fields'][$format_value['column_name']];
+            }
             $row_content .= createInput($format_value, $input_value, $selector['table_name'], $id_row, $edit, $can_be_edited, $extra_condition);
         }
     }

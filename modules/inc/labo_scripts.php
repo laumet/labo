@@ -1,7 +1,7 @@
 <script src="../js/labo_basis.js?a=2"></script>
 <script src="js/labo_events.js?a=1"></script>
 <script src="js/field_opener.js?a=11"></script>
-<script src="js/script.js?a=22"></script>
+<script src="js/script.js?a=23"></script>
 <script src="js/search.js?a=1"></script>
 <script src="js/module_splash.js?a=1"></script>
 <script src="js/splash_move.js?a=1"></script>
@@ -9,4 +9,4 @@
 <script src="js/maintenance.js?a=1"></script>
 <script src="js/modules_matrix.js?a=1"></script>
 <script src="js/logs.js?a=2"></script>
-<script src="js/audit_view.js?a=1"></script>
+<script src="js/audit_view.js?a=2"></script>

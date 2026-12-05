@@ -911,6 +911,26 @@ check('save actions: a field taken out of the inputs only if the user may edit i
 	labo_save_take_field($sr_inputs, 'a') === 'x' && labo_save_take_field($sr_inputs, 'b') === null && labo_save_take_field($sr_inputs, 'c') === null && count($sr_inputs) === 1);
 $_POST = array();
 
+check('table header: the mouse wheel scrolls the table horizontally (not with Ctrl: zoom)', strpos(file_get_contents($root . '/modules/js/script.js'), "e.target.closest('headerrow')") !== false);
+check('audit log tab: the lines read when the tab is opened', strpos(file_get_contents($root . '/modules/js/audit_view.js'), "#labo_audit_view:not([data-read])") !== false);
+
+section('Field access (modules/inc/field_access.php, plugin confidential)');
+check('field access: sources of the joined columns read from the display (table, row column, column)',
+	labo_field_access_sources(array(array('column_name' => 'city', 'source' => array('table' => 'person', 'row' => 'person_id')), array('column_name' => 'x', 'source' => array('table' => 'bad;', 'row' => 'y'))))
+	=== array('city' => array('table' => 'person', 'row' => 'person_id', 'column' => 'city')));
+check('field access: key of a cell, of the module row or of the source row', labo_field_access_key('school_guardian', array('id' => 4, 'person_id' => 9), 'city', array('city' => array('table' => 'person', 'row' => 'person_id', 'column' => 'city'))) === 'person:9:city'
+	&& labo_field_access_key('person', array('id' => 9), 'city', array()) === 'person:9:city' && labo_field_access_key('person', array('id' => 'new_row_1'), 'city', array()) === null);
+$fa_html = createInput(array('column_name' => 'street_enc', 'field_key' => 'person:9:street_enc', 'input' => array('type' => 'text')), LABO_FIELD_RESTRICTED, 'person', 9, true);
+check('field access: a hidden field shows "restricted", read only, no input sent back', strpos($fa_html, 'data-field-access="hidden"') !== false && strpos($fa_html, '<input') === false
+	&& strpos($fa_html, html_entity_decode(labo_t('field_restricted'), ENT_QUOTES, 'UTF-8')) !== false && strpos($fa_html, 'data-field="person:9:street_enc"') !== false);
+check('field access: reads masked (list, one row), writes kept out (save_row, save related)', strpos(file_get_contents($root . '/modules/inc/constructor_swap_functions.php'), 'labo_field_access_mask($db, $selector[\'table_name\'], array($row)') !== false
+	&& strpos(file_get_contents($root . '/modules/inc/save_row.php'), 'labo_field_access_writable($db') !== false && strpos(file_get_contents($root . '/modules/inc/save_related.php'), 'labo_field_access_writable($db') !== false);
+$cf_def = labo_plugin_definition('confidential', $root);
+check('plugin confidential: valid, pass holders and restricted fields, page Confidential, folder closed to the web', $cf_def['errors'] === array() && isset($cf_def['tables']['confidential_holder'], $cf_def['tables']['confidential_field'])
+	&& isset($cf_def['pages']['confidential']) && is_file($root . '/plugins/confidential/.htaccess') && strpos(file_get_contents($root . '/plugins/confidential/plugin_from_labo_swap.php'), 'labo_confidential_is_holder($db, $cf_me)') !== false);
+check('school: the joined columns give their source (the address of a guardian is the field of the person)',
+	labo_field_access_sources(json_decode($pe_def['rows']['school_student_guardians']['display'], true))['street_enc'] === array('table' => 'person', 'row' => 'person_id', 'column' => 'street_enc'));
+
 section('Maintenance (maintenance/maintenance_tasks.php)');
 require_once $root . '/maintenance/maintenance_tasks.php';
 $mt_tasks = labo_maintenance_tasks();

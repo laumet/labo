@@ -2081,3 +2081,15 @@ function labBarModulesScroll () {
 labBarModulesScroll();
 
 setup();
+// TABLE HEADER: the mouse wheel over the header of a table (headerrow) scrolls the table horizontally (its
+// contentcontainer); Ctrl + wheel still zooms (labZoom), a table without hidden columns scrolls the page as usual
+document.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.metaKey || !(e.target instanceof Element)) { return; }
+    let header = e.target.closest('headerrow');
+    let box = header != null ? header.closest('contentcontainer') : null;
+    if (box == null || box.scrollWidth <= box.clientWidth) { return; }
+    e.preventDefault();
+    let delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (e.deltaMode == 1) { delta *= 16; }
+    box.scrollLeft += delta;
+}, { passive: false });

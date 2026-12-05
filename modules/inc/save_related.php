@@ -26,6 +26,11 @@ function labo_save_related ($db, $table, $row_id, array $values, $generator_id) 
 	$values = array_intersect_key($values, $types);
 	unset($values['id'], $values['creation_date'], $values['modification_date']);
 	$update = $row_id !== null;
+	// a field the user can't see (modules/inc/field_access.php) is never written
+	if ($update) {
+		require_once __DIR__ . '/field_access.php';
+		$values = labo_field_access_writable($db, $table, $row_id, $values);
+	}
 
 	// encrypted columns, as save_row.php
 	$enc_columns = array_values(array_filter(array_keys($values), 'labo_enc_column'));

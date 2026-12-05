@@ -440,6 +440,27 @@ are fades out and shows an arrow (click: move the tabs); the mouse wheel over
 the tabs moves them (Ctrl + wheel zooms the bar), js/script.js
 labBarModulesScroll.
 
+Field access (restricted fields)
+--------------------------------
+
+A plugin can hide one field of one row from some users (plugin confidential:
+plugins/confidential/readme.txt). modules/inc/field_access.php:
+- read: labo_field_access_mask (defineContent, defineRow) asks the plugins
+  (plugins/<name>/field_access.php, labo_field_access_<name>($db, $viewer,
+  $cells), cells "table:row:column"); a hidden field gets
+  LABO_FIELD_RESTRICTED, createInput shows "🔒 restricted" (text
+  field_restricted), read only, with no input: it is never sent back. Each
+  field has data-field="table:row:column" (and data-field-access="hidden" or
+  "restricted") for the plugins;
+- write: labo_field_access_writable (save_row.php, save_related.php): a field
+  the logged-in user can't see is never written;
+- a joined column gives the stored field it shows, in its display entry:
+	"source": {"table": "person", "row": "person_id"}
+  ("row": the column of the module row with the id of the source row;
+  "column" if the source column has another name);
+- super-admins see every field; a "see as" preview shows what the user
+  previewed sees; a module filtered on a hidden field doesn't show the row.
+
 Search of the top bar
 ---------------------
 

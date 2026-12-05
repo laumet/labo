@@ -134,3 +134,12 @@ labOn('change', '#labo_audit_view select.audit_view_filter, #labo_audit_view inp
 labOn('keydown', '#labo_audit_view input[type="text"].audit_view_filter', (el, e) => { if (e.key === 'Enter') { e.preventDefault(); labAuditRead(el.closest('#labo_audit_view')); } });
 labOn('click', '#labo_audit_view .audit_view_open_history', b => labAuditHistory(b.closest('#labo_audit_view'), b.dataset.table, b.dataset.row));
 labOn('click', '#labo_audit_view .audit_view_close_history', b => { let box = b.closest('.audit_view_history'); box.hidden = true; box.replaceChildren(); });
+
+// the tab opened (page loaded, module shown): the lines are read at once, no filter (newest first, up to the limit chosen)
+new MutationObserver(() => {
+    document.querySelectorAll('#labo_audit_view:not([data-read])').forEach(m => {
+        if (m.querySelector('.audit_view_read') == null) { return; }
+        m.setAttribute('data-read', '');
+        labAuditRead(m);
+    });
+}).observe(document.body, { childList: true, subtree: true });
