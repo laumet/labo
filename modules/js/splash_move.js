@@ -9,8 +9,8 @@ const labSplashMove = {
     heads: '.module_splash_head, .lab_opener_head',
     boxes: '.module_splash_box, .lab_opener_box',
     splashes: 'modulesplash, .lab_opener_splash',
-    // the buttons of the bar keep their click
-    tools: '.module_splash_tools, .lab_opener_tools, [role="button"], button, input, select, textarea, a'
+    // the buttons of the bar keep their click, and the module tabs of a page splash (js/module_splash.js)
+    tools: '.module_splash_tools, .module_splash_tabs, .lab_opener_tools, [role="button"], button, input, select, textarea, a'
 };
 
 function labSplashPlace (box, x, y) {
