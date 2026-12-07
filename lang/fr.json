@@ -303,6 +303,8 @@
     "maintenance.task.upgrade_content_history.help": "Table content_history : les valeurs avant et après chaque ajout, modification, suppression et restauration d'une ligne.",
     "maintenance.task.upgrade_audit_view": "Onglet du journal d'audit",
     "maintenance.task.upgrade_audit_view.help": "L'onglet qui affiche le journal d'audit et l'historique du contenu d'une ligne sur cette page, droits de sa.",
+    "maintenance.task.upgrade_page_display": "Affichage des modules d'une page",
+    "maintenance.task.upgrade_page_display.help": "Colonne pages.display (onglets ou sections qui s'ouvrent et se ferment) et son champ dans le module Pages.",
     "maintenance.task.history_purge": "Purge de l'historique du contenu",
     "maintenance.task.history_purge.help": "Supprime les lignes de l'historique du contenu plus anciennes que le nombre de jours donné. Le journal d'audit ne change pas.",
     "audit_view.help": "Qui a fait quoi et quand (journal d'audit), les plus récents en premier. « Historique » montre les valeurs avant et après chaque modification de la ligne ; cette consultation est elle-même inscrite dans le journal d'audit.",

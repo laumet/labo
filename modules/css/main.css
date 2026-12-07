@@ -212,6 +212,22 @@ headertab { background-color: var(--second); margin: 0.5rem; padding: 0.2rem 1re
 headertab[active] { background-color: var(--main);}
 /* page_with_modules: one headertab per module of the page */
 module { display: block; }
+/* page in sections (pages.display 2, js/script.js labSections*): the modules one under the other, a title line that
+   opens and closes each one; the boxes fixed on the screen in a page with tabs stay in their section */
+pagesections { display: flex; flex-direction: column; gap: 0.8rem; }
+pagesection { display: block; border: 1px solid var(--second); border-radius: var(--pad); background: var(--bg); }
+pagesectionhead { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 1rem; font-weight: bolder; cursor: pointer; user-select: none; }
+pagesectionhead::before { content: ""; width: 0.6rem; height: 0.6rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s; }
+pagesection[open] > pagesectionhead::before { transform: rotate(45deg); }
+pagesectionhead:hover, pagesectionhead:focus-visible { background: var(--second); color: var(--light); }
+pagesection:not([open]) > module { display: none; }
+pagesection > module { position: relative; padding: 0.4rem 1rem 1rem; min-height: 2.6rem; }
+pagesection > module.loading { opacity: 0.4; min-height: 4rem; }
+pagesections contentcontainer { position: static; top: auto !important; width: auto; max-height: 70vh !important; }
+pagesections contentcontainer.table > div:first-child { width: auto; }
+pagesections editingtools.global { position: absolute; top: 0.3rem; right: 1rem; }
+pagesections #counter_rows.counter_table { position: static; width: auto; }
+pagesections h1 { display: none; }
 headertabs.module_tabs { justify-content: flex-start; flex-wrap: nowrap; white-space: nowrap; }
 #labo_bar headertab { margin: 0.3rem 0.2rem; padding: 0.2rem 0.6rem; flex: 0 0 auto; background: none; color: var(--bar-color); font-weight: bold; }
 #labo_bar headertab[active] { background-color: var(--bar-color); color: var(--dark); }

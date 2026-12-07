@@ -303,6 +303,8 @@
     "maintenance.task.upgrade_content_history.help": "Tabelle content_history: die Werte vor und nach jedem Hinzufügen, Ändern, Löschen und Wiederherstellen einer Zeile.",
     "maintenance.task.upgrade_audit_view": "Reiter Audit-Protokoll",
     "maintenance.task.upgrade_audit_view.help": "Der Reiter, der das Audit-Protokoll und den Inhaltsverlauf einer Zeile auf dieser Seite zeigt, Rechte von sa.",
+    "maintenance.task.upgrade_page_display": "Anzeige der Module einer Seite",
+    "maintenance.task.upgrade_page_display.help": "Spalte pages.display (Reiter oder Abschnitte, die sich öffnen und schliessen) und ihr Feld im Modul Seiten.",
     "maintenance.task.history_purge": "Bereinigung des Inhaltsverlaufs",
     "maintenance.task.history_purge.help": "Entfernt die Zeilen des Inhaltsverlaufs, die älter als die angegebene Anzahl Tage sind. Das Audit-Protokoll bleibt unverändert.",
     "audit_view.help": "Wer hat was wann gemacht (Audit-Protokoll), die neuesten zuerst. «Verlauf» zeigt die Werte vor und nach jeder Änderung der Zeile; diese Ansicht wird selbst im Audit-Protokoll vermerkt.",

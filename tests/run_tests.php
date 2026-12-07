@@ -230,6 +230,17 @@ $icon_lines[0]['page_icon'] = 'settings'; $icon_lines[1]['page_icon'] = 'setting
 check('icon of the pages table first', labo_group_page_modules($icon_lines)[4]['icon'] === 'settings');
 check('bottom section of the menu: 999 or more (tab_order of a page, section of a generator line)',
 	labo_menu_is_bottom(999) && labo_menu_is_bottom('1000') && !labo_menu_is_bottom(998) && !labo_menu_is_bottom(null) && !labo_menu_is_bottom('bottom'));
+check('display of a page: empty, 1 or unknown => tabs; 2 => sections all open; 2|list => sections, these open',
+	labo_page_display('')['mode'] === 'tabs' && labo_page_display(null)['mode'] === 'tabs' && labo_page_display('1')['mode'] === 'tabs' && labo_page_display('3|x')['mode'] === 'tabs'
+	&& labo_page_display('2') === array('mode' => 'sections', 'open' => null)
+	&& labo_page_display('2| school_student_identity, 12 ,bad name') === array('mode' => 'sections', 'open' => array('school_student_identity', '12')));
+$pd_modules = array(12 => 'school_student_identity', 13 => 'school_student_comments', 14 => null);
+check('display of a page: open sections by text_id or id, all if no list, the sections of the user first (only modules of the page)',
+	labo_page_sections_open(labo_page_display('2|school_student_comments,14'), $pd_modules) === array(13, 14)
+	&& labo_page_sections_open(labo_page_display('2'), $pd_modules) === array(12, 13, 14)
+	&& labo_page_sections_open(labo_page_display('2|school_student_comments'), $pd_modules, '12,99') === array(12)
+	&& labo_page_sections_open(labo_page_display('2|school_student_comments'), $pd_modules, '') === array()
+	&& labo_page_sections_open(labo_page_display('2|school_student_comments'), $pd_modules, '1 OR 1') === array(13));
 check('menu: a page with tab_order below 0 is not in the menu',
 	labo_menu_is_hidden(-1) && labo_menu_is_hidden('-20') && !labo_menu_is_hidden(0) && !labo_menu_is_hidden(10) && !labo_menu_is_hidden(null) && !labo_menu_is_hidden('x'));
 
@@ -878,7 +889,7 @@ check('search: filters of a page read from POST (generator id => column, value),
 	labo_search_post_filters(array('filters' => '{"12":["child_id",5],"x":["a",1],"13":["a"],"14":[["a"],1]}')) === array(12 => array('column' => 'child_id', 'value' => '5'))
 	&& labo_search_post_filters(array('filters' => 'nope')) === array() && labo_search_post_filters(array()) === array());
 $se_get = file_get_contents($root . '/modules/inc/get_content.php');
-check('search: each module of a page gets its filter or none (a filter never stays for the next module)', substr_count($se_get, '$labo_content_filter = ') === 2 && strpos($se_get, 'labo_search_post_filters($_POST)') !== false);
+check('search: each module of a page gets its filter or none (a filter never stays for the next module)', substr_count($se_get, '$labo_content_filter = ') === 3 && strpos($se_get, 'labo_search_post_filters($_POST)') !== false);
 check('search: action search, field in the top bar only if a plugin offers it, texts', strpos(file_get_contents($root . '/modules/labo_actions.php'), "case 'search'") !== false
 	&& strpos(file_get_contents($root . '/modules/inc/top_bar.php'), 'labo_search_available(') !== false
 	&& count(array_filter(array('search.open', 'search.placeholder', 'search.none', 'search.filtered', 'search.show_all'), function ($k) { return labo_t($k) === $k; })) === 0);

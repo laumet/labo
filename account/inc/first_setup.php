@@ -144,7 +144,7 @@ JSON,
 		$lines[] = array_merge($page_line, array(
 			'title' => 'Pages', 'table_name' => 'pages', 'position_in_section' => 1, 'request_order' => 'tab_order ASC',
 			'display' => <<<'JSON'
-{"1":{"column_name":"title","label":"Titre","input":{"type":"text"}},"2":{"column_name":"icon","label":"Icône (settings => modules/icons/settings.svg, plugin:x => plugins/plugin/icons/x.svg)","input":{"type":"text"}},"3":{"column_name":"slug","label":"Identifiant (slug)","input":{"type":"text"}},"4":{"column_name":"tab_order","label":"Ordre dans le menu","input":{"type":"number"}},"5":{"column_name":"enabled","label":"Active","input":{"type":"radio","content":{"0":"off","1":"on"}}}}
+{"1":{"column_name":"title","label":"Titre","input":{"type":"text"}},"2":{"column_name":"icon","label":"Icône (settings => modules/icons/settings.svg, plugin:x => plugins/plugin/icons/x.svg)","input":{"type":"text"}},"3":{"column_name":"slug","label":"Identifiant (slug)","input":{"type":"text"}},"4":{"column_name":"tab_order","label":"Ordre dans le menu","input":{"type":"number"}},"5":{"column_name":"enabled","label":"Active","input":{"type":"radio","content":{"0":"off","1":"on"}}},"6":{"column_name":"display","label":"Affichage des modules (vide ou 1: onglets; 2: sections; 2|module,module: sections, celles-ci ouvertes)","input":{"type":"text"}}}
 JSON
 		));
 		$lines[] = array_merge($page_line, array(
@@ -278,6 +278,7 @@ function labo_basis_tables_sql ($mode) {
 			icon VARCHAR(100) NULL DEFAULT NULL,
 			tab_order INT(11) DEFAULT 0,
 			enabled INT(4) DEFAULT 1,
+			display VARCHAR(255) NULL DEFAULT NULL,
 			PRIMARY KEY (id),
 			UNIQUE KEY slug (slug)
 		)' . LABO_TABLE_OPTIONS;

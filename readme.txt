@@ -242,11 +242,12 @@ the plugin existed) is taken over by Install instead of added twice: it
 becomes the line of the plugin, then is updated like one.
 Pages (page_with_modules only): "pages" next to "rows", by slug:
 	"pages": {
-	  "students": { "title": {"en": "Students", "fr": "Élèves"}, "icon": "person", "tab_order": 20,
+	  "students": { "title": {"en": "Students", "fr": "Élèves"}, "icon": "person", "tab_order": 20, "display": "2|orders_list",
 	    "modules": [ "orders_list", {"row": "other_row", "title": {"en": "Title on this page"}} ] }
 	}
 Install creates a page that doesn't exist yet (same slug: kept as it is, its
-modules never changed), its modules in order (a title on the page if given)
+modules never changed), with its display if given ("Display of the modules of
+a page"), its modules in order (a title on the page if given)
 and all the rights of the super-admins on them; the other roles get theirs on
 the page "Modules and rights".
 The code is in modules/inc/plugin_install.php.
@@ -412,6 +413,34 @@ own, a value of 999 or more (LABO_MENU_BOTTOM, modules/inc/page_modules.php):
 	page_with_modules          pages.tab_order >= 999 (kept in tab_order order)
 	single_generator_per_page  generator.section >= 999 (one bottom section
 	                           per role, shown with the tab of the role)
+
+Display of the modules of a page
+--------------------------------
+
+page_with_modules: column pages.display (field "Affichage des modules" of the
+module Pages), "mode|complement" (labo_page_display, modules/inc/page_modules.php):
+
+	empty or 1             tabs: one tab per module in the top bar (default)
+	2                      sections, all open
+	2|module,module        sections, only these open (text_id or generator id)
+	another value          tabs (a mode to come is read as tabs until it exists)
+
+Sections: the modules one under the other, each one a title line (its title on
+the page) that opens and closes it (click, enter or space). Only the open
+modules are loaded with the page (and written in the audit log as viewed); a
+closed one is loaded when it is opened (get_content of the module with
+labo_page: same rights and filters). The sections a user opens or closes stay
+so for the session (sessionStorage page_sections_page_<id>, sent as POST
+sections), also in a page splash. One "see as" for the page. A page opened by
+the search opens the section of the row found.
+Files: modules/inc/get_content.php, js/script.js (labSections*,
+labSectionToggle, labSectionLoad), js/module_splash.js, css (pagesections).
+Plugins: "display" in "pages" of generator_rows.json (e.g. "2|my_identity").
+Existing installation: task "Display of the modules of a page" of the page
+Maintenance, or
+	php maintenance/upgrade_page_display.php [--dry-run]
+(column pages.display and its field in the module Pages; without the column,
+every page shows tabs).
 
 Pages not in the menu (page_with_modules): pages.tab_order below 0
 (labo_menu_is_hidden). The page stays a page of the users who have its modules
@@ -793,7 +822,8 @@ connection and the LABO_ENC_KEY of the web server.
 - tasks: upgrade_file_include, upgrade_generator_display, upgrade_save_include,
   upgrade_table_wizard, upgrade_audit_log, upgrade_maintenance_page,
   upgrade_modules_matrix, upgrade_logs_module, upgrade_roles_display,
-  upgrade_content_history, upgrade_audit_view, history_purge (with the days
+  upgrade_content_history, upgrade_audit_view, upgrade_page_display,
+  history_purge (with the days
   to keep), audit_check (with the anchor of the last check), enc_key --check (the key is
   never shown; a new key is made on the command line only).
 The work of each task is in maintenance/maintenance_tasks.php; the scripts of

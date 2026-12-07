@@ -34,6 +34,35 @@ switch ($_POST['to_do']) {
 			// module opened in a splash by an input module, filtered on a value (js/module_splash.js)
 			labo_module_splash_content($_POST['index']);
 			labo_audit_module_view($db, $_POST['index'], 'view', null, $audit_see_as);
+		} else if (isset($page_access) && $page_access['type'] === 'page' && ($page_display = labo_page_display_of($db, $page_access['page_id']))['mode'] === 'sections') {
+			// page_with_modules, display 2 (pages.display, modules/inc/page_modules.php): the modules one under the other,
+			// each one a section with its title line; only the open ones are loaded, a closed one is loaded when it is
+			// opened (js/script.js labSectionOpen: get_content of the module with labo_page)
+			$section_ids = array_map('intval', array_column($page_access['modules'], 'generator_id'));
+			$section_text_ids = count($section_ids) > 0
+				? $db->query('SELECT id, text_id FROM generator WHERE id IN (' . implode(',', $section_ids) . ')')->fetchAll(PDO::FETCH_KEY_PAIR) : array();
+			$section_modules = array();
+			foreach ($section_ids as $gid) {
+				$section_modules[$gid] = isset($section_text_ids[$gid]) ? $section_text_ids[$gid] : null;
+			}
+			$sections_open = labo_page_sections_open($page_display, $section_modules, isset($_POST['sections']) ? $_POST['sections'] : null);
+			$content .= '<pagesections page="' . (int) $page_access['page_id'] . '">';
+			foreach ($page_access['modules'] as $module) {
+				$gid = (int) $module['generator_id'];
+				$open = in_array($gid, $sections_open, true);
+				$tab_langs = labo_text_langs($module['title']);
+				$content .= '<pagesection key="module_' . $gid . '"' . ($open ? ' open' : '') . '>';
+				$content .= '<pagesectionhead role="button" tabindex="0"><span' . labo_text_attr($tab_langs ? array_map(function ($t) { return htmlspecialchars($t, ENT_QUOTES, 'UTF-8'); }, $tab_langs) : null) . '>'
+					. htmlspecialchars(labo_text($module['title']), ENT_QUOTES, 'UTF-8') . '</span></pagesectionhead>';
+				$content .= '<module index="' . $gid . '" page="' . (int) $page_access['page_id'] . '" key="module_' . $gid . '"' . ($open ? '' : ' unloaded') . '>';
+				if ($open) {
+					$labo_content_filter = isset($search_filters[$gid]) ? $search_filters[$gid] : null;
+					defineContent($gid);
+					labo_audit_module_view($db, $gid, 'view', null, $audit_see_as);
+				}
+				$content .= '</module></pagesection>';
+			}
+			$content .= '</pagesections>';
 		} else if (isset($page_access) && $page_access['type'] === 'page') {
 			// page_with_modules: the modules of the page the user can view (checked in check_hability.php), in order
 			// one headertab per module, moved to the top bar by js/script.js labSetContent()

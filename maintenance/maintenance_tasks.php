@@ -29,6 +29,7 @@ function labo_maintenance_tasks () {
 		'upgrade_roles_display' => array('script' => 'upgrade_roles_display.php', 'run' => 'labo_mt_upgrade_roles_display', 'dry_run' => true),
 		'upgrade_content_history' => array('script' => 'upgrade_content_history.php', 'run' => 'labo_mt_upgrade_content_history', 'dry_run' => true),
 		'upgrade_audit_view' => array('script' => 'upgrade_audit_view.php', 'run' => 'labo_mt_upgrade_audit_view', 'dry_run' => true),
+		'upgrade_page_display' => array('script' => 'upgrade_page_display.php', 'run' => 'labo_mt_upgrade_page_display', 'dry_run' => true),
 		'history_purge' => array('script' => 'history_purge.php --days=N', 'run' => 'labo_mt_history_purge', 'dry_run' => true, 'input' => 'days', 'placeholder' => '3650'),
 		'audit_check' => array('script' => 'audit_check.php', 'run' => 'labo_mt_audit_check', 'dry_run' => false, 'input' => 'anchor', 'placeholder' => '12:9f9d4e20...'),
 		'enc_key_check' => array('script' => 'enc_key.php --check', 'run' => 'labo_mt_enc_key_check', 'dry_run' => false)
@@ -288,6 +289,44 @@ function labo_mt_upgrade_audit_view ($db, $dry_run) {
 		return array('ok' => false, 'lines' => array('column generator.file_include missing: run upgrade_file_include first'));
 	}
 	return array('ok' => true, 'lines' => labo_audit_view_install($db, $dry_run));
+}
+
+// page_with_modules: column pages.display (tabs or sections, modules/inc/page_modules.php labo_page_display) and its
+// field in the module Pages (the generator lines on the table pages)
+function labo_mt_upgrade_page_display ($db, $dry_run) {
+	if (!labo_mt_column_exists($db, 'pages', 'id')) {
+		return array('ok' => true, 'lines' => array('no table pages (single_generator_per_page): nothing to do'));
+	}
+	$lines = array();
+	if (labo_mt_column_exists($db, 'pages', 'display')) {
+		$lines[] = 'column pages.display: already there';
+	} else {
+		if (!$dry_run) {
+			$db->exec('ALTER TABLE pages ADD COLUMN display VARCHAR(255) NULL DEFAULT NULL AFTER enabled');
+		}
+		$lines[] = 'column pages.display: ' . ($dry_run ? 'would be added' : 'added');
+	}
+	$entry = array('column_name' => 'display', 'label' => 'Affichage des modules (vide ou 1: onglets; 2: sections; 2|module,module: sections, celles-ci ouvertes)', 'input' => array('type' => 'text'));
+	$u_line = $db->prepare('UPDATE generator SET display = :display WHERE id = :id');
+	foreach ($db->query('SELECT id, title, display FROM generator WHERE table_name = "pages"')->fetchAll(PDO::FETCH_ASSOC) as $line) {
+		$label = 'module ' . $line['id'] . ' (' . $line['title'] . '): ';
+		$display = json_decode((string) $line['display'], true);
+		if (!is_array($display)) {
+			$lines[] = $label . 'display is not valid JSON, not changed';
+			continue;
+		}
+		if (in_array('display', array_column(array_filter($display, 'is_array'), 'column_name'), true)) {
+			$lines[] = $label . 'field already there';
+			continue;
+		}
+		$keys = array_filter(array_keys($display), 'is_numeric');
+		$display[(string) (count($keys) > 0 ? max($keys) + 1 : 1)] = $entry;
+		if (!$dry_run) {
+			$u_line->execute(array('display' => json_encode($display, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'id' => $line['id']));
+		}
+		$lines[] = $label . 'field ' . ($dry_run ? 'would be added' : 'added');
+	}
+	return array('ok' => true, 'lines' => $lines);
 }
 
 // lines of content_history older than $days days removed (dry run: counted)

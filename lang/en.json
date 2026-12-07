@@ -303,6 +303,8 @@
     "maintenance.task.upgrade_content_history.help": "Table content_history: the values before and after each insert, update, delete and restore of a row.",
     "maintenance.task.upgrade_audit_view": "Audit log tab",
     "maintenance.task.upgrade_audit_view.help": "The tab that shows the audit log and the content history of a row on this page, rights of sa.",
+    "maintenance.task.upgrade_page_display": "Display of the modules of a page",
+    "maintenance.task.upgrade_page_display.help": "Column pages.display (tabs or sections that open and close) and its field in the module Pages.",
     "maintenance.task.history_purge": "Purge of the content history",
     "maintenance.task.history_purge.help": "Removes the lines of the content history older than the number of days given. The audit log is not changed.",
     "audit_view.help": "Who did what and when (audit log), newest first. \"History\" shows the values before and after each change of the row; this view is itself written in the audit log.",

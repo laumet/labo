@@ -54,6 +54,7 @@ function labPageSplashOpen (res) {
     f.append('to_do', 'get_content');
     f.append('index', res.index);
     f.append('filters', JSON.stringify(res.filters || {}));
+    labModuleSplashSections(f, res.index);
     labModuleSplashLoad(null, key, f, res, null);
 }
 
@@ -71,9 +72,16 @@ function labModuleSplashLoad (s, key, f, res, done) {
     }, false, function () { if (done) { done(); } });
 }
 
-// the same content again (a new row saved), on the same module tab
+// page in sections (js/script.js labSections*): the sections open for the session
+function labModuleSplashSections (f, index) {
+    let sections = typeof labSectionsStored === 'function' ? labSectionsStored(index) : null;
+    if (sections !== null) { f.set('sections', sections); } else { f.delete('sections'); }
+}
+
+// the same content again (a new row saved), on the same module tab or with the same sections open
 function labModuleSplashReload (s) {
     if (s == null || s.labRequest == null) { return; }
+    if (s.labRes) { labModuleSplashSections(s.labRequest, s.labRes.index); }
     labModuleSplashLoad(s, s.labKey, s.labRequest, s.labRes, null);
 }
 
@@ -125,7 +133,12 @@ function labModuleSplashFill (s, html) {
     modules.forEach(m => { setEditor(m); setTotalisers(m); });
     // page: the module tabs in the head, the tab of the module of the row first
     let moduleTabs = body.querySelector('headertabs.module_tabs');
-    if (moduleTabs != null) {
+    if (body.querySelector('pagesections') != null) {
+        // page in sections: the section of the module of the row open, when the splash is opened
+        labSectionsSetup(s);
+        let section = activeKey && !s.labFilled ? body.querySelector('pagesection[key="' + CSS.escape(activeKey) + '"]') : null;
+        if (section != null) { labSectionToggle(section, true); }
+    } else if (moduleTabs != null) {
         tabsBox.appendChild(moduleTabs);
         let keys = [...moduleTabs.querySelectorAll('headertab')].map(t => t.getAttribute('key'));
         labModuleSplashShow(s, keys.includes(activeKey) ? activeKey : keys[0]);
@@ -133,6 +146,7 @@ function labModuleSplashFill (s, html) {
         modules.forEach(m => setHeaderTabs(m));
     }
     runGeneratorScripts(s);
+    s.labFilled = true;
 }
 
 // module of a page splash shown by its tab

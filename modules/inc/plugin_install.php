@@ -127,9 +127,10 @@ function labo_plugin_definition ($name, $root) {
 		$def['rows'][(string) $id] = $row;
 	}
 
-	// "pages" (page_with_modules): slug => {"title": text or {"en": ..}, "icon": name, "tab_order": n, "modules": [row id,
-	// or {"row": row id, "title": title of the module on this page}]}; created with the rights of sa, an existing page
-	// (same slug) is kept as it is
+	// "pages" (page_with_modules): slug => {"title": text or {"en": ..}, "icon": name, "tab_order": n, "display": "1" tabs,
+	// "2" sections, "2|text_id,..." sections with these open (pages.display), "modules": [row id, or {"row": row id,
+	// "title": title of the module on this page}]}; created with the rights of sa, an existing page (same slug) is kept
+	// as it is
 	foreach (isset($content['pages']) ? $content['pages'] : array() as $slug => $page) {
 		if (!preg_match('/^[a-z0-9_-]{1,100}$/D', (string) $slug) || !is_array($page)) {
 			$def['errors'][] = 'page ' . $slug . ': slug or content not valid';
@@ -137,7 +138,12 @@ function labo_plugin_definition ($name, $root) {
 		}
 		$text = function ($v) { return is_array($v) ? json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : (is_scalar($v) ? (string) $v : ''); };
 		$p = array('title' => $text(isset($page['title']) ? $page['title'] : ''), 'icon' => isset($page['icon']) && is_string($page['icon']) ? $page['icon'] : '',
-			'tab_order' => isset($page['tab_order']) && is_int($page['tab_order']) ? $page['tab_order'] : 10, 'modules' => array());
+			'tab_order' => isset($page['tab_order']) && is_int($page['tab_order']) ? $page['tab_order'] : 10, 'modules' => array(),
+			'display' => isset($page['display']) && is_string($page['display']) ? trim($page['display']) : '');
+		// "display": "1" tabs, "2" sections, "2|text_id,text_id" sections with these modules open (labo_page_display)
+		if ($p['display'] !== '' && !preg_match('/^[0-9]+(\|[A-Za-z0-9_,-]*)?$/D', $p['display'])) {
+			$def['errors'][] = 'page ' . $slug . ': display not valid (1, 2 or 2|module,module)';
+		}
 		if ($p['title'] === '') {
 			$def['errors'][] = 'page ' . $slug . ': title is missing';
 		}
@@ -405,8 +411,14 @@ function labo_plugin_install_pages ($db, $name, array $def) {
 		if ((int) $d->fetchColumn() > 0) {
 			continue;
 		}
-		$db->prepare('INSERT INTO pages (slug, title, icon, tab_order) VALUES (:s, :t, :i, :o)')
-			->execute(array('s' => $slug, 't' => $page['title'], 'i' => $page['icon'] !== '' ? $page['icon'] : null, 'o' => $page['tab_order']));
+		$page_values = array('s' => $slug, 't' => $page['title'], 'i' => $page['icon'] !== '' ? $page['icon'] : null, 'o' => $page['tab_order']);
+		// display of the modules (pages.display: tabs or sections), when the installation has the column
+		if ($page['display'] !== '' && in_array('display', labo_plugin_table_columns($db, 'pages'), true)) {
+			$page_values['d'] = $page['display'];
+			$db->prepare('INSERT INTO pages (slug, title, icon, tab_order, display) VALUES (:s, :t, :i, :o, :d)')->execute($page_values);
+		} else {
+			$db->prepare('INSERT INTO pages (slug, title, icon, tab_order) VALUES (:s, :t, :i, :o)')->execute($page_values);
+		}
 		$page_id = (int) $db->lastInsertId();
 		foreach ($page['modules'] as $position => $m) {
 			if (!isset($installed[$m[0]])) {

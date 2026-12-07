@@ -61,6 +61,10 @@ function labSetContent (html) {
         barSeeAs.appendChild(s);
         // change: delegated event (below setEditor)
     });
+    // page in sections: one see as for the page (the first one), the whole page is loaded again for this user
+    if (editor.querySelector('pagesections') != null) {
+        barSeeAs.querySelectorAll('select').forEach((s, i) => { s.classList.toggle('hidden', i > 0); });
+    }
     labHomeTiles();
 }
 
@@ -1525,6 +1529,10 @@ function setModuleTabs () {
         return;
     }
     let bar = document.querySelector('#bar_modules headertabs.module_tabs');
+    if (editor.querySelector('pagesections') != null) {
+        labSectionsSetup(editor);
+        return;
+    }
     if (bar == null) {
         // page with one module: no module tab
         modules.forEach(m => {
@@ -1547,6 +1555,13 @@ function setModuleTabs () {
 
 // shows the module of the page with this key (tab of the bar), remembered for the page
 function labShowModule (key) {
+    // page in sections: the section of the module opened and shown
+    let section = editor.querySelector('pagesection[key="' + CSS.escape(key) + '"]');
+    if (section != null) {
+        labSectionToggle(section, true);
+        section.scrollIntoView({'block': 'start'});
+        return;
+    }
     let bar = document.querySelector('#bar_modules headertabs.module_tabs');
     let modules = [...editor.querySelectorAll('module')];
     if (bar == null) { return; }
@@ -1563,6 +1578,80 @@ function labShowModule (key) {
     }
     try { sessionStorage.setItem('module_tab_' + generator, key); } catch (e) {}
 }
+
+// PAGE IN SECTIONS (pages.display 2, modules/inc/page_modules.php, modules/inc/get_content.php)
+//   <pagesections page> > <pagesection key [open]> > <pagesectionhead> + <module index page key [unloaded]>
+// a click on the title line (or enter, space) opens or closes the section; a module not loaded yet (closed by the page)
+// is loaded when its section is opened (get_content of the module with labo_page, filters of the page or of its
+// splash); the sections open are remembered for the page (sessionStorage page_sections_page_<id>, sent as POST
+// sections when the page is loaded again), in the editor and in a page splash (js/module_splash.js)
+function labSectionsStored (index) {
+    if (typeof index !== 'string' || index.indexOf('page_') !== 0) { return null; }
+    try { return sessionStorage.getItem('page_sections_' + index); } catch (e) { return null; }
+}
+
+function labSectionsRemember (scope) {
+    let p = scope.querySelector('pagesections');
+    if (p == null) { return; }
+    let ids = [...p.querySelectorAll(':scope > pagesection[open]')].map(sec => sec.getAttribute('key').replace('module_', ''));
+    try { sessionStorage.setItem('page_sections_page_' + p.getAttribute('page'), ids.join(',')); } catch (e) {}
+}
+
+// tabs of the rows of the modules loaded and open (once)
+function labSectionsSetup (scope) {
+    scope.querySelectorAll('pagesection[open] > module:not([unloaded]):not([tabs_set])').forEach(m => {
+        m.setAttribute('tabs_set', '');
+        setHeaderTabs(m);
+    });
+}
+
+// open (true), close (false) or switch (null) a section
+function labSectionToggle (section, open = null) {
+    open = open === null ? !section.hasAttribute('open') : open;
+    section.toggleAttribute('open', open);
+    let m = section.querySelector(':scope > module');
+    if (open && m != null && m.hasAttribute('unloaded')) {
+        labSectionLoad(m);
+    } else if (open && m != null && !m.hasAttribute('tabs_set')) {
+        m.setAttribute('tabs_set', '');
+        setHeaderTabs(m);
+    }
+    let splash = typeof labSplashOf === 'function' ? labSplashOf(section) : null;
+    labSectionsRemember(splash || editor);
+}
+
+function labSectionLoad (m) {
+    m.removeAttribute('unloaded');
+    m.classList.add('loading');
+    let gid = m.getAttribute('index');
+    let splash = typeof labSplashOf === 'function' ? labSplashOf(m) : null;
+    let filters = splash != null ? (splash.labFilters || {}) : labSearchFilters;
+    let f = new FormData();
+    f.append('to_do', 'get_content');
+    f.append('index', gid);
+    f.append('labo_page', m.getAttribute('page'));
+    if (filters[gid] != undefined) { f.append('filters', JSON.stringify({[gid]: filters[gid]})); }
+    // see as of the page (editor only: a splash shows what the logged-in user sees)
+    let seeAs = splash == null ? barSeeAs.querySelector('select:not(.hidden)') : null;
+    if (seeAs != null) { f.append('see_as', seeAs.value); }
+    ajaxPost(labSwapUrl, f, function (r) {
+        m.classList.remove('loading');
+        if (r == 'ko-not_logged') { window.location.href = ''; return; }
+        if (r.substr(0, 2) != 'ok') { m.setAttribute('unloaded', ''); throwMessage(r.substr(3)); return; }
+        m.innerHTML = r.substr(3);
+        m.querySelectorAll('select[name="see_as"]').forEach(sel => sel.remove());
+        setEditor(m);
+        setTotalisers(m);
+        m.setAttribute('tabs_set', '');
+        setHeaderTabs(m);
+        runGeneratorScripts(m);
+    }, false, function () { m.classList.remove('loading'); m.setAttribute('unloaded', ''); });
+}
+
+labOn('click', 'pagesectionhead', (el) => { labSectionToggle(el.parentElement); });
+labOn('keydown', 'pagesectionhead', (el, e) => {
+    if (e.key == 'Enter' || e.key == ' ') { e.preventDefault(); labSectionToggle(el.parentElement); }
+});
 
 // scope: the editor, or the module of a module splash (js/module_splash.js)
 function setTotalisers (scope = editor) {
@@ -1662,6 +1751,9 @@ function setTable(b, seeAs = null) {
     if (seeAs !== null) { f.append('see_as', seeAs); }
     if (search !== null) { f.append('filters', JSON.stringify(search.filters)); }
     labSearchFilters = search !== null && search.filters ? search.filters : {};
+    // page in sections: the sections open for the session (else those of the page)
+    let sections = labSectionsStored(b);
+    if (sections !== null) { f.append('sections', sections); }
     ajaxPost(labSwapUrl, f, function (r) {
         if (r == 'ko-not_logged') {
             window.location.href = '';

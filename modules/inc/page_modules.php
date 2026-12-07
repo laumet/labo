@@ -223,3 +223,72 @@ function labo_menu_bloc_content ($title, $icon = '', $i18n = '', $lang_attr = ''
 	}
 	return $html;
 }
+
+// DISPLAY OF THE MODULES OF A PAGE (page_with_modules): column pages.display, "mode|complement"
+//   empty or 1             tabs: one tab per module in the top bar (default)
+//   2                      sections: the modules one under the other, each one a title line that opens and closes
+//                          it; all open
+//   2|module,module,...    sections, only the modules listed open (generator id or text_id), the others show their
+//                          title line only; a closed section loads its module when it is opened
+//   another value          tabs (a mode to come is read as tabs until it exists)
+// the sections a user opens or closes stay so for the session (js/script.js labSections*)
+// readme: "Display of the modules of a page"
+const LABO_PAGE_DISPLAY_MODES = array('1' => 'tabs', '2' => 'sections');
+
+// array('mode' => 'tabs' | 'sections', 'open' => null (all) or list of generator ids / text_ids)
+function labo_page_display ($value) {
+	$value = is_scalar($value) ? trim((string) $value) : '';
+	$parts = explode('|', $value, 2);
+	$mode = isset(LABO_PAGE_DISPLAY_MODES[$parts[0]]) ? LABO_PAGE_DISPLAY_MODES[$parts[0]] : 'tabs';
+	$open = null;
+	if ($mode === 'sections' && isset($parts[1]) && trim($parts[1]) !== '') {
+		$open = array();
+		foreach (explode(',', $parts[1]) as $m) {
+			$m = trim($m);
+			if (preg_match('/^[A-Za-z0-9_-]{1,100}$/D', $m)) {
+				$open[] = $m;
+			}
+		}
+	}
+	return array('mode' => $mode, 'open' => $open);
+}
+
+// the column pages.display exists (installation made before it: task upgrade_page_display of the page Maintenance)
+function labo_pages_have_display ($db) {
+	static $has = null;
+	if ($has === null) {
+		$d = $db->query('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = "pages" AND column_name = "display"');
+		$has = (int) $d->fetchColumn() === 1;
+	}
+	return $has;
+}
+
+// display of a page (tabs if the column is missing)
+function labo_page_display_of ($db, $page_id) {
+	if (!labo_pages_have_display($db)) {
+		return labo_page_display('');
+	}
+	$d = $db->prepare('SELECT display FROM pages WHERE id = :id');
+	$d->execute(array('id' => (int) $page_id));
+	$value = $d->fetchColumn();
+	$d->closeCursor();
+	return labo_page_display($value === false ? '' : $value);
+}
+
+// generator ids of the modules open on a sections page: $asked (POST sections: ids the user has open, comma list) or
+// else the definition ('open' of labo_page_display); $modules: generator id => text_id of the modules of the page
+function labo_page_sections_open (array $display, array $modules, $asked = null) {
+	if (is_string($asked) && preg_match('/^[0-9,]{0,2000}$/D', $asked)) {
+		return array_values(array_intersect(array_keys($modules), array_map('intval', array_filter(explode(',', $asked), 'strlen'))));
+	}
+	if ($display['open'] === null) {
+		return array_keys($modules);
+	}
+	$open = array();
+	foreach ($modules as $gid => $text_id) {
+		if (in_array((string) $gid, $display['open'], true) || ($text_id !== null && $text_id !== '' && in_array((string) $text_id, $display['open'], true))) {
+			$open[] = (int) $gid;
+		}
+	}
+	return $open;
+}

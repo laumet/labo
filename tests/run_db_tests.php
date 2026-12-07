@@ -109,6 +109,22 @@ check('pages of the table wizard, Maintenance, Modules and rights', (int) value(
 $before = array(counts(), (int) value('SELECT COUNT(*) FROM pages'), (int) value('SELECT COUNT(*) FROM page_modules'), (int) value('SELECT COUNT(*) FROM module_permissions'));
 labo_create_basis_tables('page_with_modules');
 check('rerun: nothing duplicated', $before === array(counts(), (int) value('SELECT COUNT(*) FROM pages'), (int) value('SELECT COUNT(*) FROM page_modules'), (int) value('SELECT COUNT(*) FROM module_permissions')));
+check('pages.display: column of the first setup, field in the module Pages', (int) value('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = "pages" AND column_name = "display"') === 1
+	&& in_array('display', array_column(json_decode(value('SELECT display FROM generator WHERE table_name = "pages"'), true), 'column_name'), true));
+require_once __DIR__ . '/../maintenance/maintenance_tasks.php';
+$db->exec('ALTER TABLE pages DROP COLUMN display');
+$pd_generator = value('SELECT display FROM generator WHERE table_name = "pages"');
+$pd_display = json_decode($pd_generator, true);
+$pd_display = array_filter($pd_display, function ($e) { return $e['column_name'] !== 'display'; });
+$db->prepare('UPDATE generator SET display = ? WHERE table_name = "pages"')->execute(array(json_encode($pd_display)));
+$pd_dry = labo_maintenance_run($db, 'upgrade_page_display', true);
+$pd_run = labo_maintenance_run($db, 'upgrade_page_display', false);
+$pd_again = labo_maintenance_run($db, 'upgrade_page_display', false);
+check('task upgrade_page_display: dry run writes nothing, adds the column and the field, safe to run again',
+	$pd_dry['ok'] && strpos(implode(' ', $pd_dry['lines']), 'would be added') !== false
+	&& (int) value('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = "pages" AND column_name = "display"') === 1
+	&& in_array('display', array_column(json_decode(value('SELECT display FROM generator WHERE table_name = "pages"'), true), 'column_name'), true)
+	&& strpos(implode(' ', $pd_again['lines']), 'already there') !== false && strpos(implode(' ', $pd_again['lines']), 'added') === false);
 $refused = false;
 try { $db->exec('INSERT INTO page_modules (page_id, generator_id) VALUES (1, 999999)'); } catch (PDOException $e) { $refused = true; }
 check('foreign key: module of an unknown generator line refused', $refused);
