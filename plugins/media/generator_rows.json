@@ -1,0 +1,101 @@
+{
+    "tables": {
+        "media_library": {
+            "title": "VARCHAR(200) NOT NULL",
+            "storage_name": "VARCHAR(100) NOT NULL",
+            "media_kind": "VARCHAR(10) NOT NULL",
+            "mime_type": "VARCHAR(80) NOT NULL",
+            "owner_user_id": "INT NOT NULL DEFAULT 0",
+            "licensed_copies": "INT NOT NULL DEFAULT 1",
+            "@keys": [
+                {
+                    "unique": [
+                        "storage_name"
+                    ]
+                },
+                {
+                    "index": [
+                        "owner_user_id",
+                        "logical_delete"
+                    ]
+                }
+            ]
+        },
+        "media_playlist": {
+            "owner_user_id": "INT NOT NULL",
+            "title": "VARCHAR(120) NOT NULL",
+            "@keys": [
+                {
+                    "index": [
+                        "owner_user_id",
+                        "logical_delete"
+                    ]
+                }
+            ]
+        },
+        "media_playlist_item": {
+            "playlist_id": "INT NOT NULL",
+            "media_id": "INT NOT NULL",
+            "position": "INT NOT NULL DEFAULT 0",
+            "@keys": [
+                {
+                    "foreign": "playlist_id",
+                    "references": "media_playlist",
+                    "on_delete": "CASCADE"
+                },
+                {
+                    "foreign": "media_id",
+                    "references": "media_library",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "media_playback": {
+            "media_id": "INT NOT NULL",
+            "user_id": "INT NOT NULL",
+            "session_id": "VARCHAR(128) NOT NULL",
+            "token_hash": "VARCHAR(64) NOT NULL",
+            "expires_at": "DATETIME NOT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "token_hash"
+                    ]
+                },
+                {
+                    "index": [
+                        "media_id",
+                        "expires_at"
+                    ]
+                }
+            ]
+        }
+    },
+    "rows": {
+        "library": {
+            "title": "Media library",
+            "icon": "",
+            "file_include": "media:library",
+            "user_type": "me",
+            "page": "labo",
+            "form": "table",
+            "can_edit": 0,
+            "can_add": 0,
+            "can_delete": 0
+        }
+    },
+    "pages": {
+        "media-library": {
+            "title": {
+                "en": "Media library",
+                "fr": "Bibliothèque multimédia",
+                "de": "Mediathek"
+            },
+            "icon": "",
+            "tab_order": 20,
+            "modules": [
+                "library"
+            ]
+        }
+    }
+}

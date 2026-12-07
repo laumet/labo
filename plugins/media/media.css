@@ -1,0 +1,12 @@
+.media-library { display: grid; gap: 1rem; max-width: 70rem; }
+.media-library form, .media-library section { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.media-library label { display: grid; gap: .25rem; }
+.media-library button, .media-library input, .media-library select { padding: .4rem; }
+.media-library .media-share { display: flex; align-items: center; }
+.media-items, .media-playlist-items { display: grid; gap: .5rem; width: 100%; }
+.media-item, .media-playlist-item { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem; border: 1px solid var(--second); border-radius: var(--pad); }
+.media-item-title { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.media-status { min-height: 1.5em; }
+.media-player, .media-player-video { display: none; width: min(100%, 48rem); }
+.media-player-video { max-height: 65vh; }
+.media-player.media-active, .media-player-video.media-active { display: block; }
