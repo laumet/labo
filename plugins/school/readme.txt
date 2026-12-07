@@ -100,7 +100,9 @@ In the menu:
 Not in the menu (tab_order below 0), opened over the directory or by the
 search, for one person:
 - Students (students): Identity, Parents and legal guardians, Adult
-  referents, Comments;
+  referents, Comments; in sections ("display": "2|first":
+  Identity open, the others show their title line and are loaded when
+  opened);
 - Educational team (educational_team): Identity, Training and diplomas,
   Engagements, Class assignments;
 - Persons (person): the module Persons, super-admins only (erasing a
@@ -110,6 +112,7 @@ need is edited on Students and Educational team.
 An installation made before the directory: Install adds the module and the
 page Persons (persons); set the tab_order of the pages students,
 educational_team and person below 0 (e.g. -20, -21, -31) in the module Pages,
+choose "Sections, the first open" in the display of the page students,
 and give the roles the module "Persons" (school_persons) on "Modules and
 rights".
 

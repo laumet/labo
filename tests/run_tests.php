@@ -240,7 +240,12 @@ check('display of a page: open sections by text_id or id, all if no list, the se
 	&& labo_page_sections_open(labo_page_display('2'), $pd_modules) === array(12, 13, 14)
 	&& labo_page_sections_open(labo_page_display('2|school_student_comments'), $pd_modules, '12,99') === array(12)
 	&& labo_page_sections_open(labo_page_display('2|school_student_comments'), $pd_modules, '') === array()
-	&& labo_page_sections_open(labo_page_display('2|school_student_comments'), $pd_modules, '1 OR 1') === array(13));
+	&& labo_page_sections_open(labo_page_display('2|school_student_comments'), $pd_modules, '1 OR 1') === array(13)
+	&& labo_page_sections_open(labo_page_display('2|first'), $pd_modules) === array(12) && labo_page_sections_open(labo_page_display('2|none'), $pd_modules) === array());
+$pd_field = labo_page_display_field();
+check('display of a page: field of the module Pages is a select of the modes, a list of modules kept as an option',
+	$pd_field['column_name'] === 'display' && $pd_field['input']['type'] === 'select' && !empty($pd_field['input']['keep_unknown_value'])
+	&& array_column($pd_field['input']['options'], 'value') === array('', '2', '2|first', '2|none'));
 check('menu: a page with tab_order below 0 is not in the menu',
 	labo_menu_is_hidden(-1) && labo_menu_is_hidden('-20') && !labo_menu_is_hidden(0) && !labo_menu_is_hidden(10) && !labo_menu_is_hidden(null) && !labo_menu_is_hidden('x'));
 
@@ -846,6 +851,7 @@ check('school: the directory of the persons is the page of the menu, the pages o
 	$pe_def['rows']['school_persons']['file_include'] === 'school:persons' && $pe_def['pages']['persons']['tab_order'] > 0
 	&& $pe_def['pages']['students']['tab_order'] < 0 && $pe_def['pages']['educational_team']['tab_order'] < 0 && $pe_def['pages']['person']['tab_order'] < 0
 	&& $pe_def['pages']['school_settings']['tab_order'] > 0);
+check('school: the page Students in sections, Identity open', $pe_def['pages']['students']['display'] === '2|first' && $pe_def['pages']['educational_team']['display'] === '');
 $sc_bad = array();
 foreach ($pe_def['rows'] as $sc_id => $sc_row) {
 	if ((string) $sc_row['table_name'] === '') { continue; }

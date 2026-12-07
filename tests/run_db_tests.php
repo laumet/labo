@@ -118,8 +118,15 @@ $pd_display = json_decode($pd_generator, true);
 $pd_display = array_filter($pd_display, function ($e) { return $e['column_name'] !== 'display'; });
 $db->prepare('UPDATE generator SET display = ? WHERE table_name = "pages"')->execute(array(json_encode($pd_display)));
 $pd_dry = labo_maintenance_run($db, 'upgrade_page_display', true);
+$pd_text = $pd_display;
+$pd_text['99'] = array('column_name' => 'display', 'label' => 'old', 'input' => array('type' => 'text'));
 $pd_run = labo_maintenance_run($db, 'upgrade_page_display', false);
 $pd_again = labo_maintenance_run($db, 'upgrade_page_display', false);
+$db->prepare('UPDATE generator SET display = ? WHERE table_name = "pages"')->execute(array(json_encode($pd_text)));
+$pd_upgrade = labo_maintenance_run($db, 'upgrade_page_display', false);
+$pd_after = json_decode(value('SELECT display FROM generator WHERE table_name = "pages"'), true);
+check('task upgrade_page_display: the text field of the first version becomes the select',
+	strpos(implode(' ', $pd_upgrade['lines']), 'changed to a select') !== false && $pd_after['99']['input']['type'] === 'select');
 check('task upgrade_page_display: dry run writes nothing, adds the column and the field, safe to run again',
 	$pd_dry['ok'] && strpos(implode(' ', $pd_dry['lines']), 'would be added') !== false
 	&& (int) value('SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = "pages" AND column_name = "display"') === 1
@@ -156,6 +163,7 @@ check('plugin school: pages Persons (directory), Students, Educational team, Sch
 		=== array('school_student_identity', 'school_student_guardians', 'school_child_staff', 'school_student_comments')
 	&& (int) value('SELECT COUNT(*) FROM pages WHERE slug IN ("persons", "students", "educational_team", "school_settings", "person")') === 5
 	&& (int) value('SELECT COUNT(*) FROM pages WHERE slug IN ("students", "educational_team", "person") AND tab_order < 0') === 3
+	&& value('SELECT display FROM pages WHERE slug = "students"') === '2|first'
 	&& (int) value('SELECT COUNT(*) FROM module_permissions mp JOIN roles r ON r.id = mp.role_id JOIN generator g ON g.id = mp.generator_id WHERE r.role_short_name = "sa" AND g.source_plugin = "school" AND mp.can_view = 1') === 19
 	&& value('SELECT pm.title FROM page_modules pm JOIN generator g ON g.id = pm.generator_id WHERE g.text_id = "school_child_staff" AND pm.title IS NOT NULL') === '{"en":"Adult referents","fr":"Adultes référents","de":"Bezugspersonen"}');
 check('plugin school: foreign keys of the school tables', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name LIKE "school\\_%"') === 21);

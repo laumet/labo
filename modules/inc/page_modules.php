@@ -228,8 +228,12 @@ function labo_menu_bloc_content ($title, $icon = '', $i18n = '', $lang_attr = ''
 //   empty or 1             tabs: one tab per module in the top bar (default)
 //   2                      sections: the modules one under the other, each one a title line that opens and closes
 //                          it; all open
+//   2|first                sections, the first one open
+//   2|none                 sections, all closed
 //   2|module,module,...    sections, only the modules listed open (generator id or text_id), the others show their
 //                          title line only; a closed section loads its module when it is opened
+// field of the module Pages: a select with these choices (labo_page_display_field, account/inc/first_setup.php), a list of modules written in the
+// database stays as an option of its own (keep_unknown_value)
 //   another value          tabs (a mode to come is read as tabs until it exists)
 // the sections a user opens or closes stay so for the session (js/script.js labSections*)
 // readme: "Display of the modules of a page"
@@ -284,6 +288,12 @@ function labo_page_sections_open (array $display, array $modules, $asked = null)
 	if ($display['open'] === null) {
 		return array_keys($modules);
 	}
+	if ($display['open'] === array('first')) {
+		return count($modules) > 0 ? array((int) array_keys($modules)[0]) : array();
+	}
+	if ($display['open'] === array('none')) {
+		return array();
+	}
 	$open = array();
 	foreach ($modules as $gid => $text_id) {
 		if (in_array((string) $gid, $display['open'], true) || ($text_id !== null && $text_id !== '' && in_array((string) $text_id, $display['open'], true))) {
@@ -292,3 +302,4 @@ function labo_page_sections_open (array $display, array $modules, $asked = null)
 	}
 	return $open;
 }
+

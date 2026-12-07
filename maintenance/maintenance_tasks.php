@@ -292,7 +292,8 @@ function labo_mt_upgrade_audit_view ($db, $dry_run) {
 }
 
 // page_with_modules: column pages.display (tabs or sections, modules/inc/page_modules.php labo_page_display) and its
-// field in the module Pages (the generator lines on the table pages)
+// field in the module Pages (the generator lines on the table pages): a select of the modes, a text field of the first
+// version becomes the select
 function labo_mt_upgrade_page_display ($db, $dry_run) {
 	if (!labo_mt_column_exists($db, 'pages', 'id')) {
 		return array('ok' => true, 'lines' => array('no table pages (single_generator_per_page): nothing to do'));
@@ -306,7 +307,7 @@ function labo_mt_upgrade_page_display ($db, $dry_run) {
 		}
 		$lines[] = 'column pages.display: ' . ($dry_run ? 'would be added' : 'added');
 	}
-	$entry = array('column_name' => 'display', 'label' => 'Affichage des modules (vide ou 1: onglets; 2: sections; 2|module,module: sections, celles-ci ouvertes)', 'input' => array('type' => 'text'));
+	$entry = labo_page_display_field();
 	$u_line = $db->prepare('UPDATE generator SET display = :display WHERE id = :id');
 	foreach ($db->query('SELECT id, title, display FROM generator WHERE table_name = "pages"')->fetchAll(PDO::FETCH_ASSOC) as $line) {
 		$label = 'module ' . $line['id'] . ' (' . $line['title'] . '): ';
@@ -315,8 +316,21 @@ function labo_mt_upgrade_page_display ($db, $dry_run) {
 			$lines[] = $label . 'display is not valid JSON, not changed';
 			continue;
 		}
-		if (in_array('display', array_column(array_filter($display, 'is_array'), 'column_name'), true)) {
-			$lines[] = $label . 'field already there';
+		$found = null;
+		foreach ($display as $k => $e) {
+			if (is_array($e) && isset($e['column_name']) && $e['column_name'] === 'display') { $found = $k; }
+		}
+		if ($found !== null) {
+			// the first version of the field was a text: becomes the select
+			if (isset($display[$found]['input']['type']) && $display[$found]['input']['type'] === 'select') {
+				$lines[] = $label . 'field already there';
+				continue;
+			}
+			$display[$found] = $entry;
+			if (!$dry_run) {
+				$u_line->execute(array('display' => json_encode($display, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'id' => $line['id']));
+			}
+			$lines[] = $label . 'field ' . ($dry_run ? 'would be changed' : 'changed') . ' to a select';
 			continue;
 		}
 		$keys = array_filter(array_keys($display), 'is_numeric');

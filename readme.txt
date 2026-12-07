@@ -422,8 +422,15 @@ module Pages), "mode|complement" (labo_page_display, modules/inc/page_modules.ph
 
 	empty or 1             tabs: one tab per module in the top bar (default)
 	2                      sections, all open
+	2|first                sections, the first one open
+	2|none                 sections, all closed
 	2|module,module        sections, only these open (text_id or generator id)
 	another value          tabs (a mode to come is read as tabs until it exists)
+
+The field of the module Pages is a select of the first four choices
+(labo_page_display_field, account/inc/first_setup.php); a list of modules
+written in the database stays as an option of its own (marked ⚠️), never
+overwritten.
 
 Sections: the modules one under the other, each one a title line (its title on
 the page) that opens and closes it (click, enter or space). Only the open
@@ -439,8 +446,9 @@ Plugins: "display" in "pages" of generator_rows.json (e.g. "2|my_identity").
 Existing installation: task "Display of the modules of a page" of the page
 Maintenance, or
 	php maintenance/upgrade_page_display.php [--dry-run]
-(column pages.display and its field in the module Pages; without the column,
-every page shows tabs).
+(column pages.display and its field in the module Pages, a text field of the
+first version becomes the select; without the column, every page shows tabs).
+Run it without "dry run": a dry run only says what would be done.
 
 Pages not in the menu (page_with_modules): pages.tab_order below 0
 (labo_menu_is_hidden). The page stays a page of the users who have its modules

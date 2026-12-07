@@ -144,9 +144,13 @@ JSON,
 		$lines[] = array_merge($page_line, array(
 			'title' => 'Pages', 'table_name' => 'pages', 'position_in_section' => 1, 'request_order' => 'tab_order ASC',
 			'display' => <<<'JSON'
-{"1":{"column_name":"title","label":"Titre","input":{"type":"text"}},"2":{"column_name":"icon","label":"Icône (settings => modules/icons/settings.svg, plugin:x => plugins/plugin/icons/x.svg)","input":{"type":"text"}},"3":{"column_name":"slug","label":"Identifiant (slug)","input":{"type":"text"}},"4":{"column_name":"tab_order","label":"Ordre dans le menu","input":{"type":"number"}},"5":{"column_name":"enabled","label":"Active","input":{"type":"radio","content":{"0":"off","1":"on"}}},"6":{"column_name":"display","label":"Affichage des modules (vide ou 1: onglets; 2: sections; 2|module,module: sections, celles-ci ouvertes)","input":{"type":"text"}}}
+{"1":{"column_name":"title","label":"Titre","input":{"type":"text"}},"2":{"column_name":"icon","label":"Icône (settings => modules/icons/settings.svg, plugin:x => plugins/plugin/icons/x.svg)","input":{"type":"text"}},"3":{"column_name":"slug","label":"Identifiant (slug)","input":{"type":"text"}},"4":{"column_name":"tab_order","label":"Ordre dans le menu","input":{"type":"number"}},"5":{"column_name":"enabled","label":"Active","input":{"type":"radio","content":{"0":"off","1":"on"}}}}
 JSON
 		));
+		// display of the modules of the page (pages.display): a select of the modes
+		$pages_display = json_decode($lines[count($lines) - 1]['display'], true);
+		$pages_display['6'] = labo_page_display_field();
+		$lines[count($lines) - 1]['display'] = json_encode($pages_display, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 		$lines[] = array_merge($page_line, array(
 			'title' => 'Modules des pages', 'table_name' => 'page_modules', 'position_in_section' => 2, 'request_order' => 'page_id ASC, position ASC',
 			'display' => <<<'JSON'
@@ -164,6 +168,17 @@ JSON
 	$lines[] = labo_plugins_generator_line();
 
 	return $lines;
+}
+
+// entry of the field display in the module Pages (first setup, task upgrade_page_display): a select of the modes
+// (labo_page_display, modules/inc/page_modules.php); a list of modules written in the database stays an option
+function labo_page_display_field () {
+	return array('column_name' => 'display', 'label' => 'Affichage des modules', 'input' => array('type' => 'select', 'keep_unknown_value' => true, 'options' => array(
+		array('value' => '', 'text' => array('en' => 'Tabs', 'fr' => 'Onglets', 'de' => 'Reiter')),
+		array('value' => '2', 'text' => array('en' => 'Sections, all open', 'fr' => 'Sections, toutes ouvertes', 'de' => 'Abschnitte, alle offen')),
+		array('value' => '2|first', 'text' => array('en' => 'Sections, the first open', 'fr' => 'Sections, la première ouverte', 'de' => 'Abschnitte, der erste offen')),
+		array('value' => '2|none', 'text' => array('en' => 'Sections, all closed', 'fr' => 'Sections, toutes fermées', 'de' => 'Abschnitte, alle geschlossen'))
+	)));
 }
 
 // generator line "Plugins": a module without table, shown by modules/generator_table_actions/page_plugins.php

@@ -2715,6 +2715,7 @@
                 "de": "Schüler"
             },
             "tab_order": -20,
+            "display": "2|first",
             "modules": [
                 {
                     "row": "school_student_identity",
