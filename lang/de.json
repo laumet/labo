@@ -326,5 +326,10 @@
     "audit_view.old": "Vorher",
     "audit_view.new": "Nachher",
     "audit_view.hidden": "(geändert, nicht aufbewahrt)",
-    "audit_view.close": "Schliessen"
+    "audit_view.close": "Schliessen",
+    "school.dir_students": "Schüler",
+    "school.dir_team": "Pädagogisches Team",
+    "school.dir_externs": "Externe",
+    "school.dir_choose": "Person wählen…",
+    "school.dir_none": "Keine Person anzuzeigen."
 }

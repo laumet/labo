@@ -2686,16 +2686,35 @@
             "request_from": "INNER JOIN school_staff s ON s.person_id = tb.id AND s.logical_delete = 0",
             "request_where": "tb.erased_on IS NULL",
             "save_include": "school:team_identity"
+        },
+        "school_persons": {
+            "text_id": "school_persons",
+            "title": "{\"en\":\"Persons\",\"fr\":\"Personnes\",\"de\":\"Personen\"}",
+            "icon": "person",
+            "file_include": "school:persons",
+            "user_type": "sa"
         }
     },
     "pages": {
+        "persons": {
+            "title": {
+                "en": "Persons",
+                "fr": "Personnes",
+                "de": "Personen"
+            },
+            "icon": "person",
+            "tab_order": 10,
+            "modules": [
+                "school_persons"
+            ]
+        },
         "students": {
             "title": {
                 "en": "Students",
                 "fr": "Élèves",
                 "de": "Schüler"
             },
-            "tab_order": 20,
+            "tab_order": -20,
             "modules": [
                 {
                     "row": "school_student_identity",
@@ -2737,7 +2756,7 @@
                 "fr": "Équipe éducative",
                 "de": "Pädagogisches Team"
             },
-            "tab_order": 21,
+            "tab_order": -21,
             "modules": [
                 {
                     "row": "school_team_identity",
@@ -2778,7 +2797,7 @@
                 "de": "Personen"
             },
             "icon": "person",
-            "tab_order": 31,
+            "tab_order": -31,
             "modules": [
                 "person"
             ]

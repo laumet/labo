@@ -276,6 +276,13 @@ modulesplash[hidden] { display: none; }
 .module_splash_box { contain: layout; position: relative; width: min(94vw, 90rem); height: 88vh; display: flex; flex-direction: column; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.35) 0 10px 30px; box-sizing: border-box; }
 .module_splash_head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; }
 .module_splash_title { font-size: 1.6rem; font-weight: bolder; }
+/* page in a splash (labPageSplashOpen): label and detail of the row, the module tabs of the page in the head */
+.module_splash_titles { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 0; }
+.module_splash_detail { color: #666; }
+.module_splash_detail:empty { display: none; }
+.module_splash_tabs { flex: 1 1 0; min-width: 0; overflow-x: auto; }
+.module_splash_tabs headertab { color: var(--light); }
+.module_splash_tabs headertab[active] { color: var(--dark); }
 .module_splash_tools { display: flex; gap: 0.6rem; }
 .module_splash_tools span { width: 2rem; height: 2rem; background: center / contain no-repeat; cursor: pointer; }
 .module_splash_tools span:hover, .module_splash_tab_close:hover { opacity: 0.7; }

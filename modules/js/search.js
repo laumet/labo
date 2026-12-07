@@ -1,6 +1,7 @@
 // SEARCH OF THE TOP BAR (modules/inc/top_bar.php #bar_search, modules/inc/search_functions.php)
 // typing (2 characters or more, after a pause): to_do = search, the results of the plugins the user can open;
-// a result opens its page (menu entry) with its modules filtered on the row found (js/script.js labSearchTake)
+// a result opens its page (menu entry) with its modules filtered on the row found (js/script.js labSearchTake); a page
+// that is not in the menu opens in a splash that can be reduced to the dock (js/module_splash.js labPageSplashOpen)
 // keys: down / up to choose, enter to open, escape to close; phone: the magnifier opens the field under the bar
 (function () {
     const box = document.getElementById('bar_search');
@@ -80,7 +81,8 @@
         bar.classList.remove('search_open');
         opener.setAttribute('aria-expanded', 'false');
         let entry = labMenuEntry(res.index);
-        if (entry == null) { return; }
+        // a page not in the menu (pages.tab_order < 0, e.g. the pages of a person): in a splash (js/module_splash.js)
+        if (entry == null) { labPageSplashOpen(res); return; }
         labSearchPending = res;
         activeBloc(res.index);
         setTable(res.index);

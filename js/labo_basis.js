@@ -109,7 +109,8 @@ const labI18nAttributes = {
     'data-i18n' : 'textContent',
     'data-i18n-placeholder' : 'placeholder',
     'data-i18n-value' : 'value',
-    'data-i18n-title' : 'title'
+    'data-i18n-title' : 'title',
+    'data-i18n-label' : 'label'
 };
 
 // texts of the configuration translated in the element itself (labo_text_attr, inc/basis_functions.php):

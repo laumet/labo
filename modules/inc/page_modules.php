@@ -199,6 +199,12 @@ function labo_menu_is_bottom ($value) {
 	return is_numeric($value) && (int) $value >= LABO_MENU_BOTTOM;
 }
 
+// pages not in the menu (page_with_modules): pages.tab_order below 0; still pages of the user (rights, session
+// authorizations): opened in a splash by another page or by the search (js/module_splash.js labPageSplashOpen)
+function labo_menu_is_hidden ($value) {
+	return is_numeric($value) && (int) $value < 0;
+}
+
 // content of a menu entry (bloc): title, then its icon (column icon of the generator, modules/inc/save_actions.php)
 // $icon: name of the icon (users, plugin:x) or a web address (home icon of LABO); '' => no icon
 // when the menu is too narrow for the titles, css shows only the icons (.bloc_letters: first letters, if no icon)

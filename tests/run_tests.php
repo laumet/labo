@@ -230,6 +230,8 @@ $icon_lines[0]['page_icon'] = 'settings'; $icon_lines[1]['page_icon'] = 'setting
 check('icon of the pages table first', labo_group_page_modules($icon_lines)[4]['icon'] === 'settings');
 check('bottom section of the menu: 999 or more (tab_order of a page, section of a generator line)',
 	labo_menu_is_bottom(999) && labo_menu_is_bottom('1000') && !labo_menu_is_bottom(998) && !labo_menu_is_bottom(null) && !labo_menu_is_bottom('bottom'));
+check('menu: a page with tab_order below 0 is not in the menu',
+	labo_menu_is_hidden(-1) && labo_menu_is_hidden('-20') && !labo_menu_is_hidden(0) && !labo_menu_is_hidden(10) && !labo_menu_is_hidden(null) && !labo_menu_is_hidden('x'));
 
 list($authorized, $authorized_pages) = labo_page_authorizations($pages);
 check('session authorizations only for viewable modules', array_keys($authorized) === array(10, 11, 20));
@@ -826,11 +828,16 @@ check('person: module (text_id person, logical delete, sa)', $pe_def['rows']['pe
 check('person: no longer in the core', !is_file($root . '/inc/person_functions.php') && strpos(file_get_contents($root . '/account/inc/first_setup.php'), 'labo_person') === false);
 
 $sc_tables = array_keys($pe_def['tables']);
-check('school: 15 tables, 18 modules (one for each table, Identity of the students and of the team, guardians and comments of the page Students), 4 pages',
-	count($sc_tables) === 15 && count($pe_def['rows']) === 18 && count($pe_def['pages']) === 4
+check('school: 15 tables, 19 modules (one for each table, Identity of the students and of the team, guardians and comments of the page Students, directory of the persons), 5 pages',
+	count($sc_tables) === 15 && count($pe_def['rows']) === 19 && count($pe_def['pages']) === 5
 	&& count(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === 0);
+check('school: the directory of the persons is the page of the menu, the pages of a person are not in the menu (tab_order < 0)',
+	$pe_def['rows']['school_persons']['file_include'] === 'school:persons' && $pe_def['pages']['persons']['tab_order'] > 0
+	&& $pe_def['pages']['students']['tab_order'] < 0 && $pe_def['pages']['educational_team']['tab_order'] < 0 && $pe_def['pages']['person']['tab_order'] < 0
+	&& $pe_def['pages']['school_settings']['tab_order'] > 0);
 $sc_bad = array();
 foreach ($pe_def['rows'] as $sc_id => $sc_row) {
+	if ((string) $sc_row['table_name'] === '') { continue; }
 	$sc_cols = array_keys($pe_def['tables'][$sc_row['table_name']]);
 	foreach (json_decode($sc_row['display'], true) as $sc_e) {
 		// a column of the table, a base column or a column of request_select (joined table, alias)

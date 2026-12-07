@@ -1,14 +1,25 @@
-// MODULE IN A SPLASH (input type "module", modules/inc/constructor_swap_functions.php labo_module_splash_content)
-// the button of a row (span.module_opener) opens another module, filtered on a value of the row, in a splash:
-//   <modulesplash> > .module_splash_box > head (title, reduce, close) + body (<module index page key>)
-// the module works like in the editor (fields, save, add, openers...): its <module> gives the scope and the page
-// reduce: the splash is hidden and a tab goes to the dock at the bottom of the screen (#module_splash_dock),
-//   with the texts of the first two fields of the module; click on the tab: the splash again, its cross: closed
-// several splashes can be open or reduced; the same button again shows the splash already open
+// MODULE OR PAGE IN A SPLASH
+// module (input type "module", modules/inc/constructor_swap_functions.php labo_module_splash_content): the button of a
+//   row (span.module_opener) opens another module, filtered on a value of the row
+// page (labPageSplashOpen): a page of the menu or a page not in the menu (pages.tab_order < 0), its modules filtered on
+//   a row (result of the search, square of the directory of the persons, plugin school): the module tabs go to the head
+//   of the splash, the title is the label of the result (e.g. the name of the person)
+//   <modulesplash> > .module_splash_box > head (title, [module tabs], reduce, close) + body (<module index page key>...)
+// the modules work like in the editor (fields, save, add, openers...): each <module> gives the scope and the page; a new
+// row saved loads the splash again (labModuleSplashReload), a new row of a filtered module gets the value of the filter
+// reduce: the splash is hidden and a tab goes to the dock at the bottom of the screen (#module_splash_dock), with the
+//   label of the page, or the texts of the first two fields of the module; click on the tab: the splash again, its
+//   cross: closed
+// several splashes can be open or reduced; the same button or person again shows the splash already open
 // events: delegated (js/labo_events.js)
 
 function labModuleSplashes () {
     return [...document.querySelectorAll('modulesplash')];
+}
+
+// splash of an element (null: the element is in the editor)
+function labSplashOf (el) {
+    return el && el.closest ? el.closest('modulesplash') : null;
 }
 
 function labModuleSplashOpen (opener) {
@@ -28,30 +39,79 @@ function labModuleSplashOpen (opener) {
     let seeAs = typeof labSeeAs === 'function' ? labSeeAs(opener) : null;
     if (seeAs != null) { f.append('see_as', seeAs.value); }
 
-    ajaxPost(labSwapUrl, f, function (r) {
-        opener.classList.remove('busy');
-        if (r == 'ko-not_logged') { window.location.href = ''; return; }
-        if (r.substr(0, 2) != 'ok') { throwMessage(r.substr(3)); return; }
-        labModuleSplashBuild(key, r.substr(3));
-    }, false, function () { opener.classList.remove('busy'); });
+    labModuleSplashLoad(null, key, f, null, () => { opener.classList.remove('busy'); });
 }
 
-function labModuleSplashBuild (key, html) {
+// res: {index: "page_<id>" or module id, filters: {generator id: [column, value]}, module: generator id of the row,
+// label, detail}
+function labPageSplashOpen (res) {
+    if (res == null || res.index == null) { return; }
+    // one splash per row found: a guardian opens the page of the child, but not the splash of the child
+    let key = 'page|' + res.index + '|' + res.module + '|' + (res.label || '') + '|' + JSON.stringify(res.filters || {});
+    let open = labModuleSplashes().find(s => s.labKey === key);
+    if (open) { labModuleSplashRestore(open); return; }
+    let f = new FormData();
+    f.append('to_do', 'get_content');
+    f.append('index', res.index);
+    f.append('filters', JSON.stringify(res.filters || {}));
+    labModuleSplashLoad(null, key, f, res, null);
+}
+
+// request of the content; s: the splash to fill again (reload), null: a new splash
+function labModuleSplashLoad (s, key, f, res, done) {
+    ajaxPost(labSwapUrl, f, function (r) {
+        if (done) { done(); }
+        if (r == 'ko-not_logged') { window.location.href = ''; return; }
+        if (r.substr(0, 2) != 'ok') { throwMessage(r.substr(3)); return; }
+        if (s == null) {
+            s = labModuleSplashBuild(key, res);
+            s.labRequest = f;
+        }
+        labModuleSplashFill(s, r.substr(3));
+    }, false, function () { if (done) { done(); } });
+}
+
+// the same content again (a new row saved), on the same module tab
+function labModuleSplashReload (s) {
+    if (s == null || s.labRequest == null) { return; }
+    labModuleSplashLoad(s, s.labKey, s.labRequest, s.labRes, null);
+}
+
+function labModuleSplashBuild (key, res) {
     let s = document.createElement('modulesplash');
     s.labKey = key;
+    s.labRes = res;
+    // filters of the page: a new row of a filtered module gets the value (addRow)
+    s.labFilters = res && res.filters ? res.filters : {};
     s.innerHTML = '<div class="module_splash_bg"></div><div class="module_splash_box" role="dialog">'
-        + '<div class="module_splash_head"><strong class="module_splash_title"></strong>'
+        + '<div class="module_splash_head"><span class="module_splash_titles"><strong class="module_splash_title"></strong><span class="module_splash_detail"></span></span>'
+        + '<span class="module_splash_tabs"></span>'
         + '<span class="module_splash_tools"><span class="module_splash_reduce" role="button"></span><span class="module_splash_close" role="button"></span></span></div>'
         + '<div class="module_splash_body"></div></div>';
     labSetText(s.querySelector('.module_splash_reduce'), 'module_splash.reduce', 'data-i18n-title');
     labSetText(s.querySelector('.module_splash_close'), 'module_splash.close', 'data-i18n-title');
+    if (res) {
+        s.classList.add('page_splash');
+        s.querySelector('.module_splash_title').textContent = res.label || '';
+        let detail = typeof res.detail == 'object' && res.detail !== null ? labPickLang(res.detail) : res.detail;
+        s.querySelector('.module_splash_detail').textContent = detail || '';
+    }
+    document.body.appendChild(s);
+    return s;
+}
+
+function labModuleSplashFill (s, html) {
     let body = s.querySelector('.module_splash_body');
+    let tabsBox = s.querySelector('.module_splash_tabs');
+    let active = tabsBox.querySelector('headertab[active]');
+    let activeKey = active ? active.getAttribute('key') : (s.labRes && s.labRes.module ? 'module_' + s.labRes.module : null);
+    tabsBox.innerHTML = '';
     body.innerHTML = html;
 
-    // the title of the module goes to the head of the splash (with its translations)
     let h1 = body.querySelector('h1');
-    let title = s.querySelector('.module_splash_title');
-    if (h1 != null) {
+    if (s.labRes == null && h1 != null) {
+        // module: its title goes to the head of the splash (with its translations)
+        let title = s.querySelector('.module_splash_title');
         title.textContent = h1.textContent;
         if (h1.hasAttribute('data-lang-text')) { title.setAttribute('data-lang-text', h1.getAttribute('data-lang-text')); }
         h1.remove();
@@ -59,16 +119,38 @@ function labModuleSplashBuild (key, html) {
     // see as: the one of the module of the button (sent with the request), no selector in the splash
     body.querySelectorAll('select[name="see_as"]').forEach(sel => sel.remove());
 
-    document.body.appendChild(s);
-    let m = body.querySelector('module') || body;
-    // same setup as the content of the editor, for this module only
-    setEditor(m);
-    setHeaderTabs(m);
-    setTotalisers(m);
+    let modules = [...body.querySelectorAll('module')];
+    if (modules.length == 0) { modules = [body]; }
+    // same setup as the content of the editor, for each module
+    modules.forEach(m => { setEditor(m); setTotalisers(m); });
+    // page: the module tabs in the head, the tab of the module of the row first
+    let moduleTabs = body.querySelector('headertabs.module_tabs');
+    if (moduleTabs != null) {
+        tabsBox.appendChild(moduleTabs);
+        let keys = [...moduleTabs.querySelectorAll('headertab')].map(t => t.getAttribute('key'));
+        labModuleSplashShow(s, keys.includes(activeKey) ? activeKey : keys[0]);
+    } else {
+        modules.forEach(m => setHeaderTabs(m));
+    }
     runGeneratorScripts(s);
 }
 
-// texts of the first two fields of the module (first row) that have one: text of the tab of a reduced splash
+// module of a page splash shown by its tab
+function labModuleSplashShow (s, key) {
+    s.querySelectorAll('.module_splash_tabs headertab').forEach(t => {
+        if (t.getAttribute('key') == key) { t.setAttribute('active', ''); } else { t.removeAttribute('active'); }
+    });
+    s.querySelectorAll('.module_splash_body > module').forEach(m => {
+        let shown = m.getAttribute('key') == key;
+        m.classList.toggle('hidden', !shown);
+        if (shown && !m.hasAttribute('tabs_set')) {
+            m.setAttribute('tabs_set', '');
+            setHeaderTabs(m);
+        }
+    });
+}
+
+// texts of the first two fields of the module (first row) that have one: text of the tab of a reduced module splash
 function labModuleSplashSummary (s) {
     let row = s.querySelector('module row') || s.querySelector('row');
     if (row == null) { return ''; }
@@ -104,7 +186,7 @@ function labModuleSplashReduce (s) {
     tab.className = 'module_splash_tab';
     tab.setAttribute('role', 'button');
     tab.innerHTML = '<span class="module_splash_tab_text"></span><span class="module_splash_tab_close" role="button"></span>';
-    tab.querySelector('.module_splash_tab_text').textContent = labModuleSplashSummary(s) || title;
+    tab.querySelector('.module_splash_tab_text').textContent = s.labRes ? title : (labModuleSplashSummary(s) || title);
     tab.title = title;
     labSetText(tab.querySelector('.module_splash_tab_close'), 'module_splash.close', 'data-i18n-title');
     tab.labSplash = s;
@@ -132,6 +214,9 @@ function labModuleSplashClose (s) {
 labOn('click', '.module_opener', (el) => { labModuleSplashOpen(el); });
 labOn('click', 'modulesplash .module_splash_reduce', (el) => { labModuleSplashReduce(el.closest('modulesplash')); });
 labOn('click', 'modulesplash .module_splash_close', (el) => { labModuleSplashClose(el.closest('modulesplash')); });
+labOn('click', 'modulesplash .module_splash_tabs headertab', (el) => {
+    if (el.getAttribute('active') == null) { labModuleSplashShow(el.closest('modulesplash'), el.getAttribute('key')); }
+});
 labOn('click', '#module_splash_dock .module_splash_tab', (el, e) => {
     e.stopPropagation();
     if (e.target.closest('.module_splash_tab_close')) {

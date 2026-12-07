@@ -76,3 +76,29 @@ function labo_row_scope_refused ($generator, $row_id, $action) {
 	));
 	exit('ko-not_authorised (row scope)');
 }
+
+// ids of all the rows a module shows to the logged-in user (same scope as labo_row_in_scope, rows not deleted), in one
+// query: used by the pages that list the rows of several modules (e.g. directory of the persons, plugin school);
+// null for a plugin module (no scope known), array() if the scope can't be read
+function labo_scope_ids ($db, $generator) {
+	$query = labo_row_scope_query($generator, 0);
+	if ($query === null) {
+		return null;
+	}
+	$from = isset($generator['request_from']) && $generator['request_from'] !== null ? trim((string) $generator['request_from']) : '';
+	$where = isset($generator['request_where']) && $generator['request_where'] !== null ? trim((string) $generator['request_where']) : '';
+	$sql = 'SELECT tb.id FROM ' . $generator['table_name'] . ' AS tb ' . ($from !== '' ? $from . ' ' : '')
+		. 'WHERE tb.logical_delete = 0' . ($where !== '' ? ' AND (' . $where . ')' : '');
+	$values = $query['values'];
+	unset($values['labo_scope_id']);
+	try {
+		$d = $db->prepare($sql);
+		$d->execute($values);
+		$ids = array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN));
+		$d->closeCursor();
+		return $ids;
+	} catch (PDOException $e) {
+		labo_log('database', 'Scope of a module could not be read.', array('generator' => isset($generator['id']) ? (int) $generator['id'] : null, 'error' => $e->getMessage()));
+		return array();
+	}
+}

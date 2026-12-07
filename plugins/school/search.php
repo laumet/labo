@@ -62,13 +62,29 @@ function labo_search_school ($db, $q) {
 	if (count($words) === 0) {
 		return array();
 	}
+	return labo_school_person_results($db, function (array $columns, $prefix, array &$values) use ($words) {
+		return labo_school_search_where($words, $columns, $prefix, $values);
+	});
+}
+
+// results of one person (directory of the persons, page_persons.php): same targets and filters as the search
+function labo_school_results_of_person ($db, $person_id) {
+	return labo_school_person_results($db, function (array $columns, $prefix, array &$values) use ($person_id) {
+		$values[$prefix . 'pid'] = (int) $person_id;
+		return 'p.id = :' . $prefix . 'pid';
+	});
+}
+
+// results of the persons matching a condition: $cond(columns searched, placeholder prefix, &values) => SQL on p.;
+// each result has a kind: child, staff, guardian, person
+function labo_school_person_results ($db, callable $cond) {
 	$results = array();
 	$name = function ($r) { return trim($r['lastname'] . ' ' . $r['firstname']); };
 	$person_ok = 'p.logical_delete = 0 AND p.erased_on IS NULL';
 
 	// children, with their last class
 	$values = array();
-	$where = labo_school_search_where($words, array('p.lastname', 'p.firstname'), 'c', $values);
+	$where = $cond(array('p.lastname', 'p.firstname'), 'c', $values);
 	$rows = labo_school_search_rows($db, '
 		SELECT c.id, c.person_id, p.lastname, p.firstname,
 			(SELECT CONCAT_WS(" ", cl.name, y.label) FROM school_enrolment e JOIN school_class cl ON cl.id = e.class_id JOIN school_year y ON y.id = cl.year_id
@@ -77,14 +93,14 @@ function labo_search_school ($db, $q) {
 		WHERE c.logical_delete = 0 AND ' . $person_ok . ' AND ' . $where . '
 		ORDER BY p.lastname, p.firstname', $values);
 	foreach ($rows as $r) {
-		$results[] = array('label' => $name($r), 'detail' => labo_school_search_detail(array('en' => 'Child', 'fr' => 'Enfant', 'de' => 'Kind'), $r['class_name']),
+		$results[] = array('kind' => 'child', 'label' => $name($r), 'detail' => labo_school_search_detail(array('en' => 'Child', 'fr' => 'Enfant', 'de' => 'Kind'), $r['class_name']),
 			'targets' => array(array('school_student_identity', (int) $r['person_id']), array('school_child', (int) $r['id'])),
 			'filters' => labo_school_child_filters((int) $r['id'], (int) $r['person_id']));
 	}
 
 	// staff
 	$values = array();
-	$where = labo_school_search_where($words, array('p.lastname', 'p.firstname', 's.visa'), 's', $values);
+	$where = $cond(array('p.lastname', 'p.firstname', 's.visa'), 's', $values);
 	$rows = labo_school_search_rows($db, '
 		SELECT s.id, s.person_id, s.visa, p.lastname, p.firstname
 		FROM school_staff s JOIN person p ON p.id = s.person_id
@@ -92,7 +108,7 @@ function labo_search_school ($db, $q) {
 		ORDER BY p.lastname, p.firstname', $values);
 	foreach ($rows as $r) {
 		$sid = (int) $r['id'];
-		$results[] = array('label' => $name($r) . ($r['visa'] !== null && $r['visa'] !== '' ? ' (' . $r['visa'] . ')' : ''),
+		$results[] = array('kind' => 'staff', 'label' => $name($r) . ($r['visa'] !== null && $r['visa'] !== '' ? ' (' . $r['visa'] . ')' : ''),
 			'detail' => array('en' => 'Staff', 'fr' => 'Personnel', 'de' => 'Personal'),
 			'targets' => array(array('school_team_identity', (int) $r['person_id']), array('school_staff', $sid)), 'filters' => array(
 				'school_team_identity' => array('id', (int) $r['person_id']),
@@ -106,7 +122,7 @@ function labo_search_school ($db, $q) {
 
 	// guardians: the page of their child
 	$values = array();
-	$where = labo_school_search_where($words, array('p.lastname', 'p.firstname'), 'g', $values);
+	$where = $cond(array('p.lastname', 'p.firstname'), 'g', $values);
 	$rows = labo_school_search_rows($db, '
 		SELECT g.id, g.child_id, c.person_id AS child_person_id, p.lastname, p.firstname, CONCAT_WS(" ", pc.firstname, pc.lastname) AS child_name
 		FROM school_guardian g JOIN person p ON p.id = g.person_id
@@ -114,14 +130,14 @@ function labo_search_school ($db, $q) {
 		WHERE g.logical_delete = 0 AND ' . $person_ok . ' AND ' . $where . '
 		ORDER BY p.lastname, p.firstname', $values);
 	foreach ($rows as $r) {
-		$results[] = array('label' => $name($r), 'detail' => array('en' => 'Guardian of ' . $r['child_name'], 'fr' => 'Représentant·e de ' . $r['child_name'], 'de' => 'Erziehungsberechtigt für ' . $r['child_name']),
+		$results[] = array('kind' => 'guardian', 'label' => $name($r), 'detail' => array('en' => 'Guardian of ' . $r['child_name'], 'fr' => 'Représentant·e de ' . $r['child_name'], 'de' => 'Erziehungsberechtigt für ' . $r['child_name']),
 			'targets' => array(array('school_student_guardians', (int) $r['id']), array('school_guardian', (int) $r['id'])),
 			'filters' => labo_school_child_filters((int) $r['child_id'], (int) $r['child_person_id']));
 	}
 
 	// persons with none of these roles
 	$values = array();
-	$where = labo_school_search_where($words, array('p.lastname', 'p.firstname'), 'p', $values);
+	$where = $cond(array('p.lastname', 'p.firstname'), 'p', $values);
 	$rows = labo_school_search_rows($db, '
 		SELECT p.id, p.lastname, p.firstname FROM person p
 		WHERE ' . $person_ok . ' AND ' . $where . '
@@ -130,7 +146,7 @@ function labo_search_school ($db, $q) {
 			AND NOT EXISTS (SELECT 1 FROM school_guardian g WHERE g.person_id = p.id AND g.logical_delete = 0)
 		ORDER BY p.lastname, p.firstname', $values);
 	foreach ($rows as $r) {
-		$results[] = array('label' => $name($r), 'detail' => array('en' => 'Person', 'fr' => 'Personne', 'de' => 'Person'),
+		$results[] = array('kind' => 'person', 'label' => $name($r), 'detail' => array('en' => 'Person', 'fr' => 'Personne', 'de' => 'Person'),
 			'module' => 'person', 'row' => (int) $r['id'], 'filters' => array('person' => array('id', (int) $r['id'])));
 	}
 	return $results;

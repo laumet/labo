@@ -411,7 +411,13 @@ own, a value of 999 or more (LABO_MENU_BOTTOM, modules/inc/page_modules.php):
 
 	page_with_modules          pages.tab_order >= 999 (kept in tab_order order)
 	single_generator_per_page  generator.section >= 999 (one bottom section
-	                           per role, shown with the tab of the role) Homepage:
+	                           per role, shown with the tab of the role)
+
+Pages not in the menu (page_with_modules): pages.tab_order below 0
+(labo_menu_is_hidden). The page stays a page of the users who have its modules
+(rights, session authorizations), but has no entry in the menu: it is opened
+over the content, in a splash, by another page (e.g. the directory of the
+persons of the plugin school) or by the search (see "Page in a splash"). Homepage:
 modules/icons/home.svg. Without icon, the narrow menu (only the icons, see
 "User settings") shows the first two letters of the title.
 
@@ -468,7 +474,8 @@ A field before "see as" and the languages (a magnifier on a phone) that finds
 rows and opens the page that shows them. Files: modules/inc/search_functions.php,
 modules/inc/search.php (to_do = search), js/search.js; the page is loaded by
 js/script.js setTable with the filters of the result (labSearchTake,
-labSearchShown).
+labSearchShown); a page not in the menu (pages.tab_order < 0) opens in a
+splash ("Page in a splash").
 - the rows come from the plugins: plugins/<name>/search.php defines
   labo_search_<name>($db, $q), a list of results (label, detail, module: text_id
   of the module of the row, row: its id, filters: text_id => [column, value]
@@ -1041,6 +1048,19 @@ Server: to_do get_content with module_splash, filter_on, filter_value
 (labo_module_splash_content, labo_content_filter_column in
 modules/inc/constructor_swap_functions.php); page_with_modules: the <module>
 of the splash gets a page of the user showing it, for its row actions.
+
+Page in a splash: labPageSplashOpen(res) (js/module_splash.js) opens a whole
+page, its modules filtered on a row: res is a result of the search (index
+page_<id>, filters, module, label, detail). Used by the search for a page that
+is not in the menu, and by plugins (directory of the persons, plugin school).
+- head: the label (e.g. the name of the person) and the detail, the module
+  tabs of the page (the tab of the module of the row first), reduce, close;
+  reduced, the tab of the dock shows the label;
+- a new row of a filtered module gets the value of the filter; a new row saved
+  loads the splash again, on the same tab;
+- one splash per row found; the same row again shows its splash.
+Server: to_do get_content of the page with POST filters, as a page opened by
+the search (rights of the page and of each module, row scope).
 
 Assist services (translation by a plugin)
 -----------------------------------------

@@ -1,0 +1,22 @@
+<?php
+// requests of the plugin school (to_do = plugin_job, plugin = school, modules/labo_actions.php), the logged-in user:
+//   plugin_job = open_person  person (id), box (students, team, externs) => the page of the person to open in a splash:
+//                             JSON {label, detail, index (page_<id> or module id), module, filters} (directory.php),
+//                             checked like a result of the search (module of the user, row in its scope)
+require_once __DIR__ . '/directory.php';
+
+switch (isset($_POST['plugin_job']) ? $_POST['plugin_job'] : '') {
+	case 'open_person':
+		$sd_person = isset($_POST['person']) && is_string($_POST['person']) && ctype_digit($_POST['person']) ? (int) $_POST['person'] : 0;
+		$sd_box = isset($_POST['box']) && in_array($_POST['box'], LABO_SCHOOL_BOXES, true) ? $_POST['box'] : '';
+		if ($sd_person === 0 || $sd_box === '') {
+			exit('ko-request_not_valid');
+		}
+		$sd_target = labo_school_open_person($db, $sd_person, $sd_box);
+		if ($sd_target === null) {
+			exit('ko-not_authorised (open person)');
+		}
+		exit('ok-' . json_encode($sd_target, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP));
+	default:
+		exit('ko-request_not_valid');
+}

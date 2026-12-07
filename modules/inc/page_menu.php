@@ -28,6 +28,11 @@ if ($home_role !== '') {
 }
 $bottom_pages = array();
 foreach ($blocs as $page) {
+    // tab_order below 0: not in the menu, the page is opened from another one (splash of a person, plugin school;
+    // labo_menu_is_hidden, modules/inc/page_modules.php)
+    if (labo_menu_is_hidden($page['order'])) {
+        continue;
+    }
     // tab_order 999 or more: bottom section (labo_menu_is_bottom, modules/inc/page_modules.php)
     if (labo_menu_is_bottom($page['order'])) {
         $bottom_pages[] = $page;

@@ -8,8 +8,10 @@ columns ("Encryption"), audit log, content history, columns per role and
 ROLE=> values ("Columns per role").
 
 Files: generator_rows.json (tables, modules and pages of the plugin), search.php
-(search of the top bar), save_*.php (save actions of the modules showing two
-tables), .htaccess (folder closed to the web), this readme.
+(search of the top bar), directory.php, page_persons.php, scripts.php and
+plugin_from_labo_swap.php (directory of the persons), save_*.php (save actions
+of the modules showing two tables), .htaccess (folder closed to the web), this
+readme.
 
 Installation
 ------------
@@ -91,15 +93,47 @@ Pages
 Created by Install (page_with_modules) with the rights of the super-admins;
 give the other roles theirs on the page "Modules and rights". A page already
 there (same slug) is kept as it is.
+In the menu:
+- Persons (persons): the directory of the persons (module school_persons);
+- School settings (school_settings): years, sites, classes, functions,
+  posts, enrolments, and the plain modules children, staff, guardians.
+Not in the menu (tab_order below 0), opened over the directory or by the
+search, for one person:
 - Students (students): Identity, Parents and legal guardians, Adult
   referents, Comments;
 - Educational team (educational_team): Identity, Training and diplomas,
   Engagements, Class assignments;
-- School settings (school_settings): years, sites, classes, functions,
-  posts, enrolments, and the plain modules children, staff, guardians;
-- Persons (person): super-admins only (erasing a person, duplicates).
-Only the super-admins have the page Persons: everything the other users need
-is edited on Students and Educational team.
+- Persons (person): the module Persons, super-admins only (erasing a
+  person, duplicates).
+Only the super-admins have the module Persons: everything the other users
+need is edited on Students and Educational team.
+An installation made before the directory: Install adds the module and the
+page Persons (persons); set the tab_order of the pages students,
+educational_team and person below 0 (e.g. -20, -21, -31) in the module Pages,
+and give the roles the module "Persons" (school_persons) on "Modules and
+rights".
+
+Directory of the persons
+------------------------
+
+Page Persons (module school_persons, file page_persons.php): three boxes that
+open and close (remembered for the session), one square per person (LAST
+NAME, first name), and a select with all of them:
+- Students: the children of the module Identity of Students (else Children);
+- Educational team: the staff of the module Identity of the team (else Staff);
+- Externs: the guardians of the module Parents and legal guardians (else
+  Guardians) and the persons of the module Persons; never a child or a staff
+  member.
+A box is shown only if the user has one of its modules; the persons are those
+of the scope of the module (request_where; labo_scope_ids, one query per
+module). Names only are sent with the page.
+A square or the select opens the page of the person in a splash over the
+directory (readme of the project, "Page in a splash"): plugin_job
+open_person (plugin_from_labo_swap.php) gives the page and its filters, the
+same as the search, checked by the core (module of the user, row in its
+scope). The splash can be reduced to the dock at the bottom of the screen and
+opened again; several persons can be open. A guardian opens the page Students
+of their child, tab Parents and legal guardians, with their own name.
 
 Modules showing two tables (save actions, readme of the project "Save actions
 writing other tables"), one save and one transaction:
@@ -139,8 +173,9 @@ name and first name, the staff also by visa; one result per role:
 - guardian ("Guardian of ..."): the page Students of the child, tab Parents
   and legal guardians;
 - a person without these roles: the module Persons.
-The first page of the menu with the module is opened. An erased person
-(erased_on) is never found.
+The page of the person opens in a splash (the pages of a person are not in
+the menu), as from the directory. An erased person (erased_on) is never
+found.
 
 Rights (rows: request_where of the modules; columns: "roles" in display):
 - direction: everything;

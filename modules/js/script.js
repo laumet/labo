@@ -341,7 +341,9 @@ function addRow (toAddButton) {
     f.append('to_do', 'get_empty_row');
     f.append('index', t);
     labAppendPage(f, toAddButton);
-    if (labSearchFilters[t] != undefined) { f.append('prefill', JSON.stringify(labSearchFilters[t])); }
+    // filters of the page (search) or of the page splash of the button (js/module_splash.js)
+    let prefillFrom = typeof labSplashOf === 'function' && labSplashOf(toAddButton) != null ? (labSplashOf(toAddButton).labFilters || {}) : labSearchFilters;
+    if (prefillFrom[t] != undefined) { f.append('prefill', JSON.stringify(prefillFrom[t])); }
     if ( sp != null) {
         f.append('splash', true)
     }
@@ -1103,8 +1105,10 @@ function saveRow (toSaveButton) {
                             return;
                         }
                     } else if (row.indexOf('new_row') != -1) {
-                        // reload the open view: the module, or the whole page in page_with_modules
-                        setTable(generator);
+                        // reload the open view: the splash of the row (js/module_splash.js), the module, or the whole page
+                        // in page_with_modules
+                        let savedSplash = typeof labSplashOf === 'function' ? labSplashOf(toSaveButton) : null;
+                        if (savedSplash != null) { labModuleSplashReload(savedSplash); } else { setTable(generator); }
                      } else {
                         toSaveButton.setAttribute('not', '');
                         checkGlobalSaving();
