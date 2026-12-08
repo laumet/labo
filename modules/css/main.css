@@ -226,6 +226,8 @@ pagesection > module.loading { opacity: 0.4; min-height: 4rem; }
 pagesections contentcontainer { position: static; top: auto !important; width: auto; max-height: 70vh !important; }
 pagesections contentcontainer.table > div:first-child { width: auto; }
 /* the global buttons of a section (add, save all) top right of the section, above its rows (also in a splash) */
+/* the wrapper (inline by default) is the box of the global tools: a block, else Firefox puts them at its start, on the left */
+pagesection > module > wrapper { display: block; }
 pagesection > module editingtools.global { position: absolute; top: 0.3rem; right: 1rem; bottom: auto; }
 pagesection > module:has(editingtools.global) { padding-top: 2.6rem; }
 pagesections #counter_rows.counter_table { position: static; width: auto; }
