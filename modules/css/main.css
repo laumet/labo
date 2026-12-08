@@ -301,11 +301,21 @@ modulesplash[hidden] { display: none; }
 .module_splash_tabs { flex: 1 1 0; min-width: 0; overflow-x: auto; }
 .module_splash_tabs headertab { color: var(--light); }
 .module_splash_tabs headertab[active] { color: var(--dark); }
-.module_splash_tools { display: flex; gap: 0.6rem; }
-.module_splash_tools span { width: 2rem; height: 2rem; background: center / contain no-repeat; cursor: pointer; }
-.module_splash_tools span:hover, .module_splash_tab_close:hover { opacity: 0.7; }
+.module_splash_tools { display: flex; gap: 0.4rem; align-self: flex-start; }
+/* reduce, full page, close: small icons in a round lighter than the splash */
+.module_splash_tools span { flex: 0 0 auto; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--light) center / 55% no-repeat; box-shadow: rgba(0, 0, 0, 0.12) 0 1px 3px; cursor: pointer; transition: background-color 0.15s; }
+.module_splash_tools span:hover { background-color: color-mix(in srgb, var(--second) 30%, var(--light)); }
+.module_splash_tab_close:hover { opacity: 0.7; }
 .module_splash_tools .module_splash_reduce { background-image: url("../icons/reduce.svg"); }
+.module_splash_tools .module_splash_full { background-image: url("../icons/full_page.svg"); background-size: 52%; }
+modulesplash.splash_full .module_splash_tools .module_splash_full { background-image: url("../icons/full_page_exit.svg"); }
+.module_splash_tools .module_splash_close { background-size: 45%; }
 .module_splash_tools .module_splash_close, .module_splash_tab .module_splash_tab_close { background-image: url("../icons/close.svg"); }
+/* full page: the place of the editor, the menu, the top bar and the dock of the reduced splashes stay visible */
+modulesplash.splash_full { top: var(--bar); left: var(--menu-w); bottom: var(--dock-h, 0px); display: block; }
+modulesplash.splash_full .module_splash_bg { display: none; }
+modulesplash.splash_full .module_splash_box { width: 100%; height: 100%; border-radius: 0; box-shadow: none; transform: none; }
+modulesplash.splash_full .module_splash_head { cursor: default; }
 .module_splash_body { flex: 1 1 auto; overflow: auto; }
 .module_splash_body *:not(sup) { font-size: 1.2rem; }
 /* the boxes fixed on the screen in the editor: in the box of the splash (contain: layout makes it their containing block) */

@@ -112,6 +112,8 @@
     "opener.valid": "Bestätigen",
     "opener.close": "Schliessen ohne Änderung",
     "module_splash.reduce": "Verkleinern",
+    "module_splash.full": "Ganze Seite",
+    "module_splash.full_exit": "Zurück zur normalen Grösse",
     "module_splash.close": "Schliessen",
     "module_splash.unsaved": "Einige Zeilen dieses Moduls sind geändert und nicht gespeichert. Trotzdem schliessen?",
     "wizard.step.table": "Tabelle",

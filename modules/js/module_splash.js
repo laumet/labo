@@ -10,6 +10,8 @@
 // reduce: the splash is hidden and a tab goes to the dock at the bottom of the screen (#module_splash_dock), with the
 //   label of the page, or the texts of the first two fields of the module; click on the tab: the splash again, its
 //   cross: closed
+// full page: the splash takes the place of the editor (menu, top bar and dock stay visible), again: back to its size;
+//   double click on the head does the same
 // several splashes can be open or reduced; the same button or person again shows the splash already open
 // events: delegated (js/labo_events.js)
 
@@ -94,9 +96,10 @@ function labModuleSplashBuild (key, res) {
     s.innerHTML = '<div class="module_splash_bg"></div><div class="module_splash_box" role="dialog">'
         + '<div class="module_splash_head"><span class="module_splash_titles"><strong class="module_splash_title"></strong><span class="module_splash_detail"></span></span>'
         + '<span class="module_splash_tabs"></span>'
-        + '<span class="module_splash_tools"><span class="module_splash_reduce" role="button"></span><span class="module_splash_close" role="button"></span></span></div>'
+        + '<span class="module_splash_tools"><span class="module_splash_reduce" role="button"></span><span class="module_splash_full" role="button"></span><span class="module_splash_close" role="button"></span></span></div>'
         + '<div class="module_splash_body"></div></div>';
     labSetText(s.querySelector('.module_splash_reduce'), 'module_splash.reduce', 'data-i18n-title');
+    labSetText(s.querySelector('.module_splash_full'), 'module_splash.full', 'data-i18n-title');
     labSetText(s.querySelector('.module_splash_close'), 'module_splash.close', 'data-i18n-title');
     if (res) {
         s.classList.add('page_splash');
@@ -207,6 +210,22 @@ function labModuleSplashReduce (s) {
     s.labTab = tab;
     s.hidden = true;
     labModuleSplashDock().appendChild(tab);
+    labModuleSplashDockHeight();
+}
+
+// height of the dock: a splash in full page stops above it (main.css --dock-h)
+function labModuleSplashDockHeight () {
+    let dock = document.getElementById('module_splash_dock');
+    document.body.style.setProperty('--dock-h', (dock ? dock.offsetHeight : 0) + 'px');
+}
+
+// full page: the place of the editor; again: the usual size (a moved splash goes back to the center)
+function labModuleSplashFull (s) {
+    let full = !s.classList.contains('splash_full');
+    let box = s.querySelector('.module_splash_box');
+    if (box && typeof labSplashReset === 'function') { labSplashReset(box); }
+    s.classList.toggle('splash_full', full);
+    labSetText(s.querySelector('.module_splash_full'), full ? 'module_splash.full_exit' : 'module_splash.full', 'data-i18n-title');
 }
 
 function labModuleSplashRestore (s) {
@@ -216,6 +235,7 @@ function labModuleSplashRestore (s) {
     }
     s.hidden = false;
     document.body.appendChild(s); // above the other splashes
+    labModuleSplashDockHeight();
 }
 
 // rows modified and not saved: confirmation before closing
@@ -223,10 +243,16 @@ function labModuleSplashClose (s) {
     if (s.querySelector('save:not([not])') && !confirm(labT('module_splash.unsaved'))) { return; }
     if (s.labTab) { s.labTab.remove(); }
     s.remove();
+    labModuleSplashDockHeight();
 }
 
 labOn('click', '.module_opener', (el) => { labModuleSplashOpen(el); });
 labOn('click', 'modulesplash .module_splash_reduce', (el) => { labModuleSplashReduce(el.closest('modulesplash')); });
+labOn('click', 'modulesplash .module_splash_full', (el) => { labModuleSplashFull(el.closest('modulesplash')); });
+labOn('dblclick', 'modulesplash .module_splash_head', (el, e) => {
+    if (e.target.closest('.module_splash_tools, .module_splash_tabs')) { return; }
+    labModuleSplashFull(el.closest('modulesplash'));
+});
 labOn('click', 'modulesplash .module_splash_close', (el) => { labModuleSplashClose(el.closest('modulesplash')); });
 labOn('click', 'modulesplash .module_splash_tabs headertab', (el) => {
     if (el.getAttribute('active') == null) { labModuleSplashShow(el.closest('modulesplash'), el.getAttribute('key')); }

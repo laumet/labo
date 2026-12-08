@@ -112,6 +112,8 @@
     "opener.valid": "Validate",
     "opener.close": "Close without changing",
     "module_splash.reduce": "Reduce",
+    "module_splash.full": "Full page",
+    "module_splash.full_exit": "Back to the usual size",
     "module_splash.close": "Close",
     "module_splash.unsaved": "Some rows of this module are modified and not saved. Close anyway?",
     "wizard.step.table": "Table",

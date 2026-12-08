@@ -37,7 +37,8 @@ labOn('pointerdown', labSplashMove.heads, (head, e) => {
     if (e.button !== 0 || e.target.closest(labSplashMove.tools)) { return; }
     let box = head.closest(labSplashMove.boxes);
     let splash = head.closest(labSplashMove.splashes);
-    if (!box || !splash) { return; }
+    // a splash in full page (js/module_splash.js) stays in place
+    if (!box || !splash || splash.classList.contains('splash_full')) { return; }
     e.preventDefault();
     let startX = e.clientX - (box.labX || 0);
     let startY = e.clientY - (box.labY || 0);
