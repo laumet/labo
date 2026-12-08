@@ -296,6 +296,11 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		// the other views of the row on the screen (save_related.php labo_modules_showing)
 		labo_written_table($generator['table_name']);
 		header('X-Labo-Modules: ' . implode(',', labo_modules_showing($db, labo_written_table())));
+		// the security save of the row is no longer needed (modules/inc/drafts.php)
+		require_once __DIR__ . '/drafts.php';
+		if (isset($_SESSION['labo_drafts']) && is_array($_SESSION['labo_drafts'])) {
+			labo_draft_forget($_SESSION['labo_drafts'], $_POST['index'], $_POST['row_id']);
+		}
 	} catch (PDOException $e) {
 		if ($db->inTransaction()) {
 			$db->rollBack();

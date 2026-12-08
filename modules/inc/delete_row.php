@@ -48,6 +48,11 @@ switch ($_POST['to_do']) {
 			}
 		}
 		$return_string = $delete_main ? deleteRow($authorisation['table_name'], $_POST['row']) : 'ok-row_logical_deleted';
+		// the security save of the row is no longer needed (modules/inc/drafts.php)
+		require_once __DIR__ . '/drafts.php';
+		if (isset($_SESSION['labo_drafts']) && is_array($_SESSION['labo_drafts'])) {
+			labo_draft_forget($_SESSION['labo_drafts'], $_POST['index'], $_POST['row']);
+		}
 	break;
 	default :
 		exit('ko-request_not_valid (delete_row)');

@@ -327,6 +327,10 @@ modulesplash.splash_full .module_splash_head { cursor: default; }
 .lab_stale { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.6rem; padding: 0.4rem 0.8rem; background: #fff4d6; border: 1px solid #e0b84a; border-radius: var(--pad); }
 .lab_stale button { padding: 0.2rem 0.8rem; border: 1px solid var(--second); border-radius: var(--pad); background: var(--light); cursor: pointer; }
 .lab_stale button:hover { background: var(--second); color: var(--light); }
+/* changes not saved kept in the session (js/drafts.js labDraftNote) */
+.lab_draft { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin: 0 0 0.6rem; padding: 0.4rem 0.8rem; background: #e3f2f1; border: 1px solid var(--second); border-radius: var(--pad); }
+.lab_draft button { padding: 0.2rem 0.8rem; border: 1px solid var(--second); border-radius: var(--pad); background: var(--light); cursor: pointer; }
+.lab_draft button:hover { background: var(--second); color: var(--light); }
 .module_splash_body *:not(sup) { font-size: 1.2rem; }
 /* the boxes fixed on the screen in the editor: in the box of the splash (contain: layout makes it their containing block) */
 modulesplash editingtools.global { top: 0.9rem; right: 6.5rem; }

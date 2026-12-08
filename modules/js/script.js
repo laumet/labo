@@ -1458,6 +1458,9 @@ function setEditor(row = false) {
 
     // js_include of the generator lines, once the content is displayed
     runGeneratorScripts(editor);
+
+    // security save: rows of this content with changes kept in the session (js/drafts.js)
+    if (typeof labDraftOffer === 'function' && (!row || row.tagName == 'MODULE')) { labDraftOffer(row || editor); }
 }
 
 // DELEGATED EVENTS of the rows and filters (js/labo_events.js): one listener per type for the whole page,

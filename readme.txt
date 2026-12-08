@@ -1262,6 +1262,17 @@ changes, get a note "changed elsewhere" with a button to load them again.
 The field editor (js/field_opener.js) refuses to validate when its field is
 no longer on the page (its module loaded again) and keeps the work.
 
+Security save: the changes not saved yet are kept in the session of the
+server (never in the browser: personal and encrypted data), written while
+the user types (a pause of 1.5 s), before a click in the menu and when the
+page is hidden or left (sendBeacon). Leaving the page (reload, close) with
+rows not saved shows the prompt of the browser. When a content is shown, a
+note on a module with kept changes offers Restore (the values go back into
+the fields, the rows still have to be saved; a new row is added again) or
+Delete. A save or a delete of the row removes its draft; the logout empties
+the session. At most 100 rows and 2 MB per session.
+modules/inc/drafts.php, modules/js/drafts.js.
+
 Sign-in rules
 -------------
 

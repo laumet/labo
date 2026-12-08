@@ -986,6 +986,30 @@ check('other views: a saved row sends only its changed fields, its values become
 	&& strpos(file_get_contents($root . '/modules/inc/save_row.php'), "header('X-Labo-Modules: '") > strpos(file_get_contents($root . '/modules/inc/save_row.php'), '$db->commit()')
 	&& strpos(file_get_contents($root . '/modules/js/field_opener.js'), 'if (!field.isConnected)') !== false
 	&& count(array_filter(array('stale.text', 'stale.reload', 'stale.confirm', 'opener.field_gone'), function ($k) { return labo_t($k) === $k; })) === 0);
+require_once $root . '/modules/inc/drafts.php';
+$dr = array();
+check('security save: drafts merged per module and row, a row without field ignored', labo_drafts_put($dr, json_encode(array(
+	array('index' => '27', 'row' => '1', 'fields' => array('city' => 'Sion', 'roles' => array('sa', 'te'))),
+	array('index' => '27', 'row' => 'new_row_ab12', 'fields' => array('lastname' => 'X')),
+	array('index' => '28', 'row' => '3', 'fields' => array()))), 100) === true
+	&& $dr['27']['1'] === array('fields' => array('city' => 'Sion', 'roles' => array('sa', 'te')), 'time' => 100) && !isset($dr['28']));
+check('security save: bad keys, bad values, not json refused', labo_drafts_put($dr, '[{"index":"27; DROP","row":"1","fields":{"a":"b"}}]', 1) === 'ko-request_not_valid'
+	&& labo_drafts_put($dr, '[{"index":"27","row":"1","fields":{"a":{"b":"c"}}}]', 1) === 'ko-request_not_valid'
+	&& labo_drafts_put($dr, 'nope', 1) === 'ko-request_not_valid' && count($dr['27']) === 2);
+$dr_many = array();
+for ($i = 0; $i <= LABO_DRAFTS_MAX_ROWS; $i++) { $dr_many[] = array('index' => '1', 'row' => (string) $i, 'fields' => array('a' => 'b')); }
+$dr_big = array();
+check('security save: too many rows or too big refused', labo_drafts_put($dr_big, json_encode($dr_many), 1) === 'ko-draft_too_big'
+	&& labo_drafts_put($dr_big, json_encode(array(array('index' => '1', 'row' => '1', 'fields' => array('a' => str_repeat('x', LABO_DRAFTS_MAX_BYTES))))), 1) === 'ko-draft_too_big');
+check('security save: drafts of the modules asked, removed one by one', array_keys(labo_drafts_of($dr, '27,99,')) === array(27)
+	&& (labo_draft_forget($dr, '27', '1') || true) && (labo_draft_forget($dr, 27, 'new_row_ab12') || true) && $dr === array());
+check('security save: removed by a save and a delete, offered when a content is shown, prompt when leaving with rows not saved',
+	strpos(file_get_contents($root . '/modules/inc/save_row.php'), "labo_draft_forget(\$_SESSION['labo_drafts'], \$_POST['index'], \$_POST['row_id'])") !== false
+	&& strpos(file_get_contents($root . '/modules/inc/delete_row.php'), 'labo_draft_forget(') !== false
+	&& strpos(file_get_contents($root . '/modules/js/script.js'), 'labDraftOffer(row || editor)') !== false
+	&& strpos(file_get_contents($root . '/modules/js/drafts.js'), "addEventListener('beforeunload'") !== false
+	&& strpos(file_get_contents($root . '/modules/inc/labo_scripts.php'), 'js/drafts.js') !== false
+	&& count(array_filter(array('draft.found', 'draft.restore', 'draft.delete'), function ($k) { return labo_t($k) === $k; })) === 0);
 check('delete choice: texts in every language', count(array_filter(array('duplicates.found', 'duplicates.save_anyway', 'delete_choice.question', 'delete_choice.delete', 'delete_choice.cascade', 'delete_choice.cancel', 'delete_choice.will_delete', 'delete_choice.kept', 'delete_choice.confirm', 'delete_choice.not_possible', 'cascade_not_possible'), function ($k) { return labo_t($k) === $k; })) === 0);
 $_POST = array();
 
