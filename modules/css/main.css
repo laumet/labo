@@ -250,13 +250,16 @@ textarea.json_editor + .field_opener .field_opener_preview { font-family: monosp
 .field_opener_preview.invalid { color: #b00 !important; }
 .field_opener_langs { margin-left: 0.6rem; font-size: 70% !important; font-weight: bold; color: var(--second); }
 .field_opener_edit { flex: 0 0 1.6rem; height: 1.6rem; background: url("../icons/edit.svg") center / contain no-repeat; cursor: pointer; }
-.lab_opener_splash { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; }
-.lab_opener_bg { position: absolute; inset: 0; background: var(--second); opacity: 0.85; }
-.lab_opener_box { position: relative; width: min(90vw, 60rem); max-height: 85vh; display: flex; flex-direction: column; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.35) 0 10px 30px; }
+/* field editor (js/field_opener.js), like the splash of a page: no background, what is under it stays usable */
+.lab_opener_splash { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.lab_opener_bg { display: none; }
+.lab_opener_box { position: relative; width: min(90vw, 60rem); max-height: 85vh; display: flex; flex-direction: column; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.45) 0 12px 36px; pointer-events: auto; }
 .lab_opener_head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; font-size: 1.3rem; }
-.lab_opener_tools { display: flex; gap: 0.6rem; }
-.lab_opener_tools span { width: 2rem; height: 2rem; background: center / contain no-repeat; cursor: pointer; }
-.lab_opener_tools span:hover { opacity: 0.7; }
+.lab_opener_tools { display: flex; gap: 0.4rem; align-self: flex-start; }
+/* small icons in a light round, like the splash of a page */
+.lab_opener_tools span { flex: 0 0 auto; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--light) center / 55% no-repeat; box-shadow: rgba(0, 0, 0, 0.12) 0 1px 3px; cursor: pointer; transition: background-color 0.15s; }
+.lab_opener_tools span:hover { background-color: color-mix(in srgb, var(--second) 30%, var(--light)); }
+.lab_opener_tools .lab_opener_close { background-size: 45%; }
 .lab_opener_reset { background-image: url("../icons/reset.svg") !important; }
 .lab_opener_valid { background-image: url("../icons/valid.svg") !important; }
 .lab_opener_close { background-image: url("../icons/close.svg") !important; }
@@ -290,10 +293,11 @@ textarea.json_editor + .field_opener .field_opener_preview { font-family: monosp
 .module_opener { display: inline-block; padding: 0.15rem 0.7rem; border: 1px solid var(--second); border-radius: var(--pad); color: var(--second); cursor: pointer; white-space: nowrap; }
 .module_opener:hover { background: var(--second); color: var(--light); }
 .module_opener.busy { opacity: 0.4; cursor: progress; }
-modulesplash { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; }
+/* no background: what is under the splash can be seen and used (only the box takes the clicks) */
+modulesplash { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 modulesplash[hidden] { display: none; }
-.module_splash_bg { position: absolute; inset: 0; background: var(--second); opacity: 0.85; }
-.module_splash_box { contain: layout; position: relative; width: min(94vw, 90rem); height: 88vh; display: flex; flex-direction: column; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.35) 0 10px 30px; box-sizing: border-box; }
+.module_splash_bg { display: none; }
+.module_splash_box { contain: layout; position: relative; width: min(94vw, 90rem); height: 88vh; display: flex; flex-direction: column; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.45) 0 12px 36px; pointer-events: auto; box-sizing: border-box; }
 .module_splash_head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.8rem; }
 .module_splash_title { font-size: 1.6rem; font-weight: bolder; }
 /* page in a splash (labPageSplashOpen): label and detail of the row, the module tabs of the page in the head */
