@@ -1029,6 +1029,18 @@ function saveRow (toSaveButton) {
             }
         }
         let s = getAllInputs(row, toSaveButton);
+        // a saved row sends only the fields changed since it was shown (or last saved): another view of the same row
+        // (a splash, the page under it) changed and saved in between is not written back with old values
+        // (labInputChanged); a new row sends everything
+        if (s && row.indexOf('new_row') == -1 && rowElement) {
+            s = s.filter(i => labInputChanged(i, rowElement));
+            if (s.length == 0 && Object.keys(plugins.saveRow).length == 0) {
+                toSaveButton.setAttribute('not', '');
+                checkGlobalSaving();
+                resolve(true);
+                return;
+            }
+        }
         if (s) {
             let f = new FormData();
             f.append('to_do', 'save_row');
@@ -1120,8 +1132,13 @@ function saveRow (toSaveButton) {
             }
 
             let saveAnswer;
-            ajaxPost(labSwapUrl, f, saveAnswer = function (r) {
+            ajaxPost(labSwapUrl, f, saveAnswer = function (r, req) {
                 console.log(r);
+                if (r.substr(0, 2) == 'ok') {
+                    // the values saved are the new reference of the row; the other views of it on the screen
+                    if (row.indexOf('new_row') == -1 && rowElement) { labRowCommit(rowElement); }
+                    labRefreshOtherViews(req ? req.getResponseHeader('X-Labo-Modules') : null, toSaveButton);
+                }
                 if (r.indexOf('ko-duplicates|') === 0) {
                     // a new row that looks like existing rows (modules/inc/duplicates.php): saved only if confirmed
                     if (labDuplicatesConfirm(r.substr(14))) {
@@ -1158,6 +1175,7 @@ function saveRow (toSaveButton) {
                                 }
                             }
                         }
+                        if (rowElement) { labRowCommit(rowElement); }
                         toSaveButton.setAttribute('not', '');
                         checkGlobalSaving();
                     } else if (r.substr(0,5) == 'ok-rs') {
@@ -1197,6 +1215,78 @@ function saveRow (toSaveButton) {
             })
         }
     })
+}
+
+// SEVERAL VIEWS OF THE SAME ROW (a page splash leaves the page under it usable, js/module_splash.js)
+// a field changed since the row was shown: its value against the value of the html (defaultValue, defaultSelected,
+// defaultChecked, set again by labRowCommit after a save); a field whose change can't be seen (hidden input: its
+// value is its default, rich text) is always sent
+function labInputChanged (i, rowElement) {
+    if (i.tagName == 'CHECKBOXES') {
+        return [...i.querySelectorAll('input[type="checkbox"]')].some(c => c.checked !== c.defaultChecked);
+    }
+    if (i.tagName == 'CHECKBOXES_IN_TABLE') {
+        return [...rowElement.querySelectorAll('[checkbox_in_table="' + CSS.escape(i.id) + '"]')].some(c => c.checked !== c.defaultChecked);
+    }
+    if (i.tagName == 'SELECT') { return [...i.options].some(o => o.selected !== o.defaultSelected); }
+    if (i.tagName == 'TEXTAREA') { return i.value !== i.defaultValue; }
+    if (i.tagName != 'INPUT') { return true; }
+    if (i.type == 'hidden') { return true; }
+    if (i.type == 'file') { return i.files.length > 0; }
+    if (i.type == 'radio') {
+        return [...rowElement.querySelectorAll('input[type="radio"][name="' + CSS.escape(i.name) + '"]')].some(c => c.checked !== c.defaultChecked);
+    }
+    return i.value !== i.defaultValue;
+}
+
+// the values of a row just saved become its reference (labInputChanged)
+function labRowCommit (rowElement) {
+    rowElement.querySelectorAll('input, textarea, select').forEach(i => {
+        if (i.tagName == 'SELECT') {
+            [...i.options].forEach(o => { o.defaultSelected = o.selected; });
+        } else if (i.type == 'checkbox' || i.type == 'radio') {
+            i.defaultChecked = i.checked;
+        } else if (i.type != 'file' && i.type != 'hidden') {
+            i.defaultValue = i.value;
+        }
+    });
+}
+
+// after a save: the modules showing the tables written (header X-Labo-Modules, modules/inc/save_related.php
+// labo_modules_showing), open elsewhere on the screen (editor, splashes, reduced splashes too), are loaded again;
+// a module with unsaved changes is not touched: a note on it tells the data changed and offers to load it again
+function labRefreshOtherViews (header, source) {
+    if (!header) { return; }
+    let ids = header.split(',').filter(x => x !== '');
+    if (ids.length == 0) { return; }
+    let own = source.closest('module');
+    document.querySelectorAll('module[index]').forEach(m => {
+        if (m === own || m.hasAttribute('unloaded') || !ids.includes(m.getAttribute('index'))) { return; }
+        if (m.querySelector('save:not([not]):not([all])')) { labStaleNote(m); return; }
+        labReloadModule(m);
+    });
+}
+
+function labReloadModule (m) {
+    if (m.hasAttribute('page')) { labSectionLoad(m); return; }
+    // module of a module splash (no page): the splash again
+    let splash = typeof labSplashOf === 'function' ? labSplashOf(m) : null;
+    if (splash != null) { labModuleSplashReload(splash); }
+}
+
+function labStaleNote (m) {
+    if (m.querySelector(':scope > .lab_stale')) { return; }
+    let n = document.createElement('div');
+    n.className = 'lab_stale';
+    n.setAttribute('role', 'status');
+    n.innerHTML = '<span></span><button type="button"></button>';
+    labSetText(n.querySelector('span'), 'stale.text');
+    labSetText(n.querySelector('button'), 'stale.reload');
+    n.querySelector('button').addEventListener('click', () => {
+        if (m.querySelector('save:not([not]):not([all])') && !confirm(labT('stale.confirm'))) { return; }
+        labReloadModule(m);
+    });
+    m.prepend(n);
 }
 
 async function saveAll() {

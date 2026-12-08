@@ -979,6 +979,13 @@ $_POST = array('labo_confirm_duplicates' => '1');
 require_once $root . '/modules/inc/duplicates.php';
 check('duplicates: confirmed by the user, no question', labo_duplicates_answer(null, 'person', array('lastname' => 'a')) === null);
 $_POST = array();
+$ov_js = file_get_contents($root . '/modules/js/script.js');
+check('other views: a saved row sends only its changed fields, its values become the reference, the other views loaded again or noted',
+	strpos($ov_js, 's = s.filter(i => labInputChanged(i, rowElement))') !== false && strpos($ov_js, 'labRowCommit(rowElement)') !== false
+	&& strpos($ov_js, "getResponseHeader('X-Labo-Modules')") !== false && strpos(file_get_contents($root . '/js/labo_basis.js'), 'callback(req.responseText, req)') !== false
+	&& strpos(file_get_contents($root . '/modules/inc/save_row.php'), "header('X-Labo-Modules: '") > strpos(file_get_contents($root . '/modules/inc/save_row.php'), '$db->commit()')
+	&& strpos(file_get_contents($root . '/modules/js/field_opener.js'), 'if (!field.isConnected)') !== false
+	&& count(array_filter(array('stale.text', 'stale.reload', 'stale.confirm', 'opener.field_gone'), function ($k) { return labo_t($k) === $k; })) === 0);
 check('delete choice: texts in every language', count(array_filter(array('duplicates.found', 'duplicates.save_anyway', 'delete_choice.question', 'delete_choice.delete', 'delete_choice.cascade', 'delete_choice.cancel', 'delete_choice.will_delete', 'delete_choice.kept', 'delete_choice.confirm', 'delete_choice.not_possible', 'cascade_not_possible'), function ($k) { return labo_t($k) === $k; })) === 0);
 $_POST = array();
 

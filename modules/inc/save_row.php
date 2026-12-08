@@ -293,6 +293,9 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		}
 		$db->commit();
 		labo_audit_release($db);
+		// the other views of the row on the screen (save_related.php labo_modules_showing)
+		labo_written_table($generator['table_name']);
+		header('X-Labo-Modules: ' . implode(',', labo_modules_showing($db, labo_written_table())));
 	} catch (PDOException $e) {
 		if ($db->inTransaction()) {
 			$db->rollBack();

@@ -98,7 +98,40 @@ function labo_save_related ($db, $table, $row_id, array $values, $generator_id) 
 		|| !labo_history_record($db, $update ? 'update' : 'insert', $table, $id, $history_before, labo_history_snapshot($db, $table, $id), $context)) {
 		return 'ko-audit_failed';
 	}
+	labo_written_table($table);
 	return $id;
+}
+
+// OTHER VIEWS OF A SAVED ROW: the tables written by a save (the module row, its sources, its save action) are noted;
+// after the commit, save_row.php sends in the header X-Labo-Modules the modules showing one of them (their table, or a
+// join of request_from / request_select); the browser loads again these modules open elsewhere on the screen, or
+// warns if they have unsaved changes (js/script.js labRefreshOtherViews)
+function labo_written_table ($table = null) {
+	static $tables = array();
+	if ($table !== null && preg_match('/^[a-z][a-z0-9_]{0,63}$/D', (string) $table)) {
+		$tables[$table] = true;
+	}
+	return array_keys($tables);
+}
+
+// ids of the modules (generator lines) showing one of the tables
+function labo_modules_showing ($db, array $tables) {
+	if (count($tables) === 0) {
+		return array();
+	}
+	$pattern = '/(?<![A-Za-z0-9_])(?:' . implode('|', array_map(function ($t) { return preg_quote($t, '/'); }, $tables)) . ')(?![A-Za-z0-9_])/';
+	$ids = array();
+	try {
+		$rows = $db->query('SELECT id, table_name, request_from, request_select FROM generator WHERE logical_delete = 0')->fetchAll(PDO::FETCH_ASSOC);
+	} catch (PDOException $e) {
+		return array();
+	}
+	foreach ($rows as $g) {
+		if (in_array((string) $g['table_name'], $tables, true) || preg_match($pattern, (string) $g['request_from'] . ' ' . (string) $g['request_select'])) {
+			$ids[] = (int) $g['id'];
+		}
+	}
+	return $ids;
 }
 
 // value of a field taken out of the inputs of the module (the save action writes it in another table): the value

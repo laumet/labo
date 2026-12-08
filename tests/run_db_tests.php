@@ -264,6 +264,11 @@ check('sources: delete "instead": the child line is hit, not the person', labo_s
 $ms_team = $db->query('SELECT * FROM generator WHERE text_id = "school_team_identity"')->fetch(PDO::FETCH_ASSOC);
 $ms_w = labo_save_sources_write($db, $ms_team, $ms_p, labo_save_sources($ms_team['display']), array('school_staff' => array('visa' => 'MT')));
 check('sources: Identity of the team, the staff line created with its visa', $ms_w === true && value('SELECT visa FROM school_staff WHERE person_id = ' . $ms_p) === 'MT');
+$ms_showing = labo_modules_showing($db, array('school_child'));
+$ms_gid = function ($t) { return (int) value('SELECT id FROM generator WHERE text_id = "' . $t . '"'); };
+check('other views: the modules showing a table written (its table or a join), not the others', in_array($ms_gid('school_child'), $ms_showing, true)
+	&& in_array($ms_gid('school_student_identity'), $ms_showing, true) && !in_array($ms_gid('school_year'), $ms_showing, true)
+	&& labo_modules_showing($db, array()) === array());
 // duplicate warning (modules/inc/duplicates.php, plugins/school/duplicates.php)
 require_once __DIR__ . '/../modules/inc/duplicates.php';
 $_POST = array();

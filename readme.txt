@@ -1250,6 +1250,18 @@ over 500 rows. Every row gets an audit line "delete" with a token
 cascade:<hex>; restoring one of them (super-admin) restores the whole set.
 modules/inc/delete_cascade.php.
 
+Several views of the same row: the splashes leave the page under them usable,
+so a row can be open twice (the page and a splash). A saved row sends only
+the fields changed since it was shown or last saved (js/script.js
+labInputChanged: value against the html default; hidden inputs and rich text
+always sent); a new row sends everything. After a save, the server sends in
+the header X-Labo-Modules the modules showing a table written (the module
+row, its sources, its save action: save_related.php labo_modules_showing);
+those open elsewhere on the screen are loaded again, or, if they have unsaved
+changes, get a note "changed elsewhere" with a button to load them again.
+The field editor (js/field_opener.js) refuses to validate when its field is
+no longer on the page (its module loaded again) and keeps the work.
+
 Sign-in rules
 -------------
 

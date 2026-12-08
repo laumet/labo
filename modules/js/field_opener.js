@@ -378,6 +378,13 @@ function labOpenField (field, preview) {
     function valid () {
         let value = read();
         if (value === null) { return; }
+        // the page under the splash stays usable: its module may have been loaded again, the field is gone; the
+        // work is kept in the splash (copy it, close, open the field again)
+        if (!field.isConnected) {
+            let st = splash.querySelector('.lab_opener_status');
+            if (st) { st.textContent = labT('opener.field_gone'); st.classList.add('error'); }
+            return;
+        }
         if (value !== original) {
             field.value = value;
             labOpenerPreview(field, preview);

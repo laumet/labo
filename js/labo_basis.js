@@ -19,7 +19,8 @@ function ajaxPost(url, data, callback, isJson, onError) {
     req.addEventListener("load", function () {
         if (req.status >= 200 && req.status < 400) {
             // Calls the callback function passing it the query response
-            callback(req.responseText);
+            // the request too: its headers (e.g. X-Labo-Modules of a save, js/script.js labRefreshOtherViews)
+            callback(req.responseText, req);
         } else {
             fail('ko-server_error', req.status + " " + req.statusText);
         }
