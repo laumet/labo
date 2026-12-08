@@ -102,3 +102,36 @@ function labo_scope_ids ($db, $generator) {
 		return array();
 	}
 }
+
+// one row as the module shows it (request_select, request_from, request_where; values of the logged-in user): the
+// columns of the joined tables and the ids of their rows (aliases of request_select), null if the row is not in the
+// scope of the module; used by the writes of the other tables of a module (save_sources.php)
+function labo_module_row ($db, $generator, $row_id) {
+	$query = labo_row_scope_query($generator, $row_id);
+	if ($query === null) {
+		return null;
+	}
+	$select = isset($generator['request_select']) && trim((string) $generator['request_select']) !== '' ? trim((string) $generator['request_select']) : '*';
+	$sql = 'SELECT ' . $select . substr($query['sql'], strlen('SELECT tb.id'));
+	// values of the select too (a subquery of request_select may use a placeholder of request_values)
+	$values = $query['values'];
+	$request_values = isset($generator['request_values']) && $generator['request_values'] !== null && $generator['request_values'] !== ''
+		? json_decode((string) $generator['request_values'], true) : null;
+	if (is_array($request_values)) {
+		global $see_as;
+		$saved_see_as = isset($see_as) ? $see_as : null;
+		$see_as = null;
+		$request_values = stringToSession($request_values);
+		$see_as = $saved_see_as;
+		foreach ($request_values as $name => $value) {
+			if (!isset($values[$name]) && preg_match('/:' . preg_quote((string) $name, '/') . '(?![A-Za-z0-9_])/', $sql)) {
+				$values[$name] = $value;
+			}
+		}
+	}
+	$d = $db->prepare($sql);
+	$d->execute($values);
+	$row = $d->fetch(PDO::FETCH_ASSOC);
+	$d->closeCursor();
+	return $row ?: null;
+}

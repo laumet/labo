@@ -620,3 +620,12 @@ modulesplash.splash_moved .module_splash_box, .lab_opener_splash.splash_moved .l
 	#labo_audit_view .audit_view_table td { display: block; border: none; padding: 0.1rem 0.3rem; }
 	#labo_audit_view .audit_view_table td[data-label]:not(:empty)::before { content: attr(data-label) ": "; color: #888; font-family: sans-serif; font-style: normal; }
 }
+
+/* delete button of a super-admin: delete, or delete as an entry error (js/script.js labDeleteChoice) */
+.lab_delete_choice { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; background: rgba(31, 31, 61, 0.45); }
+.lab_delete_box { max-width: min(32rem, calc(100vw - 2rem)); padding: 1rem 1.2rem; background: var(--light); color: var(--dark); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.35) 0 10px 30px; }
+.lab_delete_buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+.lab_delete_buttons button { padding: 0.4rem 0.9rem; border: 1px solid var(--second); border-radius: var(--pad); background: var(--light); cursor: pointer; }
+.lab_delete_buttons button:hover, .lab_delete_buttons button:focus-visible { background: var(--second); color: var(--light); }
+.lab_delete_buttons [data-choice="cascade"] { border-color: #b03a2e; color: #b03a2e; }
+.lab_delete_buttons [data-choice="cascade"]:hover { background: #b03a2e; color: var(--light); }

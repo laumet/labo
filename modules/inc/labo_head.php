@@ -8,7 +8,7 @@ include __DIR__ . '/../../inc/head_basis_start.php';
 		<base href="<?php echo labo_url('modules/'); ?>">
 
 		<link rel="stylesheet" href="../css/labo_basis.css?a=0">
-		<link rel="stylesheet" href="css/main.css?a=37">
+		<link rel="stylesheet" href="css/main.css?a=38">
 		<link rel="stylesheet" href="<?php echo labo_brand_url('colors_labo.css'); ?>">
 		<?php echo labo_user_settings_css(); ?>
 		<?php

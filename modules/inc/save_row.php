@@ -78,10 +78,8 @@ if (strpos($_POST['row_id'], 'new_row') === false) {
 	$update = true;
 } 
 
-// first, get all fields from table base
-// in the future, we can create something to manage saving with updatable display with inner / outer joing condition
-// at this time, all not table base fields are rejected
-// to be done (a) update only table base fiels / b) update in two or more tables depending of the display request !!)
+// fields of the table of the module: written below; fields of other tables: written by their source (save_sources.php)
+// or by the save action of the module
 
 // save all inputs from display !!!
 $inputs = json_decode($generator['display'], true);
@@ -101,6 +99,17 @@ if ($generator['save_include'] != null &&
 	}
 	include $save_action_file;
 }
+
+// fields of the other tables of the module (display entries with a source and a link, modules/inc/save_sources.php):
+// taken out of the inputs here, written in the transaction after the row of the module
+require_once __DIR__ . '/save_sources.php';
+$labo_sources_errors = array();
+$labo_sources = labo_save_sources($generator['display'], $labo_sources_errors);
+if (count($labo_sources) > 0 && count($labo_sources_errors = array_merge($labo_sources_errors, labo_save_sources_check($labo_sources, $generator['table_name']))) > 0) {
+	labo_log('core', 'Sources of a module not valid: not saved.', array('generator_id' => (int) $generator['id'], 'errors' => $labo_sources_errors));
+	exit('ko-request_not_valid (sources)');
+}
+$labo_source_values = is_array($inputs) ? labo_save_sources_take($inputs, $labo_sources) : array();
 
 if (is_countable($inputs) && count($inputs) > 0) {
 	$db_request = $update ? 'UPDATE ' . $generator['table_name'] . ' SET ' : 'INSERT INTO ' . $generator['table_name'] . ' (';
@@ -223,6 +232,15 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		$db_values['labo_row_id'] = $_POST['row_id'];
 	}
 	
+	// a new row that looks like an existing one (plugins, modules/inc/duplicates.php): the user confirms first
+	if (!$update) {
+		require_once __DIR__ . '/duplicates.php';
+		$duplicates = labo_duplicates_answer($db, $generator['table_name'], $audit_plain);
+		if ($duplicates !== null) {
+			exit($duplicates);
+		}
+	}
+
 	// in a transaction: the row written must still be (update) or be (insert) in the scope of the module,
 	// a write can't move a row out of what the user sees, nor add a row he could not see
 	try {
@@ -239,6 +257,13 @@ if (is_countable($inputs) && count($inputs) > 0) {
 			exit('ko-fail_writing_in_db');
 		}
 		$written_id = $update ? $_POST['row_id'] : $db->lastInsertId();
+		// fields of the other tables of the module (save_sources.php): true, or a ko- answer and nothing is written
+		$sources_written = labo_save_sources_write($db, $generator, $written_id, $labo_sources, $labo_source_values);
+		if ($sources_written !== true) {
+			$db->rollBack();
+			labo_audit_release($db);
+			exit(is_string($sources_written) && strpos($sources_written, 'ko-') === 0 ? $sources_written : 'ko-fail_writing_in_db');
+		}
 		// save action with $save_after_write: the other tables of the row (e.g. the child line of a new person), in this
 		// transaction (modules/inc/save_related.php); true, or a ko- answer and nothing is written
 		if (isset($save_after_write) && is_callable($save_after_write)) {

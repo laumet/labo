@@ -333,5 +333,16 @@
     "school.dir_team": "Pädagogisches Team",
     "school.dir_externs": "Externe",
     "school.dir_choose": "Person wählen…",
-    "school.dir_none": "Keine Person anzuzeigen."
+    "school.dir_none": "Keine Person anzuzeigen.",
+    "duplicates.found": "Diese Person scheint bereits zu existieren:",
+    "duplicates.save_anyway": "Trotzdem eine neue Person speichern?",
+    "delete_choice.question": "Diese Zeile löschen, oder als Erfassungsfehler mit allem Verknüpften löschen?",
+    "delete_choice.delete": "Löschen",
+    "delete_choice.cascade": "Erfassungsfehler: mit allem Verknüpften löschen",
+    "delete_choice.cancel": "Abbrechen",
+    "delete_choice.will_delete": "Wird gelöscht (wiederherstellbar):",
+    "delete_choice.kept": "Behalten (anderswo verwendet):",
+    "delete_choice.confirm": "Alle diese Zeilen löschen?",
+    "delete_choice.not_possible": "Diese Zeile kann nicht als Erfassungsfehler gelöscht werden:",
+    "cascade_not_possible": "Diese Zeile kann nicht als Erfassungsfehler gelöscht werden."
 }

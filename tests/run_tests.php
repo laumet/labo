@@ -865,9 +865,21 @@ foreach ($pe_def['rows'] as $sc_id => $sc_row) {
 	}
 }
 check('school: every column of a display is a column of its table or of request_select, sub-query selectors have logical_delete', $sc_bad === array());
-$sc_save_of = array('school_student_identity' => 'student_identity', 'school_team_identity' => 'team_identity', 'school_student_guardians' => 'student_guardian', 'school_student_comments' => 'student_comment');
+$sc_save_of = array('school_student_guardians' => 'student_guardian', 'school_student_comments' => 'student_comment');
 check('school: the modules showing two tables have their save action (the fields of the other table written with it)', count(array_filter($sc_save_of, function ($a, $r) use ($pe_def, $root) {
 	return $pe_def['rows'][$r]['save_include'] !== 'school:' . $a || labo_save_action_file('school:' . $a, $root) === null; }, ARRAY_FILTER_USE_BOTH)) === 0);
+require_once $root . '/modules/inc/save_sources.php';
+$ss_ok = true;
+foreach (array('school_student_identity' => array('school_child', 'child_id', array('entry_date', 'leaving_date')), 'school_team_identity' => array('school_staff', 'staff_id', array('visa', 'email_pro', 'arrival_date'))) as $ss_row => $ss_want) {
+	$ss_err = array();
+	$ss = labo_save_sources($pe_def['rows'][$ss_row]['display'], $ss_err);
+	$ss_ok = $ss_ok && $ss_err === array() && array_keys($ss) === array($ss_want[0]) && $ss[$ss_want[0]]['row'] === $ss_want[1] && $ss[$ss_want[0]]['create'] === 'always'
+		&& $ss[$ss_want[0]]['delete'] === 'instead' && $ss[$ss_want[0]]['link'] === array('column' => 'person_id', 'to' => 'person')
+		&& array_diff($ss_want[2], array_keys($ss[$ss_want[0]]['fields'])) === array() && labo_save_sources_check($ss, 'person') === array()
+		&& (string) $pe_def['rows'][$ss_row]['save_include'] === '' && strpos($pe_def['rows'][$ss_row]['request_select'], 'AS ' . $ss_want[1]) !== false;
+}
+check('school: the Identity modules write their child / staff line by its source (link to the person, always created, deleted instead of the person)', $ss_ok
+	&& !is_file($root . '/plugins/school/save_student_identity.php') && !is_file($root . '/plugins/school/save_team_identity.php'));
 check('school: pages Students (Identity, guardians, adult referents, comments) and Educational team, rights given later',
 	array_column($pe_def['pages']['students']['modules'], 0) === array('school_student_identity', 'school_student_guardians', 'school_child_staff', 'school_student_comments')
 	&& $pe_def['pages']['educational_team']['modules'][0][0] === 'school_team_identity');
@@ -933,6 +945,41 @@ $_POST = array('a' => 'x', 'b' => 'y', 'c' => 'z');
 $sr_inputs = array(array('column_name' => 'a', 'input' => array('type' => 'text')), array('column_name' => 'b', 'input' => array('type' => 'display')), array('column_name' => 'z', 'input' => array('type' => 'text')));
 check('save actions: a field taken out of the inputs only if the user may edit it (not read only, not hidden by the roles)',
 	labo_save_take_field($sr_inputs, 'a') === 'x' && labo_save_take_field($sr_inputs, 'b') === null && labo_save_take_field($sr_inputs, 'c') === null && count($sr_inputs) === 1);
+$ss_err = array();
+$ss = labo_save_sources(array(
+	array('column_name' => 'a', 'source' => array('table' => 'b_t', 'row' => 'b_id', 'link' => array('column' => 'x_id', 'to' => 'main'))),
+	array('column_name' => 'a2', 'source' => array('table' => 'b_t', 'row' => 'b_id', 'column' => 'a_two', 'link' => array('column' => 'x_id', 'to' => 'main'), 'delete' => 'with', 'create' => 'always')),
+	array('column_name' => 'c', 'source' => array('table' => 'c_t', 'row' => 'c_id', 'link' => array('column' => 'b_id', 'to' => 'b_t'))),
+	array('column_name' => 'h', 'source' => array('table' => 'h_t', 'row' => 'h_id', 'link' => array('column' => 'h_id', 'held_by' => 'main'))),
+	array('column_name' => 'r', 'source' => array('table' => 'r_t', 'row' => 'r_id')),
+	array('column_name' => 'plain')), $ss_err);
+check('sources: entries with a link grouped by table (fields, create, delete given once), entries without link only read', $ss_err === array()
+	&& array_keys($ss) === array('b_t', 'c_t', 'h_t') && $ss['b_t']['fields'] === array('a' => 'a', 'a2' => 'a_two') && $ss['b_t']['create'] === 'always' && $ss['b_t']['delete'] === 'with'
+	&& $ss['c_t']['create'] === 'if_filled' && $ss['h_t']['link'] === array('column' => 'h_id', 'held_by' => 'main'));
+check('sources: order after the table pointed to, held_by never blocks, checked', labo_save_sources_order($ss, 'main') === array('b_t', 'c_t', 'h_t') && labo_save_sources_check($ss, 'main') === array());
+$ss_err = array();
+labo_save_sources(array(array('column_name' => 'a', 'source' => array('table' => 'b_t', 'row' => 'b_id', 'link' => array('column' => 'x', 'to' => 'main'))),
+	array('column_name' => 'b', 'source' => array('table' => 'b_t', 'row' => 'other', 'link' => array('column' => 'x', 'to' => 'main'))),
+	array('column_name' => 'c', 'source' => array('table' => 'c; DROP', 'row' => 'c', 'link' => array('column' => 'x', 'to' => 'main'))),
+	array('column_name' => 'd', 'source' => array('table' => 'd_t', 'row' => 'd', 'link' => array('column' => 'x', 'to' => 'main', 'held_by' => 'main'))),
+	array('column_name' => 'e', 'source' => array('table' => 'e_t', 'row' => 'e', 'link' => array('column' => 'x')))), $ss_err);
+check('sources: another row for the same table, bad names, to and held_by together, neither: refused', count($ss_err) === 4);
+$ss_loop = array('p' => array('row' => 'p', 'link' => array('column' => 'x', 'to' => 'q'), 'fields' => array()), 'q' => array('row' => 'q', 'link' => array('column' => 'x', 'to' => 'p'), 'fields' => array()));
+check('sources: a loop, a link to an unknown table, the table of the module as a source: refused', labo_save_sources_order($ss_loop, 'main') === null && count(labo_save_sources_check($ss_loop, 'main')) === 1
+	&& count(labo_save_sources_check(array('p' => array('row' => 'p', 'link' => array('column' => 'x', 'to' => 'nope'), 'fields' => array())), 'main')) === 1
+	&& count(labo_save_sources_check(array('main' => array('row' => 'p', 'link' => array('column' => 'x', 'to' => 'main'), 'fields' => array())), 'main')) === 1);
+$_POST = array('a' => '1', 'a2' => '2', 'plain' => 'p');
+$ss_inputs = array(array('column_name' => 'a', 'input' => array('type' => 'text')), array('column_name' => 'a2', 'input' => array('type' => 'text')), array('column_name' => 'plain', 'input' => array('type' => 'text')));
+check('sources: their values taken out of the inputs, the rest stays for the table of the module', labo_save_sources_take($ss_inputs, $ss) === array('b_t' => array('a' => '1', 'a_two' => '2'), 'c_t' => array(), 'h_t' => array())
+	&& array_column($ss_inputs, 'column_name') === array('plain'));
+$_POST = array();
+check('save row: sources taken before the write, written in its transaction before the scope check; duplicates asked before an insert', strpos(file_get_contents($root . '/modules/inc/save_row.php'), 'labo_save_sources_write($db') < strpos(file_get_contents($root . '/modules/inc/save_row.php'), 'labo_row_in_scope($db, $generator, $written_id)')
+	&& strpos(file_get_contents($root . '/modules/inc/save_row.php'), 'labo_duplicates_answer(') < strpos(file_get_contents($root . '/modules/inc/save_row.php'), 'beginTransaction'));
+$_POST = array('labo_confirm_duplicates' => '1');
+require_once $root . '/modules/inc/duplicates.php';
+check('duplicates: confirmed by the user, no question', labo_duplicates_answer(null, 'person', array('lastname' => 'a')) === null);
+$_POST = array();
+check('delete choice: texts in every language', count(array_filter(array('duplicates.found', 'duplicates.save_anyway', 'delete_choice.question', 'delete_choice.delete', 'delete_choice.cascade', 'delete_choice.cancel', 'delete_choice.will_delete', 'delete_choice.kept', 'delete_choice.confirm', 'delete_choice.not_possible', 'cascade_not_possible'), function ($k) { return labo_t($k) === $k; })) === 0);
 $_POST = array();
 
 check('table header: the mouse wheel scrolls the table horizontally (not with Ctrl: zoom)', strpos(file_get_contents($root . '/modules/js/script.js'), "e.target.closest('headerrow')") !== false);

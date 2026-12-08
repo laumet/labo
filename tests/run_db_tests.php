@@ -238,6 +238,77 @@ check('confidential: a super-admin sees the field', $cf_city() === 'Bern');
 $db->exec('UPDATE confidential_field SET logical_delete = 1');
 $cf_as($cf_user, array('me'));
 check('confidential: restriction removed (logical delete), everybody sees the field', $cf_city() === 'Bern');
+// modules writing several tables (modules/inc/save_sources.php): Identity of the students, person + child line
+require_once __DIR__ . '/../modules/inc/save_sources.php';
+$ms_gen = $db->query('SELECT * FROM generator WHERE text_id = "school_student_identity"')->fetch(PDO::FETCH_ASSOC);
+$ms_src = labo_save_sources($ms_gen['display']);
+$db->exec('INSERT INTO person (lastname, firstname) VALUES ("Multi", "Table")');
+$ms_p = (int) $db->lastInsertId();
+check('sources: a new person not yet in the scope (no child line): module row not found', labo_module_row($db, $ms_gen, $ms_p) === null);
+$ms_w = labo_save_sources_write($db, $ms_gen, $ms_p, $ms_src, array('school_child' => array('entry_date' => '2026-08-17')));
+$ms_c = (int) value('SELECT id FROM school_child WHERE person_id = ' . $ms_p);
+check('sources: new person => child line created (create always, linked to the person), audited', $ms_w === true && $ms_c > 0
+	&& value('SELECT entry_date FROM school_child WHERE id = ' . $ms_c) === '2026-08-17'
+	&& (int) value('SELECT COUNT(*) FROM audit_log WHERE table_name = "school_child" AND row_id = ' . $ms_c . ' AND action = "insert"') === 1);
+$ms_row = labo_module_row($db, $ms_gen, $ms_p);
+check('sources: the module row read with its joins (child_id)', is_array($ms_row) && (int) $ms_row['child_id'] === $ms_c && $ms_row['lastname'] === 'Multi');
+$ms_w = labo_save_sources_write($db, $ms_gen, $ms_p, $ms_src, array('school_child' => array('leaving_date' => '2027-07-01')));
+check('sources: an update writes the existing child line, no second one', $ms_w === true && (int) value('SELECT COUNT(*) FROM school_child WHERE person_id = ' . $ms_p) === 1
+	&& value('SELECT leaving_date FROM school_child WHERE id = ' . $ms_c) === '2027-07-01' && value('SELECT entry_date FROM school_child WHERE id = ' . $ms_c) === '2026-08-17');
+$db->beginTransaction();
+try { $ms_w = labo_save_sources_write($db, $ms_gen, $ms_p, $ms_src, array('school_child' => array('entry_date' => 'not a date'))); } catch (PDOException $e) { $ms_w = 'exception'; }
+if ($db->inTransaction()) { $db->rollBack(); }
+check('sources: a write refused (ko- or exception caught by save_row), the transaction is rolled back', $ms_w !== true && value('SELECT entry_date FROM school_child WHERE id = ' . $ms_c) === '2026-08-17');
+$ms_main = null;
+check('sources: delete "instead": the child line is hit, not the person', labo_save_sources_delete_rows($db, $ms_gen, $ms_p, $ms_src, $ms_main) === array(array('school_child', $ms_c)) && $ms_main === false);
+$ms_team = $db->query('SELECT * FROM generator WHERE text_id = "school_team_identity"')->fetch(PDO::FETCH_ASSOC);
+$ms_w = labo_save_sources_write($db, $ms_team, $ms_p, labo_save_sources($ms_team['display']), array('school_staff' => array('visa' => 'MT')));
+check('sources: Identity of the team, the staff line created with its visa', $ms_w === true && value('SELECT visa FROM school_staff WHERE person_id = ' . $ms_p) === 'MT');
+// duplicate warning (modules/inc/duplicates.php, plugins/school/duplicates.php)
+require_once __DIR__ . '/../modules/inc/duplicates.php';
+$_POST = array();
+$ms_dup = labo_duplicates_answer($db, 'person', array('lastname' => 'multi', 'firstname' => 'TÄBLE'));
+$ms_dup_list = is_string($ms_dup) && strpos($ms_dup, 'ko-duplicates|') === 0 ? json_decode(substr($ms_dup, 14), true) : null;
+check('duplicates: same names (case, accents ignored) found, with what the person is (pupil, staff)', is_array($ms_dup_list) && count($ms_dup_list) === 1 && $ms_dup_list[0]['label'] === 'Multi Table'
+	&& strpos($ms_dup_list[0]['detail']['en'], 'pupil') !== false && strpos($ms_dup_list[0]['detail']['en'], 'staff (MT)') !== false);
+check('duplicates: other names, other tables, confirmed: no question', labo_duplicates_answer($db, 'person', array('lastname' => 'Multi', 'firstname' => 'Other')) === null
+	&& labo_duplicates_answer($db, 'school_child', array('lastname' => 'Multi', 'firstname' => 'Table')) === null);
+$_POST = array('labo_confirm_duplicates' => '1');
+check('duplicates: confirmed by the user', labo_duplicates_answer($db, 'person', array('lastname' => 'Multi', 'firstname' => 'Table')) === null);
+$_POST = array();
+check('duplicates: labo_save_related asks too before a new person', labo_save_related($db, 'person', null, array('lastname' => 'Multi', 'firstname' => 'Table'), 1) === $ms_dup);
+// delete as an entry error (modules/inc/delete_cascade.php): a duplicate child with a new guardian and a guardian shared with another child
+require_once __DIR__ . '/../modules/inc/delete_cascade.php';
+$db->exec('DELETE FROM school_staff WHERE person_id = ' . $ms_p);
+$db->exec('INSERT INTO person (lastname, firstname) VALUES ("Multi", "Mother"), ("Shared", "Father"), ("Other", "Child")');
+$ms_mother = (int) value('SELECT id FROM person WHERE firstname = "Mother"');
+$ms_father = (int) value('SELECT id FROM person WHERE firstname = "Father"');
+$ms_other = (int) value('SELECT id FROM person WHERE firstname = "Child" AND lastname = "Other"');
+$db->exec('INSERT INTO school_child (person_id) VALUES (' . $ms_other . ')');
+$ms_oc = (int) $db->lastInsertId();
+$db->exec('INSERT INTO school_guardian (child_id, person_id) VALUES (' . $ms_c . ', ' . $ms_mother . '), (' . $ms_c . ', ' . $ms_father . '), (' . $ms_oc . ', ' . $ms_father . ')');
+$ms_plan = labo_cascade_plan($db, 'person', $ms_p);
+$ms_keys = array_keys($ms_plan['rows']);
+sort($ms_keys);
+check('entry error: plan = the person, the child line, its guardian links, the guardian created with it; the shared guardian kept', $ms_plan['error'] === ''
+	&& count($ms_keys) === 5 && in_array('person:' . $ms_mother, $ms_keys, true) && in_array('school_child:' . $ms_c, $ms_keys, true)
+	&& !in_array('person:' . $ms_father, $ms_keys, true) && array_keys($ms_plan['kept']) === array('person:' . $ms_father));
+$ms_prev = labo_cascade_preview($db, 'person', $ms_p);
+check('entry error: preview with names', count($ms_prev['delete']) === 5 && in_array('person #' . $ms_p . ' (Multi Table)', $ms_prev['delete'], true) && $ms_prev['keep'] === array('person #' . $ms_father . ' (Shared Father)'));
+check('entry error: run, all deleted logically in one go, audited with one token', labo_cascade_run($db, 'person', $ms_p, 1) === true
+	&& (int) value('SELECT logical_delete FROM person WHERE id = ' . $ms_p) === 1 && (int) value('SELECT logical_delete FROM person WHERE id = ' . $ms_mother) === 1
+	&& (int) value('SELECT logical_delete FROM person WHERE id = ' . $ms_father) === 0 && (int) value('SELECT logical_delete FROM school_child WHERE id = ' . $ms_c) === 1
+	&& (int) value('SELECT COUNT(*) FROM school_guardian WHERE child_id = ' . $ms_oc . ' AND logical_delete = 0') === 1
+	&& (int) value('SELECT COUNT(DISTINCT columns_changed) FROM audit_log WHERE action = "delete" AND columns_changed LIKE "%cascade:%"') === 1);
+$ms_token = labo_cascade_token_of($db, 'school_child', $ms_c);
+check('entry error: restore of one row restores the whole set', $ms_token !== null && labo_cascade_restore($db, $ms_token, 1) === true
+	&& (int) value('SELECT COUNT(*) FROM school_guardian WHERE child_id = ' . $ms_c . ' AND logical_delete = 0') === 2
+	&& (int) value('SELECT logical_delete FROM person WHERE id = ' . $ms_mother) === 0 && (int) value('SELECT logical_delete FROM person WHERE id = ' . $ms_p) === 0
+	&& (int) value('SELECT COUNT(*) FROM audit_log WHERE action = "restore" AND columns_changed LIKE "%' . $ms_token . '%"') === 5);
+check('entry error: a normal delete has no token', labo_cascade_token_of($db, 'school_child', $ms_oc) === null);
+$db->exec('DELETE FROM school_guardian WHERE child_id IN (' . $ms_c . ', ' . $ms_oc . ')');
+$db->exec('DELETE FROM school_child WHERE id IN (' . $ms_c . ', ' . $ms_oc . ')');
+$db->exec('DELETE FROM person WHERE id IN (' . $ms_p . ', ' . $ms_mother . ', ' . $ms_father . ', ' . $ms_other . ')');
 $_SESSION = $sc_saved_session;
 $db->exec('DELETE FROM school_child WHERE id = ' . $sc_child);
 $db->exec('DELETE FROM school_staff WHERE person_id = ' . $sc_person);

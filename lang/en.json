@@ -333,5 +333,16 @@
     "school.dir_team": "Educational team",
     "school.dir_externs": "Externs",
     "school.dir_choose": "Choose a person…",
-    "school.dir_none": "No person to show."
+    "school.dir_none": "No person to show.",
+    "duplicates.found": "This person seems to exist already:",
+    "duplicates.save_anyway": "Save a new one anyway?",
+    "delete_choice.question": "Delete this row, or delete it as an entry error with everything linked to it?",
+    "delete_choice.delete": "Delete",
+    "delete_choice.cascade": "Entry error: delete with everything linked",
+    "delete_choice.cancel": "Cancel",
+    "delete_choice.will_delete": "Will be deleted (can be restored):",
+    "delete_choice.kept": "Kept (used elsewhere):",
+    "delete_choice.confirm": "Delete all these rows?",
+    "delete_choice.not_possible": "This row can not be deleted as an entry error:",
+    "cascade_not_possible": "This row can not be deleted as an entry error."
 }

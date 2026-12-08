@@ -67,6 +67,14 @@ function labo_save_related ($db, $table, $row_id, array $values, $generator_id) 
 	if ($update && count($values) === 0) {
 		return (int) $row_id;
 	}
+	// a new row that looks like an existing one: the user confirms first (modules/inc/duplicates.php)
+	if (!$update) {
+		require_once __DIR__ . '/duplicates.php';
+		$duplicates = labo_duplicates_answer($db, $table, $plain);
+		if ($duplicates !== null) {
+			return $duplicates;
+		}
+	}
 
 	$audit_columns = $update
 		? labo_audit_changed_columns($db, $table, $row_id, $plain)

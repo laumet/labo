@@ -138,14 +138,17 @@ scope). The splash can be reduced to the dock at the bottom of the screen and
 opened again; several persons can be open. A guardian opens the page Students
 of their child, tab Parents and legal guardians, with their own name.
 
-Modules showing two tables (save actions, readme of the project "Save actions
-writing other tables"), one save and one transaction:
+Modules showing two tables, one save and one transaction:
 - Identity of the students (school_student_identity, table person joined to
   school_child): the person fields, entry and leaving dates, the class (read
-  only: last enrolment). Add: a new person and their child line;
-  save_student_identity.php. No delete (leaving date; erasing: Persons);
+  only: last enrolment). The dates are written in school_child by their
+  "source" with a link (readme of the project "Modules writing several
+  tables"): a new person always gets their child line; a delete (if the
+  module allows it) deletes the child line, never the person. Erasing:
+  Persons;
 - Identity of the team (school_team_identity, person joined to school_staff):
-  the person fields and the staff fields; save_team_identity.php;
+  the person fields and the staff fields, written the same way in
+  school_staff (a new person always gets their staff line);
 - Parents and legal guardians (school_student_guardians, school_guardian with
   the person of the guardian): new link without a guardian chosen => a new
   person (a last name is needed); an existing guardian chosen (the parent of a
@@ -158,6 +161,14 @@ writing other tables"), one save and one transaction:
   author (logged-in user) and the date are written by the server; only the
   author can change a comment; no delete; newest first;
   save_student_comment.php.
+
+Duplicate warning (duplicates.php, readme of the project "Duplicate warning"):
+a new person (Persons, Identity, a new guardian) with the last and first name
+of an existing person (case and accents ignored) is not saved at once: the
+user sees who exists (birth date, pupil and class, staff and visa, guardian
+of ...) and saves anyway or cancels. A child entered twice can then be removed
+by a super-admin with "delete as an entry error" (the person, the child line,
+the links, the guardians created with it and used by no one else).
 On a page opened by the search, a new guardian, referent or comment gets the
 child of the page.
 The joined columns give their source ("source" in display): with the plugin

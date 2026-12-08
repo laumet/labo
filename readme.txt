@@ -1205,6 +1205,51 @@ its columns, _enc encrypted, empty date or number NULL, audit log and content
 history) and returns true, or a ko- answer and nothing is written.
 modules/inc/save_related.php; examples: plugins/school/save_*.php.
 
+Modules writing several tables: what a module displays is what it writes, at
+any depth of its joins, with the rights of the module. A field of another
+table is written in its own row when its display entry gives its source with
+a link:
+	"source": {"table": "school_child", "row": "child_id",
+		"link": {"column": "person_id", "to": "person"},
+		"create": "always", "delete": "instead"}
+- table: the table of the field; row: the column of the module row
+  (request_select alias) holding the id of its row; column: the column of the
+  table if it is not the column_name of the entry;
+- link "to": the new row points to the row of "to" (the table of the module or
+  another source) and is written after it; link "held_by" + "column": the row
+  of held_by points to the new row (written first, then held_by is updated);
+- create: "always" (a new module row always gets this row) or "if_filled"
+  (default);
+- delete: "with" (deleted with the module row) or "instead" (this row is
+  deleted, not the row of the module: e.g. the child line, not the person);
+  always logical.
+Entries of the same table give the same row and link (checked: a module with
+invalid sources saves nothing, ko-request_not_valid (sources), and a log). An
+entry with a source and no link is read only (field access) or written by a
+save action. The writes happen in the transaction of the module row, after
+it, with labo_save_related (columns per role, field access, encryption, audit,
+history); the ids of the rows are read again on the server (labo_module_row),
+never taken from the browser. modules/inc/save_sources.php.
+
+Duplicate warning: before a new row is written (a module or labo_save_related),
+the plugins say if it looks like existing rows: plugins/<name>/duplicates.php
+defines labo_duplicates_<name>($db, $table, $values) and returns a list of
+array('label', 'detail' (text or per language)). The save answers
+ko-duplicates|<json>; the browser shows the list and saves again with
+labo_confirm_duplicates=1 if the user confirms. modules/inc/duplicates.php;
+example: plugins/school/duplicates.php (same last and first name).
+
+Delete as an entry error (super-admins): the delete button of a saved row
+asks "delete" or "entry error: delete with everything linked". The second
+deletes logically, in one transaction, the row and every row pointing to it
+(foreign keys of the database, any depth), plus the rows of the same table it
+points to that nothing else uses (a guardian created with a duplicate child;
+the parent of another child is kept). A preview lists the rows deleted and
+kept first. Refused if a table pointing to the set has no logical_delete or
+over 500 rows. Every row gets an audit line "delete" with a token
+cascade:<hex>; restoring one of them (super-admin) restores the whole set.
+modules/inc/delete_cascade.php.
+
 Sign-in rules
 -------------
 

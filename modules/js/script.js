@@ -877,6 +877,67 @@ function restoreRow (toRestoreButton) {
     })
 }
 
+// DUPLICATE WARNING (modules/inc/duplicates.php): the rows that look like the new one, the user confirms
+function labDuplicatesConfirm (json) {
+    let found = [];
+    try { found = JSON.parse(json); } catch (e) { return false; }
+    let lines = found.map(d => {
+        let detail = typeof d.detail == 'object' && d.detail !== null ? labPickLang(d.detail) : d.detail;
+        return '• ' + d.label + (detail ? ' (' + detail + ')' : '');
+    });
+    return confirm(labT('duplicates.found') + '\n\n' + lines.join('\n') + '\n\n' + labT('duplicates.save_anyway'));
+}
+
+// DELETE AS AN ENTRY ERROR (modules/inc/delete_cascade.php, super-admins: laboSuperAdmin, modules/labo_page.php): the
+// delete button asks first: delete, or delete as an entry error (the row and everything linked to it, after a list)
+function labDeleteChoice (toDeleteButton) {
+    if (typeof laboSuperAdmin === 'undefined' || !laboSuperAdmin) { deleteRow(toDeleteButton); return; }
+    let d = document.createElement('div');
+    d.className = 'lab_delete_choice';
+    d.innerHTML = '<div class="lab_delete_box" role="dialog"><p></p><div class="lab_delete_buttons">'
+        + '<button type="button" data-choice="delete"></button><button type="button" data-choice="cascade"></button><button type="button" data-choice="cancel"></button></div></div>';
+    labSetText(d.querySelector('p'), 'delete_choice.question');
+    labSetText(d.querySelector('[data-choice="delete"]'), 'delete_choice.delete');
+    labSetText(d.querySelector('[data-choice="cascade"]'), 'delete_choice.cascade');
+    labSetText(d.querySelector('[data-choice="cancel"]'), 'delete_choice.cancel');
+    d.addEventListener('click', (e) => {
+        let b = e.target.closest('button');
+        if (b == null && e.target !== d) { return; }
+        d.remove();
+        if (b == null || b.dataset.choice == 'cancel') { return; }
+        if (b.dataset.choice == 'delete') { deleteRow(toDeleteButton); } else { labDeleteCascade(toDeleteButton); }
+    });
+    document.body.appendChild(d);
+    d.querySelector('[data-choice="delete"]').focus();
+}
+
+function labDeleteCascade (toDeleteButton) {
+    let f = new FormData();
+    f.append('to_do', 'delete_row');
+    f.append('index', toDeleteButton.getAttribute('index'));
+    f.append('row', toDeleteButton.getAttribute('row'));
+    f.append('cascade', 'preview');
+    labAppendPage(f, toDeleteButton);
+    ajaxPost(labSwapUrl, f, function (r) {
+        if (r == 'ko-not_logged') { window.location.href = ''; return; }
+        if (r.substr(0, 3) != 'ok-') { throwMessage(r.substr(3)); return; }
+        let p = null;
+        try { p = JSON.parse(r.substr(3)); } catch (e) { return; }
+        if (p.error) { alert(labT('delete_choice.not_possible') + '\n' + p.error); return; }
+        let text = labT('delete_choice.will_delete') + '\n' + p.delete.map(t => '• ' + t).join('\n');
+        if (p.keep.length > 0) { text += '\n\n' + labT('delete_choice.kept') + '\n' + p.keep.map(t => '• ' + t).join('\n'); }
+        if (!confirm(text + '\n\n' + labT('delete_choice.confirm'))) { return; }
+        f.set('cascade', 'run');
+        ajaxPost(labSwapUrl, f, function (r2) {
+            if (r2 == 'ko-not_logged') { window.location.href = ''; return; }
+            if (r2.substr(0, 2) != 'ok') { throwMessage(r2.substr(3)); return; }
+            // the page again: rows of several modules are gone
+            let splash = typeof labSplashOf === 'function' ? labSplashOf(toDeleteButton) : null;
+            if (splash != null) { labModuleSplashReload(splash); } else { setTable(generator); }
+        });
+    });
+}
+
 function deleteRow (toDeleteButton) {
     let ta = toDeleteButton.getAttribute('index');
     let ro = toDeleteButton.getAttribute('row');
@@ -1058,8 +1119,19 @@ function saveRow (toSaveButton) {
                 f.append('see_as', seeAs.value);
             }
 
-            ajaxPost(labSwapUrl, f, function (r) {
+            let saveAnswer;
+            ajaxPost(labSwapUrl, f, saveAnswer = function (r) {
                 console.log(r);
+                if (r.indexOf('ko-duplicates|') === 0) {
+                    // a new row that looks like existing rows (modules/inc/duplicates.php): saved only if confirmed
+                    if (labDuplicatesConfirm(r.substr(14))) {
+                        f.set('labo_confirm_duplicates', '1');
+                        ajaxPost(labSwapUrl, f, saveAnswer);
+                    } else {
+                        resolve(false);
+                    }
+                    return;
+                }
                 if (r == 'ko-not_logged') {
                     window.location.href = ''
                 } else if (r.indexOf('updatePage') != -1) {
@@ -1377,6 +1449,11 @@ labOn('click', ':is(add, save, edit, editrow, refresh, remove, restore, splashcl
     if (el.getAttribute('not')) { return; }
     let f = el.getAttribute('function');
     console.log('click on', el, '=>', f);
+    // delete of a saved row: super-admins choose delete or delete as an entry error (labDeleteChoice)
+    if (f == 'deleteRow' && String(el.getAttribute('row')).indexOf('new_row') == -1) {
+        labDeleteChoice(el);
+        return;
+    }
     if (typeof(window[f]) == 'function') {
         window[f](el);
     } else {

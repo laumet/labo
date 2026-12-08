@@ -185,6 +185,12 @@ if (!isset($_SESSION['user']) || !isset($_SESSION['user']['username']) || !isset
     </editor>
 </page>
 <?php
+    // super-admin (real roles, never "see as"): the delete button offers "delete as an entry error" (js/script.js)
+    $labo_sa = false;
+    foreach (isset($_SESSION['roles']) && is_array($_SESSION['roles']) ? $_SESSION['roles'] : array() as $k => $r) {
+        if ($k !== 'max_level' && $r === 'sa') { $labo_sa = true; }
+    }
+    echo '<script>const laboSuperAdmin = ' . ($labo_sa ? 'true' : 'false') . ';</script>' . "\n";
     include __DIR__ . '/inc/labo_scripts.php';
 
     runPlugins('scripts.php');
