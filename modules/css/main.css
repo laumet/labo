@@ -312,7 +312,7 @@ modulesplash.splash_full .module_splash_tools .module_splash_full { background-i
 .module_splash_tools .module_splash_close { background-size: 45%; }
 .module_splash_tools .module_splash_close, .module_splash_tab .module_splash_tab_close { background-image: url("../icons/close.svg"); }
 /* full page: the place of the editor, the menu, the top bar and the dock of the reduced splashes stay visible */
-modulesplash.splash_full { top: var(--bar); left: var(--menu-w); bottom: var(--dock-h, 0px); display: block; }
+modulesplash.splash_full:not([hidden]) { top: var(--bar); left: var(--menu-w); bottom: var(--dock-h, 0px); display: block; }
 modulesplash.splash_full .module_splash_bg { display: none; }
 modulesplash.splash_full .module_splash_box { width: 100%; height: 100%; border-radius: 0; box-shadow: none; transform: none; }
 modulesplash.splash_full .module_splash_head { cursor: default; }
