@@ -96,7 +96,8 @@ there (same slug) is kept as it is.
 In the menu:
 - Persons (persons): the directory of the persons (module school_persons);
 - School settings (school_settings): years, sites, classes, functions,
-  posts, enrolments, and the plain modules children, staff, guardians.
+  posts, enrolments, and the plain modules children, staff (the guardians
+  are edited on the page of each pupil, module school_student_guardians).
 Not in the menu (tab_order below 0), opened over the directory or by the
 search, for one person:
 - Students (students): Identity, Parents and legal guardians, Adult

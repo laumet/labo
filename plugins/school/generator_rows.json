@@ -2851,8 +2851,7 @@
                 "school_position",
                 "school_enrolment",
                 "school_child",
-                "school_staff",
-                "school_guardian"
+                "school_staff"
             ]
         },
         "person": {
