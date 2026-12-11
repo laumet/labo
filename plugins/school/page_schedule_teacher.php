@@ -26,8 +26,20 @@ foreach ($ss_sites as $ss_site) {
 	echo '<option value="' . (int) $ss_site['id'] . '">' . $ss_h($ss_site['name']) . '</option>';
 }
 echo '</select></label>';
-echo '<label class="school-schedule-select"><span>' . $ss_h(labo_t('school.schedule.student')) . '</span><select data-schedule-student disabled><option value="">' . $ss_h(labo_t('school.schedule.choose_student')) . '</option></select></label>';
+echo '<label class="school-schedule-select"><span>' . $ss_h(labo_t('school.schedule.schedule_of')) . '</span><select data-schedule-entity disabled><option value="">' . $ss_h(labo_t('school.schedule.choose_schedule')) . '</option></select></label>';
+echo '<div class="school-schedule-classes" role="group" aria-label="' . $ss_h(labo_t('school.schedule.classes')) . '" data-schedule-classes></div>';
 echo '</div>';
 echo '<p class="school-schedule-status" data-schedule-status role="status" aria-live="polite"></p>';
+echo '<form class="school-schedule-lesson-form" data-schedule-editor hidden>';
+echo '<h3 data-schedule-editor-title></h3>';
+echo '<p class="school-schedule-lesson-period" data-schedule-editor-period></p>';
+echo '<label class="school-schedule-select"><span>' . $ss_h(labo_t('school.schedule.lesson_text')) . '</span><input type="text" maxlength="255" data-lesson-content></label>';
+echo '<label class="school-schedule-select"><span>' . $ss_h(labo_t('school.schedule.class')) . '</span><select data-lesson-class><option value="">' . $ss_h(labo_t('school.schedule.no_class')) . '</option></select></label>';
+echo '<label class="school-schedule-select"><span>' . $ss_h(labo_t('school.schedule.students')) . '</span><select multiple size="6" data-lesson-students></select></label>';
+echo '<label class="school-schedule-select"><span>' . $ss_h(labo_t('school.schedule.teachers')) . '</span><select multiple size="6" data-lesson-teachers></select></label>';
+echo '<div class="school-schedule-cell-actions"><button type="submit" data-lesson-save>' . $ss_h(labo_t('school.schedule.save')) . '</button>';
+echo '<button type="button" data-lesson-remove>' . $ss_h(labo_t('school.schedule.remove_lesson')) . '</button>';
+echo '<button type="button" data-lesson-cancel>' . $ss_h(labo_t('school.schedule.cancel')) . '</button></div>';
+echo '</form>';
 echo '<div class="school-schedule-week-scroll"><div class="school-schedule-week" data-schedule-week></div></div>';
 echo '</section>';

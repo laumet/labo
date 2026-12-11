@@ -351,6 +351,67 @@
                     "on_delete": "RESTRICT"
                 }
             ]
+        },
+        "school_lesson": {
+            "period_id": "INT NULL DEFAULT NULL",
+            "class_id": "INT NULL DEFAULT NULL",
+            "content": "VARCHAR(255) NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "foreign": "period_id",
+                    "references": "school_schedule_period",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "class_id",
+                    "references": "school_class",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_lesson_student": {
+            "lesson_id": "INT NULL DEFAULT NULL",
+            "child_id": "INT NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "lesson_id",
+                        "child_id"
+                    ]
+                },
+                {
+                    "foreign": "lesson_id",
+                    "references": "school_lesson",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "child_id",
+                    "references": "school_child",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_lesson_teacher": {
+            "lesson_id": "INT NULL DEFAULT NULL",
+            "staff_id": "INT NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "lesson_id",
+                        "staff_id"
+                    ]
+                },
+                {
+                    "foreign": "lesson_id",
+                    "references": "school_lesson",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "staff_id",
+                    "references": "school_staff",
+                    "on_delete": "RESTRICT"
+                }
+            ]
         }
     },
     "rows": {

@@ -26,7 +26,7 @@ Module "Plugins" (super-admins): the plan of the plugin school, Install.
   a line of the plugin. Its page and its rights are kept;
 - the school_* tables (with their keys), their modules and the pages
   Students, Educational team, School settings and Persons are added;
-- the recurring lesson periods, student schedules and Schedule page are
+- the recurring lesson periods, lessons, student schedules and Schedule page are
   added;
 - page_with_modules: put a new module on a page and give its rights on the
   page "Modules and rights".
@@ -118,8 +118,9 @@ In the menu:
   years, sites, classes, functions, posts, enrolments, and the plain modules
   children and staff (guardians are edited on each pupil's page, module
   school_student_guardians).
-- Schedule (schedule): teachers select a student and mark their weekly lesson
-  periods.
+- Schedule (schedule): a site, then a selector (teachers, students) and the
+  classes beside it; the lessons of the schedule chosen (text, class, students,
+  teachers) and the presence of a student (see Schedule below).
 Not in the menu (tab_order below 0), opened over the directory or by the
 search, for one person:
 - Students (students): Identity, Parents and legal guardians, Adult
@@ -161,19 +162,43 @@ the combined bottom-menu page. Removing a block leaves its history in place.
 
 Teachers use the role code "te" (the plugin does not create that role). Link
 the teacher's user account to their person, create their staff record and
-assign them to classes in the current school year. The teacher page then lists
-only students enrolled in those assigned classes. The standard Schedule page
-shows the daily template across the weekdays. Select a student and toggle
-each recurring lesson block for the days they should be at school; breaks are
-shown but are not attendance periods. This is a weekly student-specific
-schedule, not a record of actual daily attendance.
+assign them to classes in the current school year.
+
+The Schedule page (module school_schedule_teacher, file page_schedule_teacher.php,
+schedule.js, plugin_from_labo_swap.php: schedule_get, schedule_lesson_save,
+schedule_lesson_delete, schedule_teacher_toggle): a site, then a selector
+(teachers, students of the teacher's classes) with the classes of the site
+beside it. Blank until a schedule is chosen. A schedule shows one row per block
+of the daily template and one column per weekday.
+- A lesson is in one lesson period: a text (255 characters), a class (optional),
+  one or more students and one or more teachers (tables school_lesson,
+  school_lesson_student, school_lesson_teacher; a link removed is a logical
+  delete). "Remove lesson" is a logical delete of the lesson.
+- A class, a student or a teacher shows the lessons linked to it; a student or
+  a teacher also shows the lessons of their class of the current year, read only
+  there ("From the class").
+- Rights (the super-admin edits everything): a teacher edits the schedule of
+  their own (teacher), of a class they are assigned to, and of a student of their
+  classes. A lesson is saved from the schedule being edited and must stay linked
+  to it. The students and teachers offered are those of the site (students: those
+  of the teacher's classes); a student or teacher already on a lesson stays there
+  even when outside these lists. A write needs the module's edit and add rights;
+  a removal needs the same rights (the module has no delete right).
+- Presence: on a lesson block of a student's schedule, the button "at school /
+  not scheduled" is the weekly presence of the student (school_child_schedule);
+  it is not the lesson and is unchanged.
+
+The standard Schedule page shows the daily template across the weekdays.
+Presence is a weekly student-specific record, not a record of actual daily
+attendance.
 
 In page_with_modules mode, grant the "ad" role view, edit, add and delete
 rights for "School administration" (school_schedule_admin), and grant the
 "te" role view, edit and add rights for "Student schedule"
 (school_schedule_teacher) in Modules and rights. The Schedule page is created
 by the plugin update; if it already exists, add the modules to it and set
-those rights manually. The "te" role is not created by this plugin.
+those rights manually. The "te" role is not created by this plugin. Install
+(super-admins) adds the three lesson tables.
 
 Directory of the persons
 ------------------------

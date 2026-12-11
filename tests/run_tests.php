@@ -865,10 +865,22 @@ check('school: school administration page is bottom-only and contains settings a
 	&& is_file($root . '/plugins/school/page_schedule_teacher.php'));
 $sc_teacher_page = file_get_contents($root . '/plugins/school/page_schedule_teacher.php');
 $sc_schedule_js = file_get_contents($root . '/plugins/school/schedule.js');
-check('school: teacher schedule starts blank and only shows schedule data after a student is selected',
+check('school: teacher schedule starts blank: site and schedule selects empty, the grid only shows lessons of a chosen schedule',
 	strpos($sc_teacher_page, 'value="" selected') !== false
+	&& strpos($sc_teacher_page, 'data-schedule-entity disabled') !== false
 	&& strpos($sc_schedule_js, 'if (!siteId) {') !== false
-	&& strpos($sc_schedule_js, 'if (!hasStudent) { return; }') !== false);
+	&& strpos($sc_schedule_js, 'if (!view) { return; }') !== false);
+$sc_plugin_file = file_get_contents($root . '/plugins/school/plugin_from_labo_swap.php');
+$sc_lesson_defs = $pe_def['tables'];
+check('school: lessons are a text, a class and a period, students and teachers linked by their own tables (one link per pair)',
+	isset($sc_lesson_defs['school_lesson']['period_id'], $sc_lesson_defs['school_lesson']['class_id'], $sc_lesson_defs['school_lesson']['content'])
+	&& isset($sc_lesson_defs['school_lesson_student']['child_id'], $sc_lesson_defs['school_lesson_teacher']['staff_id'])
+	&& strpos(implode(' ', $pe_def['keys']['school_lesson_student']), 'UNIQUE KEY `school_lesson_student_lesson_id_child_id` (`lesson_id`, `child_id`)') !== false
+	&& strpos(implode(' ', $pe_def['keys']['school_lesson_teacher']), 'UNIQUE KEY `school_lesson_teacher_lesson_id_staff_id` (`lesson_id`, `staff_id`)') !== false);
+check('school: a lesson is saved only from a schedule the user may edit, and the schedule it was saved from stays linked',
+	strpos($sc_plugin_file, 'school_schedule_entity_editable') !== false
+	&& strpos($sc_plugin_file, "// the lesson stays in the schedule it was saved from") !== false
+	&& strpos($sc_plugin_file, "school_schedule_fail('lesson');") !== false);
 $sc_template = school_schedule_default_blocks();
 $sc_minute = 7 * 60 + 45;
 $sc_template_lessons = array();

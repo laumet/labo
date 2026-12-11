@@ -171,3 +171,65 @@
 .school-schedule-status:empty {
 	display: none;
 }
+.school-schedule-classes {
+	display: flex;
+	flex: 1 1 20rem;
+	flex-wrap: wrap;
+	align-content: flex-end;
+	align-items: flex-end;
+	gap: 0.4rem;
+	min-width: 0;
+}
+.school-schedule-classes:empty {
+	display: none;
+}
+.school-schedule-class[aria-pressed="true"] {
+	border-color: #4b7ca8;
+	background: #e4edf6;
+	font-weight: 700;
+}
+.school-schedule-lesson-form {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	max-width: 40rem;
+	padding: 0.75rem;
+	border: 0.0625rem solid var(--second);
+	border-left: 0.3rem solid #4b7ca8;
+	border-radius: var(--pad);
+	background: var(--light);
+}
+.school-schedule-lesson-form[hidden] {
+	display: none;
+}
+.school-schedule-lesson-form h3,
+.school-schedule-lesson-form p {
+	margin: 0;
+}
+.school-schedule-lesson-form select[multiple] {
+	min-height: 6rem;
+}
+.school-schedule-lesson {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	padding: 0.35rem;
+	border: 0.0625rem solid var(--second);
+	border-radius: var(--pad);
+	background: var(--bg);
+	font-size: 0.9rem;
+}
+.school-schedule-lesson.is-from-class {
+	background: var(--light);
+	color: var(--second);
+}
+.school-schedule-lesson small {
+	font-style: italic;
+}
+.school-schedule-lesson button {
+	align-self: flex-start;
+	margin-top: 0.2rem;
+}
+.school-schedule-add-lesson {
+	width: 100%;
+}

@@ -329,7 +329,65 @@ function school_schedule_period_group_delete ($db, $site_id, $template_slot) {
 	}
 }
 
-function school_schedule_teacher_get ($db) {
+// the kind of a schedule posted (class, student, teacher), or null
+function school_schedule_posted_kind () {
+	$kind = isset($_POST['kind']) && is_string($_POST['kind']) ? $_POST['kind'] : '';
+	return in_array($kind, array('class', 'student', 'teacher'), true) ? $kind : null;
+}
+
+// ids posted as an array (name[]): an empty list when none, null when one is not a positive id
+function school_schedule_posted_ids ($name) {
+	if (!isset($_POST[$name])) {
+		return array();
+	}
+	if (!is_array($_POST[$name])) {
+		return null;
+	}
+	$ids = array();
+	foreach ($_POST[$name] as $value) {
+		if (!is_string($value) || !ctype_digit($value) || (int) $value < 1) {
+			return null;
+		}
+		$ids[] = (int) $value;
+	}
+	return array_values(array_unique($ids));
+}
+
+// the site must be one of the user's, the lists are those of the user on it
+function school_schedule_site_scope ($db, $site_id) {
+	$admin = school_schedule_has_role('sa');
+	$allowed_sites = array_map(function ($site) { return (int) $site['id']; }, school_schedule_sites($db, $admin));
+	if (!in_array($site_id, $allowed_sites, true)) {
+		school_schedule_fail('access');
+	}
+	return school_schedule_scope($db, $site_id, $admin);
+}
+
+// the schedule asked (class, student or teacher) with its lessons: the user must see it in the lists of the site
+function school_schedule_entity_context ($db, $site_id, $kind, $entity_id) {
+	$scope = school_schedule_site_scope($db, $site_id);
+	$list = $kind === 'class' ? $scope['classes'] : ($kind === 'student' ? $scope['students'] : $scope['teachers']);
+	if (!school_schedule_in_list($list, $entity_id)) {
+		school_schedule_fail('access');
+	}
+	return array(
+		'scope' => $scope,
+		'editable' => school_schedule_can_teach($db, true) && school_schedule_entity_editable($db, $kind, $entity_id, $scope),
+		'lessons' => school_schedule_lessons($db, $site_id, $kind, $entity_id)
+	);
+}
+
+// the lesson posted, linked directly to the schedule (the only ones it may change or remove), or a not found
+function school_schedule_direct_lesson (array $context, $lesson_id) {
+	foreach ($context['lessons'] as $lesson) {
+		if ($lesson['id'] === $lesson_id && $lesson['direct']) {
+			return $lesson;
+		}
+	}
+	school_schedule_fail('not_found');
+}
+
+function school_schedule_get ($db) {
 	if (!school_schedule_can_teach($db)) {
 		school_schedule_fail('access');
 	}
@@ -337,37 +395,182 @@ function school_schedule_teacher_get ($db) {
 	if ($site_id === null) {
 		school_schedule_fail('invalid');
 	}
-	$admin = school_schedule_has_role('sa');
-	$sites = school_schedule_sites($db, $admin);
-	$allowed_sites = array_map(function ($site) { return (int) $site['id']; }, $sites);
-	if (!in_array($site_id, $allowed_sites, true)) {
-		school_schedule_fail('access');
+	$kind = school_schedule_posted_kind();
+	if ($kind === null) {
+		school_schedule_reply(array('lists' => school_schedule_site_scope($db, $site_id)));
 	}
-	$students = school_schedule_students($db, $site_id, $admin);
-	$students = array_map(function ($student) {
-		return array('id' => (int) $student['id'], 'label' => trim($student['lastname'] . ' ' . $student['firstname']));
-	}, $students);
-	$child_id = school_schedule_optional_positive_id('child_id');
-	if ($child_id === false) {
+	$entity_id = school_schedule_positive_id('entity_id');
+	if ($entity_id === null) {
 		school_schedule_fail('invalid');
 	}
-	if ($child_id !== null && !school_schedule_child_allowed($db, $child_id, $site_id, $admin)) {
-		school_schedule_fail('access');
-	}
-	$d = $db->prepare('SELECT id, weekday, block_type, TIME_FORMAT(start_time, "%H:%i") AS start_time, TIME_FORMAT(end_time, "%H:%i") AS end_time
+	$context = school_schedule_entity_context($db, $site_id, $kind, $entity_id);
+	$d = $db->prepare('SELECT id, weekday, block_type, template_slot, TIME_FORMAT(start_time, "%H:%i") AS start_time, TIME_FORMAT(end_time, "%H:%i") AS end_time
 		FROM school_schedule_period WHERE site_id = :site_id AND logical_delete = 0 ORDER BY weekday, start_time, id');
 	$d->execute(array('site_id' => $site_id));
-	$periods = $d->fetchAll(PDO::FETCH_ASSOC);
+	$periods = array_map(function ($period) {
+		return array('id' => (int) $period['id'], 'weekday' => (int) $period['weekday'], 'block_type' => (string) $period['block_type'],
+			'template_slot' => (int) $period['template_slot'], 'start_time' => $period['start_time'], 'end_time' => $period['end_time']);
+	}, $d->fetchAll(PDO::FETCH_ASSOC));
 	$selected = array();
-	if ($child_id !== null) {
+	if ($kind === 'student') {
 		$d = $db->prepare('SELECT schedule.period_id
 			FROM school_child_schedule schedule
 			JOIN school_schedule_period period ON period.id = schedule.period_id AND period.site_id = :site_id AND period.logical_delete = 0 AND period.block_type = "lesson"
 			WHERE schedule.child_id = :child_id AND schedule.logical_delete = 0');
-		$d->execute(array('site_id' => $site_id, 'child_id' => $child_id));
+		$d->execute(array('site_id' => $site_id, 'child_id' => $entity_id));
 		$selected = array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN));
 	}
-	school_schedule_reply(array('students' => $students, 'periods' => $periods, 'selected' => $selected));
+	school_schedule_reply(array('lists' => $context['scope'], 'editable' => $context['editable'], 'periods' => $periods,
+		'lessons' => $context['lessons'], 'selected' => $selected));
+}
+
+// the lesson and its links in one transaction: the row, then the students and teachers (a link removed is a logical delete,
+// added again the same row comes back); each write with its audit line. The id of the lesson, or a ko- text.
+function school_schedule_lesson_write ($db, $lesson_id, array $values, array $student_ids, array $teacher_ids) {
+	$generator_id = school_schedule_module_id($db, 'school_schedule_teacher');
+	if ($generator_id === null) {
+		throw new RuntimeException('Schedule module is missing.');
+	}
+	$db->beginTransaction();
+	try {
+		$id = labo_save_related($db, 'school_lesson', $lesson_id, $values, $generator_id);
+		if (!is_int($id)) {
+			$db->rollBack();
+			labo_audit_release($db);
+			return $id;
+		}
+		$written = school_schedule_link_write($db, 'school_lesson_student', 'child_id', $id, $student_ids, $generator_id);
+		if ($written === true) {
+			$written = school_schedule_link_write($db, 'school_lesson_teacher', 'staff_id', $id, $teacher_ids, $generator_id);
+		}
+		if ($written !== true) {
+			$db->rollBack();
+			labo_audit_release($db);
+			return $written;
+		}
+		$db->commit();
+		labo_audit_release($db);
+		return $id;
+	} catch (Throwable $error) {
+		if ($db->inTransaction()) {
+			$db->rollBack();
+		}
+		labo_audit_release($db);
+		throw $error;
+	}
+}
+
+// links of a lesson (students or teachers): the ids wanted are linked, the others unlinked; true, or a ko- text
+function school_schedule_link_write ($db, $table, $column, $lesson_id, array $ids, $generator_id) {
+	$d = $db->prepare('SELECT id, ' . $column . ' AS target, logical_delete FROM ' . $table . ' WHERE lesson_id = :lesson_id');
+	$d->execute(array('lesson_id' => $lesson_id));
+	$rows = array();
+	foreach ($d->fetchAll(PDO::FETCH_ASSOC) as $row) {
+		$rows[(int) $row['target']] = $row;
+	}
+	foreach ($ids as $target) {
+		if (isset($rows[$target]) && (int) $rows[$target]['logical_delete'] === 0) {
+			continue;
+		}
+		$written = isset($rows[$target])
+			? labo_save_related($db, $table, (int) $rows[$target]['id'], array('logical_delete' => 0), $generator_id)
+			: labo_save_related($db, $table, null, array('lesson_id' => $lesson_id, $column => $target), $generator_id);
+		if (!is_int($written)) {
+			return $written;
+		}
+	}
+	foreach ($rows as $target => $row) {
+		if (!in_array($target, $ids, true) && (int) $row['logical_delete'] === 0) {
+			$written = labo_save_related($db, $table, (int) $row['id'], array('logical_delete' => 1), $generator_id);
+			if (!is_int($written)) {
+				return $written;
+			}
+		}
+	}
+	return true;
+}
+
+function school_schedule_lesson_save ($db) {
+	if (!school_schedule_can_teach($db, true)) {
+		school_schedule_fail('access');
+	}
+	$site_id = school_schedule_positive_id('site_id');
+	$kind = school_schedule_posted_kind();
+	$entity_id = school_schedule_positive_id('entity_id');
+	$lesson_id = school_schedule_optional_positive_id('lesson_id');
+	$period_id = school_schedule_positive_id('period_id');
+	$class_id = school_schedule_optional_positive_id('class_id');
+	$student_ids = school_schedule_posted_ids('student_ids');
+	$teacher_ids = school_schedule_posted_ids('teacher_ids');
+	$content = isset($_POST['content']) && is_string($_POST['content']) ? trim($_POST['content']) : '';
+	if ($site_id === null || $kind === null || $entity_id === null || $lesson_id === false || $period_id === null
+		|| $class_id === false || $student_ids === null || $teacher_ids === null || mb_strlen($content) > 255) {
+		school_schedule_fail('lesson');
+	}
+	$context = school_schedule_entity_context($db, $site_id, $kind, $entity_id);
+	if (!$context['editable']) {
+		school_schedule_fail('access');
+	}
+	$current = $lesson_id === null ? null : school_schedule_direct_lesson($context, $lesson_id);
+	$d = $db->prepare('SELECT id FROM school_schedule_period WHERE id = :id AND site_id = :site_id AND block_type = "lesson" AND logical_delete = 0');
+	$d->execute(array('id' => $period_id, 'site_id' => $site_id));
+	if (!$d->fetchColumn()) {
+		school_schedule_fail('not_found');
+	}
+	if ($class_id !== null && !school_schedule_in_list($context['scope']['classes'], $class_id)) {
+		school_schedule_fail('not_found');
+	}
+	// a student or teacher already linked to the lesson stays allowed (it may be outside the lists of the user)
+	$current_students = $current === null ? array() : array_column($current['students'], 'id');
+	$current_teachers = $current === null ? array() : array_column($current['teachers'], 'id');
+	foreach ($student_ids as $child) {
+		if (!in_array($child, $current_students, true) && !school_schedule_in_list($context['scope']['students'], $child)) {
+			school_schedule_fail('access');
+		}
+	}
+	foreach ($teacher_ids as $staff) {
+		if (!in_array($staff, $current_teachers, true) && !school_schedule_in_list($context['scope']['teachers'], $staff)) {
+			school_schedule_fail('access');
+		}
+	}
+	// the lesson stays in the schedule it was saved from
+	$linked = $kind === 'class' ? $class_id === $entity_id
+		: ($kind === 'student' ? in_array($entity_id, $student_ids, true) : in_array($entity_id, $teacher_ids, true));
+	if (!$linked) {
+		school_schedule_fail('lesson');
+	}
+	$written = school_schedule_lesson_write($db, $current === null ? null : $current['id'], array(
+		'period_id' => $period_id,
+		'class_id' => $class_id,
+		'content' => $content === '' ? null : $content
+	), $student_ids, $teacher_ids);
+	if (!is_int($written)) {
+		school_schedule_fail('save');
+	}
+	school_schedule_reply(array('saved' => true));
+}
+
+function school_schedule_lesson_delete ($db) {
+	if (!school_schedule_can_teach($db, true)) {
+		school_schedule_fail('access');
+	}
+	$site_id = school_schedule_positive_id('site_id');
+	$kind = school_schedule_posted_kind();
+	$entity_id = school_schedule_positive_id('entity_id');
+	$lesson_id = school_schedule_positive_id('lesson_id');
+	if ($site_id === null || $kind === null || $entity_id === null || $lesson_id === null) {
+		school_schedule_fail('lesson');
+	}
+	$context = school_schedule_entity_context($db, $site_id, $kind, $entity_id);
+	if (!$context['editable']) {
+		school_schedule_fail('access');
+	}
+	$current = school_schedule_direct_lesson($context, $lesson_id);
+	$written = school_schedule_save_row($db, 'school_lesson', $current['id'], array('logical_delete' => 1), 'school_schedule_teacher');
+	if (!is_int($written)) {
+		school_schedule_fail('save');
+	}
+	school_schedule_reply(array('deleted' => true));
 }
 
 function school_schedule_teacher_toggle ($db) {
@@ -449,8 +652,14 @@ switch (isset($_POST['plugin_job']) ? $_POST['plugin_job'] : '') {
 	case 'schedule_period_delete':
 		school_schedule_run('schedule_period_delete', function () use ($db) { school_schedule_period_delete($db); });
 		break;
-	case 'schedule_teacher_get':
-		school_schedule_run('schedule_teacher_get', function () use ($db) { school_schedule_teacher_get($db); });
+	case 'schedule_get':
+		school_schedule_run('schedule_get', function () use ($db) { school_schedule_get($db); });
+		break;
+	case 'schedule_lesson_save':
+		school_schedule_run('schedule_lesson_save', function () use ($db) { school_schedule_lesson_save($db); });
+		break;
+	case 'schedule_lesson_delete':
+		school_schedule_run('schedule_lesson_delete', function () use ($db) { school_schedule_lesson_delete($db); });
 		break;
 	case 'schedule_teacher_toggle':
 		school_schedule_run('schedule_teacher_toggle', function () use ($db) { school_schedule_teacher_toggle($db); });

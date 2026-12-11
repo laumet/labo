@@ -156,6 +156,177 @@ function school_schedule_child_allowed ($db, $child_id, $site_id, $admin) {
 	return false;
 }
 
+// the lessons of a site: one lesson = one period, a text, a class (optional), students and teachers. A schedule is the one
+// of a class, a student or a teacher: the lessons linked to it (direct), and for a student or a teacher the lessons of
+// their class of the current year (not direct: read only from here, edited on the schedule of the class).
+// Rights: the super-admin edits every schedule; a teacher (te) the schedule of their own, of a class they are assigned
+// to, and of a student of their classes (school_schedule_entity_editable).
+function school_schedule_self_staff_id ($db) {
+	if (!isset($_SESSION['user']['id'])) {
+		return null;
+	}
+	$d = $db->prepare('SELECT sc_staff.id FROM school_staff sc_staff
+		JOIN person sc_person ON sc_person.id = sc_staff.person_id AND sc_person.user_id = :user_id AND sc_person.logical_delete = 0
+		WHERE sc_staff.logical_delete = 0 LIMIT 1');
+	$d->execute(array('user_id' => (int) $_SESSION['user']['id']));
+	$id = $d->fetchColumn();
+	return $id === false ? null : (int) $id;
+}
+
+// id and label ("LAST First") of persons rows (id, firstname, lastname)
+function school_schedule_labels (array $rows) {
+	return array_map(function ($row) {
+		return array('id' => (int) $row['id'], 'label' => trim($row['lastname'] . ' ' . $row['firstname']));
+	}, $rows);
+}
+
+function school_schedule_classes ($db, $site_id) {
+	$d = $db->prepare('SELECT sc_class.id, sc_class.name FROM school_class sc_class
+		JOIN school_year sc_year ON sc_year.id = sc_class.year_id AND sc_year.logical_delete = 0 AND sc_year.is_current = 1
+		WHERE sc_class.site_id = :site_id AND sc_class.logical_delete = 0
+		ORDER BY sc_class.name, sc_class.id');
+	$d->execute(array('site_id' => $site_id));
+	return array_map(function ($class) {
+		return array('id' => (int) $class['id'], 'name' => (string) $class['name']);
+	}, $d->fetchAll(PDO::FETCH_ASSOC));
+}
+
+// staff with a class of the site this year, and the logged-in user
+function school_schedule_teachers ($db, $site_id) {
+	$d = $db->prepare('SELECT DISTINCT sc_staff.id, sc_person.firstname, sc_person.lastname
+		FROM school_staff sc_staff
+		JOIN person sc_person ON sc_person.id = sc_staff.person_id AND sc_person.logical_delete = 0 AND sc_person.erased_on IS NULL
+		WHERE sc_staff.logical_delete = 0 AND (sc_staff.id IN (
+				SELECT a.staff_id FROM school_assignment a
+				JOIN school_class sc_class ON sc_class.id = a.class_id AND sc_class.logical_delete = 0 AND sc_class.site_id = :site_id
+				JOIN school_year sc_year ON sc_year.id = sc_class.year_id AND sc_year.logical_delete = 0 AND sc_year.is_current = 1
+				WHERE a.logical_delete = 0)
+			OR sc_person.user_id = :user_id)
+		ORDER BY sc_person.lastname, sc_person.firstname, sc_staff.id');
+	$d->execute(array('site_id' => $site_id, 'user_id' => isset($_SESSION['user']['id']) ? (int) $_SESSION['user']['id'] : 0));
+	return school_schedule_labels($d->fetchAll(PDO::FETCH_ASSOC));
+}
+
+// classes of the current year a teacher is assigned to
+function school_schedule_staff_class_ids ($db, $staff_id) {
+	if ($staff_id === null) {
+		return array();
+	}
+	$d = $db->prepare('SELECT DISTINCT a.class_id FROM school_assignment a
+		JOIN school_class sc_class ON sc_class.id = a.class_id AND sc_class.logical_delete = 0
+		JOIN school_year sc_year ON sc_year.id = sc_class.year_id AND sc_year.logical_delete = 0 AND sc_year.is_current = 1
+		WHERE a.staff_id = :staff_id AND a.logical_delete = 0');
+	$d->execute(array('staff_id' => $staff_id));
+	return array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN));
+}
+
+// classes of the current year a student is enrolled in
+function school_schedule_child_class_ids ($db, $child_id) {
+	$d = $db->prepare('SELECT DISTINCT sc_enrolment.class_id FROM school_enrolment sc_enrolment
+		JOIN school_class sc_class ON sc_class.id = sc_enrolment.class_id AND sc_class.logical_delete = 0
+		JOIN school_year sc_year ON sc_year.id = sc_class.year_id AND sc_year.logical_delete = 0 AND sc_year.is_current = 1
+		WHERE sc_enrolment.child_id = :child_id AND sc_enrolment.logical_delete = 0');
+	$d->execute(array('child_id' => $child_id));
+	return array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN));
+}
+
+// the lists a user sees on a site: classes, students (the students of their classes), teachers
+function school_schedule_scope ($db, $site_id, $admin) {
+	return array(
+		'classes' => school_schedule_classes($db, $site_id),
+		'students' => school_schedule_labels(school_schedule_students($db, $site_id, $admin)),
+		'teachers' => school_schedule_teachers($db, $site_id)
+	);
+}
+
+function school_schedule_in_list (array $list, $id) {
+	foreach ($list as $item) {
+		if ((int) $item['id'] === (int) $id) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// the logged-in user may change the schedule of this class, student or teacher (the lists are those of the scope)
+function school_schedule_entity_editable ($db, $kind, $entity_id, array $scope) {
+	if (school_schedule_has_role('sa')) {
+		return true;
+	}
+	$self = school_schedule_self_staff_id($db);
+	if ($kind === 'teacher') {
+		return $self === $entity_id;
+	}
+	if ($kind === 'class') {
+		return in_array($entity_id, school_schedule_staff_class_ids($db, $self), true);
+	}
+	return school_schedule_in_list($scope['students'], $entity_id);
+}
+
+// lessons of the site seen from a schedule: each with its class (or null), students, teachers, and direct (linked to the
+// schedule itself, editable there) or not (the lesson of the class of a student or a teacher, read only)
+function school_schedule_lessons ($db, $site_id, $kind, $entity_id) {
+	$d = $db->prepare('SELECT sc_lesson.id, sc_lesson.period_id, sc_lesson.content, sc_class.id AS class_id, sc_class.name AS class_name
+		FROM school_lesson sc_lesson
+		JOIN school_schedule_period sc_period ON sc_period.id = sc_lesson.period_id AND sc_period.site_id = :site_id AND sc_period.logical_delete = 0
+		LEFT JOIN school_class sc_class ON sc_class.id = sc_lesson.class_id AND sc_class.logical_delete = 0
+		WHERE sc_lesson.logical_delete = 0
+		ORDER BY sc_period.weekday, sc_period.start_time, sc_lesson.id');
+	$d->execute(array('site_id' => $site_id));
+	$lessons = array();
+	foreach ($d->fetchAll(PDO::FETCH_ASSOC) as $row) {
+		$lessons[(int) $row['id']] = array(
+			'id' => (int) $row['id'],
+			'period_id' => (int) $row['period_id'],
+			'content' => (string) $row['content'],
+			'class' => $row['class_id'] === null ? null : array('id' => (int) $row['class_id'], 'name' => (string) $row['class_name']),
+			'students' => array(),
+			'teachers' => array(),
+			'direct' => false
+		);
+	}
+	// the links of the lessons of the site (a link to a lesson of another site is not in $lessons)
+	$links = array(
+		'students' => 'SELECT sc_link.lesson_id, sc_child.id, sc_person.firstname, sc_person.lastname
+			FROM school_lesson_student sc_link
+			JOIN school_lesson sc_lesson ON sc_lesson.id = sc_link.lesson_id AND sc_lesson.logical_delete = 0
+			JOIN school_child sc_child ON sc_child.id = sc_link.child_id AND sc_child.logical_delete = 0
+			JOIN person sc_person ON sc_person.id = sc_child.person_id AND sc_person.logical_delete = 0
+			WHERE sc_link.logical_delete = 0
+			ORDER BY sc_person.lastname, sc_person.firstname, sc_child.id',
+		'teachers' => 'SELECT sc_link.lesson_id, sc_staff.id, sc_person.firstname, sc_person.lastname
+			FROM school_lesson_teacher sc_link
+			JOIN school_lesson sc_lesson ON sc_lesson.id = sc_link.lesson_id AND sc_lesson.logical_delete = 0
+			JOIN school_staff sc_staff ON sc_staff.id = sc_link.staff_id AND sc_staff.logical_delete = 0
+			JOIN person sc_person ON sc_person.id = sc_staff.person_id AND sc_person.logical_delete = 0
+			WHERE sc_link.logical_delete = 0
+			ORDER BY sc_person.lastname, sc_person.firstname, sc_staff.id'
+	);
+	foreach ($links as $name => $sql) {
+		foreach ($db->query($sql)->fetchAll(PDO::FETCH_ASSOC) as $row) {
+			if (isset($lessons[(int) $row['lesson_id']])) {
+				$lessons[(int) $row['lesson_id']][$name][] = school_schedule_labels(array($row))[0];
+			}
+		}
+	}
+	$own = $kind === 'student' ? school_schedule_child_class_ids($db, $entity_id)
+		: ($kind === 'teacher' ? school_schedule_staff_class_ids($db, $entity_id) : array());
+	$shown = array();
+	foreach ($lessons as $lesson) {
+		$class_id = $lesson['class'] === null ? null : $lesson['class']['id'];
+		if ($kind === 'class') {
+			$direct = $class_id === (int) $entity_id;
+		} else {
+			$direct = in_array((int) $entity_id, array_column($lesson[$kind === 'student' ? 'students' : 'teachers'], 'id'), true);
+		}
+		if ($direct || ($class_id !== null && in_array($class_id, $own, true))) {
+			$lesson['direct'] = $direct;
+			$shown[] = $lesson;
+		}
+	}
+	return $shown;
+}
+
 function school_schedule_render_assets () {
 	$css = file_get_contents(__DIR__ . '/schedule.css');
 	$js = file_get_contents(__DIR__ . '/schedule.js');
