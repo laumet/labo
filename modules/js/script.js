@@ -1159,6 +1159,8 @@ function saveRow (toSaveButton) {
                     // the values saved are the new reference of the row; the other views of it on the screen
                     if (row.indexOf('new_row') == -1 && rowElement) { labRowCommit(rowElement); }
                     labRefreshOtherViews(req ? req.getResponseHeader('X-Labo-Modules') : null, toSaveButton);
+                    // saved, but not a row of the date of the content (e.g. a child who arrives next year): shown from its date
+                    if (req && req.getResponseHeader('X-Labo-Other-Date')) { throwMessage(labT('view_date.other_date')); }
                 }
                 if (r.indexOf('ko-duplicates|') === 0) {
                     // a new row that looks like existing rows (modules/inc/duplicates.php): saved only if confirmed
@@ -1227,7 +1229,13 @@ function saveRow (toSaveButton) {
                         let afterNew = savedSplash && savedSplash.labRes ? window[savedSplash.labRes.after_new] : null;
                         let savedModule = toSaveButton.closest('module');
                         let newId = req ? req.getResponseHeader('X-Labo-Row') : null;
-                        if (typeof afterNew == 'function' && newId && savedModule && savedModule.getAttribute('key') == 'module_' + savedSplash.labRes.module) {
+                        let otherDate = req ? req.getResponseHeader('X-Labo-Other-Date') : null;
+                        if (otherDate && savedSplash != null && savedSplash.labRes && savedSplash.labRes.add) {
+                            // page opened to add a row, the row is of another date: nothing more to show at this date
+                            toSaveButton.setAttribute('not', '');
+                            checkGlobalSaving();
+                            labModuleSplashClose(savedSplash);
+                        } else if (typeof afterNew == 'function' && newId && savedModule && savedModule.getAttribute('key') == 'module_' + savedSplash.labRes.module) {
                             toSaveButton.setAttribute('not', '');
                             checkGlobalSaving();
                             afterNew(savedSplash, newId);

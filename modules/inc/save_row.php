@@ -72,7 +72,7 @@ if (strpos($_POST['row_id'], 'new_row') === false) {
 	if (!$check_row) {
 		exit ('ko-request_not_valid (save_row 3)');
 	}
-	if (!labo_row_in_scope($db, $generator, $_POST['row_id'])) {
+	if (!labo_row_in_scope($db, $generator, $_POST['row_id'], true)) {
 		labo_row_scope_refused($generator, $_POST['row_id'], 'update');
 	}
 	$update = true;
@@ -274,7 +274,7 @@ if (is_countable($inputs) && count($inputs) > 0) {
 				exit(is_string($after_write) && strpos($after_write, 'ko-') === 0 ? $after_write : 'ko-fail_writing_in_db');
 			}
 		}
-		if (!labo_row_in_scope($db, $generator, $written_id)) {
+		if (!labo_row_in_scope($db, $generator, $written_id, true)) {
 			$db->rollBack();
 			labo_row_scope_refused($generator, $written_id, $update ? 'update out of the scope' : 'insert out of the scope');
 		}
@@ -298,6 +298,11 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		header('X-Labo-Modules: ' . implode(',', labo_modules_showing($db, labo_written_table())));
 		// id of the row written: a page splash opened to add a row (js/module_splash.js after_new) shows it after
 		header('X-Labo-Row: ' . (int) $written_id);
+		// the row is not one of the rows of the date of the content (e.g. a child who arrives next year): saved, the
+		// browser says it is shown from its date (js/script.js saveRow)
+		if (!labo_row_in_scope($db, $generator, $written_id)) {
+			header('X-Labo-Other-Date: 1');
+		}
 		// the security save of the row is no longer needed (modules/inc/drafts.php)
 		require_once __DIR__ . '/drafts.php';
 		if (isset($_SESSION['labo_drafts']) && is_array($_SESSION['labo_drafts'])) {

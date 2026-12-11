@@ -51,6 +51,11 @@ body {background: var(--bg); position:relative; height: 100%;}
 #bar_view_date .view_date_panel label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: bold; }
 #bar_view_date .view_date_input { padding: 0.35rem; font-size: 1rem; }
 #bar_view_date .view_date_today { padding: 0.35rem 0.8rem; color: var(--light); background: var(--second); border: 0; border-radius: 0.4rem; cursor: pointer; }
+#bar_view_date .view_date_steps { display: flex; gap: 0.4rem; }
+#bar_view_date .view_date_step { flex: 1 1 0; padding: 0.35rem 0.4rem; color: var(--dark); background: none; border: 1px solid var(--second); border-radius: 0.4rem; cursor: pointer; }
+#bar_view_date .view_date_step:hover, #bar_view_date .view_date_step:focus-visible { color: var(--light); background: var(--second); }
+#bar_view_date .view_date_step[data-step="-1"]::before { content: "‹ "; }
+#bar_view_date .view_date_step[data-step="1"]::after { content: " ›"; }
 #bar_view_date .view_date_help { margin: 0; font-size: 0.85rem; opacity: 0.8; }
 /* search of the top bar (js/search.js): a field on a screen, a magnifier opening the field under the bar on a phone */
 #bar_search { flex: 0 1 14rem; min-width: 8rem; position: relative; }

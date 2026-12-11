@@ -1,7 +1,9 @@
 // DATE OF THE CONTENT (top bar, modules/inc/top_bar.php #bar_view_date): the date the content is shown at, kept in the
 // server session (to_do = view_date, inc/basis_functions.php labo_view_date); every request after a change reads the
 // content of that date. Today: only the calendar; another day: the date in the button, a past day is read only
-// (red, "read only"), a future day can be edited. A change loads again the page and the splashes open.
+// (red, "read only"), a future day can be edited. A change loads again the page and the splashes open. Last / next
+// semester: the first day of the semester before / after the one of the date shown (semesters of the school year:
+// from 1 August and from 1 February).
 (function () {
     const box = document.getElementById('bar_view_date');
     if (box == null) { return; }
@@ -27,6 +29,20 @@
         box.classList.toggle('view_date_future', other && !readOnly);
         label.textContent = other ? format(date) + (readOnly ? ' · ' + labT('view_date.read_only') : '') : '';
         document.body.classList.toggle('view_date_read_only', readOnly);
+        stepTitles();
+    }
+
+    // first day of the semester of a date (Y-m-d), moved by step semesters
+    const SEMESTER_MONTHS = [2, 8];
+    function semester (date, step) {
+        let [y, m] = date.split('-').map(Number);
+        let start = m >= SEMESTER_MONTHS[1] ? SEMESTER_MONTHS[1] : (m >= SEMESTER_MONTHS[0] ? SEMESTER_MONTHS[0] : SEMESTER_MONTHS[1]);
+        if (m < SEMESTER_MONTHS[0]) { y--; }
+        let months = y * 12 + (start - 1) + step * 6;
+        return Math.floor(months / 12) + '-' + String(months % 12 + 1).padStart(2, '0') + '-01';
+    }
+    function stepTitles () {
+        box.querySelectorAll('.view_date_step').forEach(b => { b.title = format(semester(box.dataset.date, Number(b.dataset.step))); });
     }
 
     function open (yes) {
@@ -65,5 +81,6 @@
         if (e.key == 'Enter') { e.preventDefault(); take(); }
     });
     box.querySelector('.view_date_today').addEventListener('click', () => set(''));
+    box.querySelectorAll('.view_date_step').forEach(b => b.addEventListener('click', () => set(semester(box.dataset.date, Number(b.dataset.step)))));
     document.addEventListener('click', (e) => { if (!panel.hidden && !box.contains(e.target)) { open(false); } });
 })();

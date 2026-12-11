@@ -101,6 +101,9 @@ In the menu:
   engagements, adult referents, staff (arrival), qualifications (obtained),
   guardians (child at school), comments (written before the date); years,
   sites, functions and posts always shown. Classes opens on the year of the date.
+  A person or a row of another date can be added (VIEW_DATE_ALL=>): e.g. a
+  child who arrives next year, added today, is saved and shown from his entry
+  date; the search of the Classes page finds the children of the class's year.
 - Classes (classes): the classes of a school year (module school_classes,
   page_classes.php, classes_functions.php, classes.js); a class or "Add a
   class" opens three columns: identity (name, site and its address), the

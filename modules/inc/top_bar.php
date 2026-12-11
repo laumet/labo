@@ -50,6 +50,10 @@ $bar_view_date = labo_view_date();
 			</button>
 			<div class="view_date_panel" id="view_date_panel" hidden>
 				<label><span data-i18n="view_date.label"><?php echo labo_t('view_date.label'); ?></span> <input type="date" class="view_date_input" value="<?php echo $bar_view_date; ?>" min="1900-01-01" max="2199-12-31"></label>
+				<div class="view_date_steps">
+					<button type="button" class="view_date_step" data-step="-1" data-i18n="view_date.last_semester"><?php echo labo_t('view_date.last_semester'); ?></button>
+					<button type="button" class="view_date_step" data-step="1" data-i18n="view_date.next_semester"><?php echo labo_t('view_date.next_semester'); ?></button>
+				</div>
 				<button type="button" class="view_date_today" data-i18n="view_date.today"><?php echo labo_t('view_date.today'); ?></button>
 				<p class="view_date_help" data-i18n="view_date.help"><?php echo labo_t('view_date.help'); ?></p>
 			</div>

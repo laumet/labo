@@ -17,6 +17,12 @@ function stringToSession ($tab) {
             $tab[$k] = labo_view_date();
             continue;
         }
+        // "VIEW_DATE_ALL=>": 1 in the check of a write (modules/inc/row_scope.php), else 0: the rows of the module are those
+        // of the date, a row of another date can still be saved, e.g. ":va = 1 OR :vd BETWEEN ..." (readme)
+        if (is_string($v) && $v === 'VIEW_DATE_ALL=>') {
+            $tab[$k] = !empty($GLOBALS['labo_view_date_all']) ? 1 : 0;
+            continue;
+        }
         if (strpos($v, 'SESSION=>') !== false) {
             $session = explode('|', substr($v, 9));
             if (is_countable($session)) {
@@ -2017,7 +2023,7 @@ function defineRowContent ($row, $generator_index, $selector, $edit, $edit_by_ro
                 $new_f_v_t = [];
                 $check_null_exists = false;
                 foreach ($format_value['input']['request_values'] as $fv_k => $fv_v) {
-                    if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0 || $fv_v === 'VIEW_DATE=>') {
+                    if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0 || $fv_v === 'VIEW_DATE=>' || $fv_v === 'VIEW_DATE_ALL=>') {
                         $new_f_v_t[$fv_k] = $fv_v;
                     } else {
                         $new_f_v_t[$fv_k] = $row[$fv_v];
@@ -2166,7 +2172,7 @@ function defineEmptyRow ($generator_index, $generator_content = false)
                         $new_f_v_t = [];
                         $check_null_exists = false;
                         foreach ($format_value['input']['request_values'] as $fv_k => $fv_v) {
-                            if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0 || $fv_v === 'VIEW_DATE=>') {
+                            if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0 || $fv_v === 'VIEW_DATE=>' || $fv_v === 'VIEW_DATE_ALL=>') {
                                 $new_f_v_t[$fv_k] = $fv_v;
                             } else {
                                 $new_f_v_t[$fv_k] = null;

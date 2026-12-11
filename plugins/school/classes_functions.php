@@ -9,7 +9,8 @@
 // to create a class or add a member, delete to delete a class or remove a member. Writes: labo_save_related and
 // labo_audit_write (audit log and content history, with the module); a member removed is a logical delete, added again
 // the same row comes back (unique keys child + class, staff + class + function). Date of the content (labo_view_date):
-// the year of the date shown first, the children found are those at school on that date, a past date is read only.
+// the year of the date shown first, the children found are those at school during the year of the class (e.g. a child
+// who arrives next year, added to a class of next year while the content is of today), a past date is read only.
 
 const SCHOOL_CLASSES_MODULE = 'school_classes';
 const SCHOOL_CLASSES_SEARCH_LIMIT = 15;
@@ -171,14 +172,17 @@ function school_classes_search ($db, $kind, $q, array $class) {
 		return array();
 	}
 	$values['y'] = (int) $class['year_id'];
-	// children at school on the view date (entry and leaving dates)
-	$values['vd'] = labo_view_date();
+	// children at school during the year of the class (entry and leaving dates), e.g. those who arrive next year
+	$values['ys'] = (int) $class['year_id'];
+	$values['ye'] = (int) $class['year_id'];
 	$d = $db->prepare('SELECT ch.id, p.lastname, p.firstname,
 			(SELECT GROUP_CONCAT(c2.name ORDER BY c2.name SEPARATOR ", ") FROM school_enrolment e2 JOIN school_class c2 ON c2.id = e2.class_id AND c2.logical_delete = 0
 				WHERE e2.child_id = ch.id AND e2.logical_delete = 0 AND c2.year_id = :y) AS classes,
 			EXISTS (SELECT 1 FROM school_enrolment e WHERE e.child_id = ch.id AND e.class_id = :c AND e.logical_delete = 0) AS in_class
 		FROM school_child ch JOIN person p ON p.id = ch.person_id AND p.logical_delete = 0 AND p.erased_on IS NULL
-		WHERE ch.logical_delete = 0 AND :vd BETWEEN COALESCE(ch.entry_date, "1000-01-01") AND COALESCE(ch.leaving_date, "9999-12-31")
+		WHERE ch.logical_delete = 0
+			AND COALESCE(ch.entry_date, "1000-01-01") <= COALESCE((SELECT end_date FROM school_year WHERE id = :ye), "9999-12-31")
+			AND COALESCE(ch.leaving_date, "9999-12-31") >= COALESCE((SELECT start_date FROM school_year WHERE id = :ys), "1000-01-01")
 			AND ' . $where . ' ORDER BY p.lastname, p.firstname LIMIT ' . SCHOOL_CLASSES_SEARCH_LIMIT);
 	$d->execute($values);
 	return array_map(function ($r) {

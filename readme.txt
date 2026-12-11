@@ -786,15 +786,23 @@ Date of the content: the button next to "see as" (calendar, js/view_date.js)
 sets the date the content is shown at, for the session (to_do = view_date,
 labo_view_date in inc/basis_functions.php; today by default). A value
 "VIEW_DATE=>" of request_values is that date (Y-m-d); one placeholder per use
-(native prepares), e.g. the children at school on that date:
-	request_where   :vd BETWEEN COALESCE(tb.entry_date, '1000-01-01')
-	                AND COALESCE(tb.leaving_date, '9999-12-31')
-	request_values  {"vd": "VIEW_DATE=>"}
+(native prepares). "VIEW_DATE_ALL=>" is 1 only in the check of a write
+(modules/inc/row_scope.php), else 0: the module shows the rows of the date, a
+row of another date can still be saved (a child who arrives next year, added
+today), e.g. the children at school on that date:
+	request_where   (:va = 1 OR :vd BETWEEN COALESCE(tb.entry_date,
+	                '1000-01-01') AND COALESCE(tb.leaving_date, '9999-12-31'))
+	request_values  {"va": "VIEW_DATE_ALL=>", "vd": "VIEW_DATE=>"}
+Such a row saved: save_row.php sends X-Labo-Other-Date, the browser says it is
+saved and shown from its date (a page opened to add a person closes).
 A past date is read only: the modules have no edit, add or delete, save_row,
 delete_row and restore_row answer ko-view_date.refused, and labo_audit refuses
 the data writes (insert, update, delete, restore), so a plugin write is rolled
 back. Today and future dates can be edited (e.g. the next school year). The bar
 shows the date when it is not today (green: future, red: past, read only).
+The panel of the button also has "Last semester" and "Next semester": the first
+day of the semester before / after the one of the date shown (semesters from
+1 August and from 1 February, js/view_date.js SEMESTER_MONTHS).
 
 Columns per role
 ----------------

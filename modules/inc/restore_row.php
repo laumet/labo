@@ -16,7 +16,7 @@ $scope_generator = labo_scope_generator($db, $_POST['index']);
 if ($scope_generator === null) {
 	exit('ko-request_not_valid (restore_row scope)');
 }
-if (!labo_row_in_scope($db, $scope_generator, $_POST['row'])) {
+if (!labo_row_in_scope($db, $scope_generator, $_POST['row'], true)) {
 	labo_row_scope_refused($scope_generator, $_POST['row'], 'restore');
 }
 

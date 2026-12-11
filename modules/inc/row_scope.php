@@ -16,8 +16,10 @@ function labo_scope_generator ($db, $index) {
 	return $generator ?: null;
 }
 
-// SQL and values of the scope of a module for one row id (null: nothing to check, a plugin module)
-function labo_row_scope_query ($generator, $row_id) {
+// SQL and values of the scope of a module for one row id (null: nothing to check, a plugin module); $write: the check of
+// a write, "VIEW_DATE_ALL=>" is 1 (a row of another date than the date of the content can be written, e.g. a child who
+// arrives next year added today; never on a past date, read only)
+function labo_row_scope_query ($generator, $row_id, $write = false) {
 	$table = isset($generator['table_name']) ? (string) $generator['table_name'] : '';
 	if ($table === '' || strpos($table, '/plugins/') !== false) {
 		return null;
@@ -35,7 +37,9 @@ function labo_row_scope_query ($generator, $row_id) {
 		global $see_as;
 		$saved_see_as = isset($see_as) ? $see_as : null;
 		$see_as = null;
+		$GLOBALS['labo_view_date_all'] = $write && !labo_view_date_read_only();
 		$request_values = stringToSession($request_values);
+		$GLOBALS['labo_view_date_all'] = false;
 		$see_as = $saved_see_as;
 		// only the names used by this SQL (native prepares refuse a value without placeholder)
 		foreach ($request_values as $name => $value) {
@@ -48,9 +52,10 @@ function labo_row_scope_query ($generator, $row_id) {
 	return array('sql' => $sql, 'values' => $values);
 }
 
-// the row is in the scope of the module (true for a plugin module: its own files check it)
-function labo_row_in_scope ($db, $generator, $row_id) {
-	$query = labo_row_scope_query($generator, $row_id);
+// the row is in the scope of the module (true for a plugin module: its own files check it); $write: see
+// labo_row_scope_query
+function labo_row_in_scope ($db, $generator, $row_id, $write = false) {
+	$query = labo_row_scope_query($generator, $row_id, $write);
 	if ($query === null) {
 		return true;
 	}

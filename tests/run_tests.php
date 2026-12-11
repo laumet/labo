@@ -1263,7 +1263,17 @@ check('view date: writes refused on a past date (actions and audit)', strpos(fil
 	&& strpos(file_get_contents($root . '/inc/audit_functions.php'), "labo_view_date_read_only()") !== false);
 $vd_def = labo_plugin_definition('school', $root);
 check('view date: the school modules with dates follow it', count(array_filter($vd_def['rows'], function ($r) { return strpos((string) $r['request_values'], 'VIEW_DATE=>') !== false; })) === 13
-	&& strpos($vd_def['rows']['school_child']['request_where'], ':vd BETWEEN') === 0);
+	&& strpos($vd_def['rows']['school_child']['request_where'], '(:va = 1 OR :vd BETWEEN') === 0
+	&& json_decode($vd_def['rows']['school_child']['request_values'], true) === array('va' => 'VIEW_DATE_ALL=>', 'vd' => 'VIEW_DATE=>'));
+$GLOBALS['labo_view_date_all'] = false;
+$vd_read = stringToSession(array('va' => 'VIEW_DATE_ALL=>', 'vd' => 'VIEW_DATE=>'));
+$GLOBALS['labo_view_date_all'] = true;
+$vd_write = stringToSession(array('va' => 'VIEW_DATE_ALL=>'));
+$GLOBALS['labo_view_date_all'] = false;
+check('view date: "VIEW_DATE_ALL=>" 0 to read, 1 in the check of a write (a row of another date can be saved)', $vd_read === array('va' => 0, 'vd' => date('Y-m-d')) && $vd_write === array('va' => 1)
+	&& strpos(file_get_contents($root . '/modules/inc/row_scope.php'), "\$GLOBALS['labo_view_date_all'] = \$write && !labo_view_date_read_only();") !== false
+	&& strpos(file_get_contents($root . '/modules/inc/save_row.php'), "labo_row_in_scope(\$db, \$generator, \$written_id, true)") !== false
+	&& strpos(file_get_contents($root . '/modules/inc/save_row.php'), "header('X-Labo-Other-Date: 1');") !== false);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";
