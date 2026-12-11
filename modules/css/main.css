@@ -38,6 +38,20 @@ body {background: var(--bg); position:relative; height: 100%;}
 .bar_scroll:hover { background: rgba(103, 174, 170, 0.2); }
 #bar_modules_box.more_left .bar_scroll_left, #bar_modules_box.more_right .bar_scroll_right { display: block; }
 #bar_see_as, #labo_bar .lang_switcher, #bar_exit { flex: 0 0 auto; }
+/* date of the content (js/view_date.js): a calendar; another day: the date, green in the future, red in the past (read only) */
+#bar_view_date { position: relative; flex: 0 0 auto; }
+#bar_view_date .view_date_button { display: flex; align-items: center; gap: 0.35rem; height: 2rem; padding: 0 0.45rem; color: var(--bar-color); background: none; border: 1px solid transparent; border-radius: 0.4rem; cursor: pointer; font-weight: bold; white-space: nowrap; }
+#bar_view_date .view_date_button svg { width: 1.4rem; height: 1.4rem; flex: 0 0 auto; }
+#bar_view_date .view_date_button:hover, #bar_view_date .view_date_button[aria-expanded="true"] { border-color: var(--bar-color); }
+#bar_view_date.view_date_future .view_date_button { color: var(--light); background: var(--second); border-color: var(--second); }
+#bar_view_date.view_date_past .view_date_button { color: #fff; background: #b3261e; border-color: #b3261e; }
+#bar_view_date .view_date_panel { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 31; display: flex; flex-direction: column; gap: 0.6rem; width: 16rem; padding: 0.8rem;
+  background: var(--light); color: var(--dark); border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.3) 0 6px 18px; }
+#bar_view_date .view_date_panel[hidden] { display: none; }
+#bar_view_date .view_date_panel label { display: flex; flex-direction: column; gap: 0.3rem; font-weight: bold; }
+#bar_view_date .view_date_input { padding: 0.35rem; font-size: 1rem; }
+#bar_view_date .view_date_today { padding: 0.35rem 0.8rem; color: var(--light); background: var(--second); border: 0; border-radius: 0.4rem; cursor: pointer; }
+#bar_view_date .view_date_help { margin: 0; font-size: 0.85rem; opacity: 0.8; }
 /* search of the top bar (js/search.js): a field on a screen, a magnifier opening the field under the bar on a phone */
 #bar_search { flex: 0 1 14rem; min-width: 8rem; position: relative; }
 #bar_search_open { display: none; }
@@ -491,6 +505,8 @@ row.highlighted {background-color : var(--main);}
     border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.3) 0 6px 18px; }
   #labo_bar.settings_open #bar_settings_panel { display: flex; }
   #bar_see_as:empty { display: none; }
+  #bar_view_date .view_date_panel { position: static; width: auto; margin-top: 0.4rem; box-shadow: none; padding: 0; }
+  #bar_view_date .view_date_button { width: 100%; min-height: 2.75rem; color: var(--dark); border-color: var(--dark); }
   #bar_see_as select { width: 100%; max-width: none; min-height: 2.75rem; font-size: 1rem; }
   #labo_bar .lang_switcher { display: flex; gap: 0.5rem; }
   #labo_bar .lang_switcher .lang_box { flex: 1 1 0; min-height: 2.75rem; font-size: 1rem; }

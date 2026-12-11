@@ -782,6 +782,20 @@ The writes follow (same request_where). "ROLE=>" also works in the
 request_values of an input (db_selector...). A "see as" preview uses the roles
 of the user previewed; the writes, the roles of the logged-in user.
 
+Date of the content: the button next to "see as" (calendar, js/view_date.js)
+sets the date the content is shown at, for the session (to_do = view_date,
+labo_view_date in inc/basis_functions.php; today by default). A value
+"VIEW_DATE=>" of request_values is that date (Y-m-d); one placeholder per use
+(native prepares), e.g. the children at school on that date:
+	request_where   :vd BETWEEN COALESCE(tb.entry_date, '1000-01-01')
+	                AND COALESCE(tb.leaving_date, '9999-12-31')
+	request_values  {"vd": "VIEW_DATE=>"}
+A past date is read only: the modules have no edit, add or delete, save_row,
+delete_row and restore_row answer ko-view_date.refused, and labo_audit refuses
+the data writes (insert, update, delete, restore), so a plugin write is rolled
+back. Today and future dates can be edited (e.g. the next school year). The bar
+shows the date when it is not today (green: future, red: past, read only).
+
 Columns per role
 ----------------
 

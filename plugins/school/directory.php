@@ -109,7 +109,8 @@ function labo_school_new_person ($db, $box) {
 	}
 	$cache = array();
 	$g = labo_school_dir_module($db, $plans[$box][0], $cache);
-	if ($g === null || empty($_SESSION['authorized'][(int) $g['id']]['can_add'])) {
+	// a past view date is read only (inc/basis_functions.php labo_view_date)
+	if ($g === null || empty($_SESSION['authorized'][(int) $g['id']]['can_add']) || labo_view_date_read_only()) {
 		return null;
 	}
 	$index = labo_search_menu_index($g['id']);
@@ -125,6 +126,6 @@ function labo_school_new_person ($db, $box) {
 		}
 	}
 	$labels = array('students' => 'school.dir_new_student', 'team' => 'school.dir_new_team', 'externs' => 'school.dir_new_extern');
-	return array('label' => labo_t($labels[$box]), 'detail' => '', 'index' => $index, 'module' => (int) $g['id'],
+	return array('label' => html_entity_decode(labo_t($labels[$box]), ENT_QUOTES, 'UTF-8'), 'detail' => '', 'index' => $index, 'module' => (int) $g['id'],
 		'filters' => (object) $filters, 'add' => true, 'after_new' => 'schoolNewPersonSaved', 'box' => $box);
 }

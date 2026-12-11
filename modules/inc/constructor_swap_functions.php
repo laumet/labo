@@ -11,6 +11,12 @@ function stringToSession ($tab) {
             $tab[$k] = in_array(substr($v, 6), labo_view_roles(), true) ? 1 : 0;
             continue;
         }
+        // "VIEW_DATE=>": the date the content is shown at (Y-m-d, today by default, labo_view_date); one placeholder per
+        // use, e.g. request_where ":d BETWEEN COALESCE(tb.entry_date, '1000-01-01') AND COALESCE(tb.leaving_date, '9999-12-31')"
+        if (is_string($v) && $v === 'VIEW_DATE=>') {
+            $tab[$k] = labo_view_date();
+            continue;
+        }
         if (strpos($v, 'SESSION=>') !== false) {
             $session = explode('|', substr($v, 9));
             if (is_countable($session)) {
@@ -936,6 +942,12 @@ function labo_apply_module_rights ($selector) {
     $selector['can_edit'] = $rights['can_edit'];
     $selector['can_add'] = $rights['can_add'];
     $selector['can_delete'] = $rights['can_delete'];
+    // a past view date: read only (inc/basis_functions.php labo_view_date_read_only)
+    if (labo_view_date_read_only()) {
+        $selector['can_edit'] = 0;
+        $selector['can_add'] = 0;
+        $selector['can_delete'] = 0;
+    }
     return $selector;
 }
 
@@ -1246,6 +1258,13 @@ function defineRow ($generator_index, $id_row) {
     }
     
     $delete = $selector['can_delete'];
+
+    // a past view date: read only (single_generator_per_page too)
+    if (labo_view_date_read_only()) {
+        $edit = false;
+        $add = false;
+        $delete = 0;
+    }
     
     $refresh = false;
     if ($selector['can_refresh'] === 1) {
@@ -1370,6 +1389,13 @@ function defineContent($generator_index) {
     }
     
     $delete = $selector['can_delete'];
+
+    // a past view date: read only (single_generator_per_page too)
+    if (labo_view_date_read_only()) {
+        $edit = false;
+        $add = false;
+        $delete = 0;
+    }
     
     $refresh = false;
     if ($selector['can_refresh'] === 1) {
@@ -1991,7 +2017,7 @@ function defineRowContent ($row, $generator_index, $selector, $edit, $edit_by_ro
                 $new_f_v_t = [];
                 $check_null_exists = false;
                 foreach ($format_value['input']['request_values'] as $fv_k => $fv_v) {
-                    if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0) {
+                    if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0 || $fv_v === 'VIEW_DATE=>') {
                         $new_f_v_t[$fv_k] = $fv_v;
                     } else {
                         $new_f_v_t[$fv_k] = $row[$fv_v];
@@ -2140,7 +2166,7 @@ function defineEmptyRow ($generator_index, $generator_content = false)
                         $new_f_v_t = [];
                         $check_null_exists = false;
                         foreach ($format_value['input']['request_values'] as $fv_k => $fv_v) {
-                            if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0) {
+                            if (strpos($fv_v, 'SESSION=>') !== false || strpos($fv_v, 'ROLE=>') === 0 || $fv_v === 'VIEW_DATE=>') {
                                 $new_f_v_t[$fv_k] = $fv_v;
                             } else {
                                 $new_f_v_t[$fv_k] = null;

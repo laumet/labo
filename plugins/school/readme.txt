@@ -95,6 +95,19 @@ give the other roles theirs on the page "Modules and rights". A page already
 there (same slug) is kept as it is.
 In the menu:
 - Persons (persons): the directory of the persons (module school_persons);
+- Date of the content (button next to "see as"): every school module follows
+  it (request_where with "VIEW_DATE=>"): children by entry / leaving date,
+  classes, enrolments and assignments by the dates of the school year,
+  engagements, adult referents, staff (arrival), qualifications (obtained),
+  guardians (child at school), comments (written before the date); years,
+  sites, functions and posts always shown. Classes opens on the year of the date.
+- Classes (classes): the classes of a school year (module school_classes,
+  page_classes.php, classes_functions.php, classes.js); a class or "Add a
+  class" opens three columns: identity (name, site and its address), the
+  educational team (school_assignment, with the function) and the children
+  (school_enrolment), each with a search field in its title to add someone.
+  Rights of the module: edit (name, site, function), add (class, member),
+  delete (class without members, member removed = logical delete);
 - School settings (school_settings): years, sites, classes, functions,
   posts, enrolments, and the plain modules children, staff (the guardians
   are edited on the page of each pupil, module school_student_guardians).

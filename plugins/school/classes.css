@@ -1,0 +1,48 @@
+/* CLASSES, plugin school (page_classes.php, classes.js) */
+.school_classes { display: flex; flex-direction: column; gap: 1rem; max-width: 110rem; }
+.school_classes_bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.school_classes_bar select { padding: 0.3rem; font-size: 1rem; }
+.school_classes button.school_classes_new, .school_classes_save, .school_classes_delete { padding: 0.4rem 0.9rem; border: 1px solid var(--second); border-radius: var(--pad); background: var(--second); color: var(--light); font-size: 1rem; cursor: pointer; }
+.school_classes_delete { background: var(--light) !important; color: var(--dark) !important; }
+.school_classes button:disabled { opacity: 0.45; cursor: default; }
+.school_classes_list { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem; }
+.school_classes_tile { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.6rem 0.8rem; border: 1px solid var(--second); border-radius: var(--pad);
+	background: var(--light); color: var(--dark); text-align: left; cursor: pointer; }
+.school_classes_tile strong { font-size: 1.15rem; }
+.school_classes_tile_site, .school_classes_tile_counts { font-size: 0.85rem; opacity: 0.8; }
+.school_classes_tile:hover, .school_classes_tile:focus-visible, .school_classes_tile.active { background: var(--second); color: var(--light); }
+.school_classes_none { margin: 0; }
+.school_classes_tool { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(18rem, 1.3fr) minmax(18rem, 1.3fr); gap: 1rem; align-items: start; }
+.school_classes_tool[hidden] { display: none; }
+@media (max-width: 1100px) { .school_classes_tool { grid-template-columns: 1fr; } }
+.school_classes_col { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; padding: 0.8rem 1rem 1rem; border: 1px solid var(--second); border-radius: var(--pad); background: var(--bg); box-sizing: border-box; }
+.school_classes_head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 2.2rem; }
+.school_classes_head h3 { margin: 0; font-size: 1.2rem; }
+.school_classes_count:not(:empty) { display: inline-block; min-width: 1.4rem; padding: 0 0.4rem; border-radius: 1rem; background: var(--second); color: var(--light); font-size: 0.85rem; text-align: center; }
+.school_classes_field { display: flex; flex-direction: column; gap: 0.2rem; }
+.school_classes_field > span { font-size: 0.85rem; font-weight: bolder; }
+.school_classes_field input, .school_classes_field select { padding: 0.35rem; font-size: 1rem; box-sizing: border-box; width: 100%; }
+.school_classes_address { min-height: 1.3rem; margin: 0; }
+.school_classes_actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.school_classes_status { min-height: 1.2rem; margin: 0; font-size: 0.9rem; }
+.school_classes_search { position: relative; flex: 1 1 100%; }
+.school_classes_search input { width: 100%; padding: 0.35rem 0.5rem; font-size: 0.95rem; box-sizing: border-box; }
+.school_classes_results { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; max-height: 18rem; overflow: auto; margin-top: 2px; border: 1px solid var(--second); border-radius: var(--pad);
+	background: var(--light); box-shadow: rgba(0, 0, 0, 0.25) 0 6px 16px; }
+.school_classes_results[hidden] { display: none; }
+.school_classes_result { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0.4rem 0.6rem; border: none; border-bottom: 1px solid var(--bg); background: none; color: var(--dark); text-align: left; cursor: pointer; }
+.school_classes_result:hover:not(:disabled), .school_classes_result:focus-visible { background: var(--second); color: var(--light); }
+.school_classes_noresult { margin: 0; padding: 0.5rem 0.6rem; }
+.school_classes_person_detail { font-size: 0.8rem; opacity: 0.75; }
+.school_classes_people { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
+.school_classes_person { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.2rem 0.4rem; padding: 0.35rem 0.5rem; border-radius: var(--pad); background: var(--light); }
+.school_classes_person_name { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+.school_classes_person > .school_classes_person_detail { grid-column: 1 / -1; grid-row: 2; }
+.school_classes_function { grid-column: 2; max-width: 12rem; padding: 0.2rem; font-size: 0.9rem; }
+.school_classes_remove { grid-column: 3; grid-row: 1; width: 1.6rem; height: 1.6rem; padding: 0; border: none; border-radius: 50%; background: var(--bg); color: var(--dark); cursor: pointer; font-size: 1.1rem; line-height: 1; }
+.school_classes_remove::before { content: "×"; }
+.school_classes_remove:hover, .school_classes_remove:focus-visible { background: var(--second); color: var(--light); }
+.school_classes_empty { padding: 0.3rem 0.5rem; opacity: 0.7; }
+.school_classes_wait { display: none; margin: 0; opacity: 0.75; }
+.school_classes_members.waiting .school_classes_wait { display: block; }
+.school_classes_members.waiting .school_classes_people { display: none; }

@@ -567,3 +567,26 @@ function labo_data_mode () {
 function labo_page_mode () {
     return labo_data_mode() === 'page_with_modules';
 }
+
+// VIEW DATE: the date the content is shown at (button next to "see as", modules/js/view_date.js, to_do = view_date):
+// session labo_view_date (Y-m-d), today if none. Modules use it in request_where through the request value
+// "VIEW_DATE=>" (stringToSession). A past date is read only: no edit, add or delete in the modules
+// (labo_apply_module_rights, defineContent), the write actions refused (labo_actions.php) and no data write logged
+// (labo_audit refuses insert, update, delete and restore, so the write is rolled back)
+function labo_view_date_valid ($date) {
+    if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) {
+        return false;
+    }
+    $d = DateTime::createFromFormat('!Y-m-d', $date);
+    return $d !== false && $d->format('Y-m-d') === $date && $date >= '1900-01-01' && $date <= '2199-12-31';
+}
+
+function labo_view_date () {
+    $date = isset($_SESSION['labo_view_date']) ? $_SESSION['labo_view_date'] : '';
+    return labo_view_date_valid($date) ? $date : date('Y-m-d');
+}
+
+function labo_view_date_read_only () {
+    return labo_view_date() < date('Y-m-d');
+}
+

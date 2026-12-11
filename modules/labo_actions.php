@@ -25,7 +25,23 @@ if (!isset($_POST['to_do'])) {
 	exit('ko-to_do_not_set');
 }
 
+// a past view date is read only (inc/basis_functions.php labo_view_date)
+if (in_array($_POST['to_do'], array('save_row', 'delete_row', 'restore_row'), true) && labo_view_date_read_only()) {
+	exit('ko-view_date.refused');
+}
+
 switch ($_POST['to_do']) {
+	case 'view_date' :
+		// the date the content is shown at: date (Y-m-d), empty or today => today
+		$view_date = isset($_POST['date']) && is_string($_POST['date']) ? $_POST['date'] : '';
+		if ($view_date === '' || $view_date === date('Y-m-d')) {
+			unset($_SESSION['labo_view_date']);
+		} else if (labo_view_date_valid($view_date)) {
+			$_SESSION['labo_view_date'] = $view_date;
+		} else {
+			exit('ko-request_not_valid (view_date)');
+		}
+		exit('ok-' . json_encode(array('date' => labo_view_date(), 'today' => date('Y-m-d'), 'read_only' => labo_view_date_read_only())));
 	case 'get_content' :
 	case 'get_empty_row':
 	case 'get_row':

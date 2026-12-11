@@ -811,7 +811,11 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 2,
-            "can_filter": 1
+            "can_filter": 1,
+            "request_where": "EXISTS (SELECT 1 FROM school_year vy WHERE vy.id = tb.year_id AND :vd BETWEEN COALESCE(vy.start_date, '1000-01-01') AND COALESCE(vy.end_date, '9999-12-31'))",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_staff": {
             "text_id": "school_staff",
@@ -993,7 +997,11 @@
             "can_add": 1,
             "can_delete": 2,
             "can_filter": 1,
-            "request_from": "LEFT JOIN person p ON p.id = tb.person_id"
+            "request_from": "LEFT JOIN person p ON p.id = tb.person_id",
+            "request_where": "COALESCE(tb.arrival_date, '1000-01-01') <= :vd",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_qualification": {
             "text_id": "school_qualification",
@@ -1097,7 +1105,11 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 2,
-            "can_filter": 1
+            "can_filter": 1,
+            "request_where": "COALESCE(tb.obtained_on, '1000-01-01') <= :vd",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_position": {
             "text_id": "school_position",
@@ -1388,7 +1400,11 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 2,
-            "can_filter": 1
+            "can_filter": 1,
+            "request_where": ":vd BETWEEN COALESCE(tb.start_date, '1000-01-01') AND COALESCE(tb.end_date, '9999-12-31')",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_assignment": {
             "text_id": "school_assignment",
@@ -1453,7 +1469,11 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 2,
-            "can_filter": 1
+            "can_filter": 1,
+            "request_where": "EXISTS (SELECT 1 FROM school_class vc JOIN school_year vy ON vy.id = vc.year_id WHERE vc.id = tb.class_id AND :vd BETWEEN COALESCE(vy.start_date, '1000-01-01') AND COALESCE(vy.end_date, '9999-12-31'))",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_child": {
             "text_id": "school_child",
@@ -1511,7 +1531,11 @@
             "can_add": 1,
             "can_delete": 2,
             "can_filter": 1,
-            "request_from": "LEFT JOIN person p ON p.id = tb.person_id"
+            "request_from": "LEFT JOIN person p ON p.id = tb.person_id",
+            "request_where": ":vd BETWEEN COALESCE(tb.entry_date, '1000-01-01') AND COALESCE(tb.leaving_date, '9999-12-31')",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_enrolment": {
             "text_id": "school_enrolment",
@@ -1561,7 +1585,11 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 2,
-            "can_filter": 1
+            "can_filter": 1,
+            "request_where": "EXISTS (SELECT 1 FROM school_class vc JOIN school_year vy ON vy.id = vc.year_id WHERE vc.id = tb.class_id AND :vd BETWEEN COALESCE(vy.start_date, '1000-01-01') AND COALESCE(vy.end_date, '9999-12-31'))",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_guardian": {
             "text_id": "school_guardian",
@@ -1697,7 +1725,11 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 2,
-            "can_filter": 1
+            "can_filter": 1,
+            "request_where": "EXISTS (SELECT 1 FROM school_child vch WHERE vch.id = tb.child_id AND :vd BETWEEN COALESCE(vch.entry_date, '1000-01-01') AND COALESCE(vch.leaving_date, '9999-12-31'))",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_child_staff": {
             "text_id": "school_child_staff",
@@ -1784,7 +1816,11 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 2,
-            "can_filter": 1
+            "can_filter": 1,
+            "request_where": ":vd BETWEEN COALESCE(tb.from_date, '1000-01-01') AND COALESCE(tb.until_date, '9999-12-31')",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_student_identity": {
             "text_id": "school_student_identity",
@@ -2008,7 +2044,10 @@
             "can_delete": 0,
             "can_filter": 1,
             "request_from": "INNER JOIN school_child c ON c.person_id = tb.id AND c.logical_delete = 0",
-            "request_where": "tb.erased_on IS NULL"
+            "request_where": "tb.erased_on IS NULL AND :vd BETWEEN COALESCE(c.entry_date, '1000-01-01') AND COALESCE(c.leaving_date, '9999-12-31')",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_student_guardians": {
             "text_id": "school_student_guardians",
@@ -2269,7 +2308,11 @@
             "can_delete": 2,
             "can_filter": 1,
             "request_from": "LEFT JOIN person p ON p.id = tb.person_id",
-            "save_include": "school:student_guardian"
+            "save_include": "school:student_guardian",
+            "request_where": "EXISTS (SELECT 1 FROM school_child vch WHERE vch.id = tb.child_id AND :vd BETWEEN COALESCE(vch.entry_date, '1000-01-01') AND COALESCE(vch.leaving_date, '9999-12-31'))",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_student_comments": {
             "text_id": "school_student_comments",
@@ -2342,7 +2385,11 @@
             "can_delete": 0,
             "can_filter": 1,
             "request_from": "LEFT JOIN users u ON u.id = tb.author_user_id",
-            "save_include": "school:student_comment"
+            "save_include": "school:student_comment",
+            "request_where": "tb.creation_date < DATE_ADD(:vd, INTERVAL 1 DAY)",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_team_identity": {
             "text_id": "school_team_identity",
@@ -2749,7 +2796,10 @@
             "can_delete": 0,
             "can_filter": 1,
             "request_from": "INNER JOIN school_staff s ON s.person_id = tb.id AND s.logical_delete = 0",
-            "request_where": "tb.erased_on IS NULL"
+            "request_where": "tb.erased_on IS NULL AND COALESCE(s.arrival_date, '1000-01-01') <= :vd",
+            "request_values": {
+                "vd": "VIEW_DATE=>"
+            }
         },
         "school_persons": {
             "text_id": "school_persons",
@@ -2757,6 +2807,15 @@
             "icon": "person",
             "file_include": "school:persons",
             "user_type": "sa"
+        },
+        "school_classes": {
+            "text_id": "school_classes",
+            "title": "{\"en\":\"Classes\",\"fr\":\"Classes\",\"de\":\"Klassen\"}",
+            "file_include": "school:classes",
+            "user_type": "sa",
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 1
         }
     },
     "pages": {
@@ -2770,6 +2829,17 @@
             "tab_order": 10,
             "modules": [
                 "school_persons"
+            ]
+        },
+        "classes": {
+            "title": {
+                "en": "Classes",
+                "fr": "Classes",
+                "de": "Klassen"
+            },
+            "tab_order": 15,
+            "modules": [
+                "school_classes"
             ]
         },
         "students": {

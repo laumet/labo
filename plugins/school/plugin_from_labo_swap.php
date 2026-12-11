@@ -7,6 +7,13 @@
 //                             labo_school_new_person), if the user can add a row to its module
 require_once __DIR__ . '/directory.php';
 
+// page Classes (classes_functions.php): plugin_job = classes_list, classes_get, classes_save, classes_delete,
+// classes_search, classes_member_add, classes_member_function, classes_member_remove
+if (isset($_POST['plugin_job']) && is_string($_POST['plugin_job']) && strpos($_POST['plugin_job'], 'classes_') === 0) {
+	require_once __DIR__ . '/classes_functions.php';
+	school_classes_job($db, $_POST['plugin_job']);
+}
+
 switch (isset($_POST['plugin_job']) ? $_POST['plugin_job'] : '') {
 	case 'open_person':
 		$sd_person = isset($_POST['person']) && is_string($_POST['person']) && ctype_digit($_POST['person']) ? (int) $_POST['person'] : 0;

@@ -845,7 +845,7 @@ check('person: no longer in the core', !is_file($root . '/inc/person_functions.p
 
 $sc_tables = array_keys($pe_def['tables']);
 check('school: 15 tables, 19 modules (one for each table, Identity of the students and of the team, guardians and comments of the page Students, directory of the persons), 5 pages',
-	count($sc_tables) === 15 && count($pe_def['rows']) === 19 && count($pe_def['pages']) === 5
+	count($sc_tables) === 15 && count($pe_def['rows']) === 20 && count($pe_def['pages']) === 6
 	&& count(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === 0);
 check('school: the directory of the persons is the page of the menu, the pages of a person are not in the menu (tab_order < 0)',
 	$pe_def['rows']['school_persons']['file_include'] === 'school:persons' && $pe_def['pages']['persons']['tab_order'] > 0
@@ -1241,6 +1241,29 @@ $nc_save = file_get_contents($root . '/modules/inc/save_row.php');
 check('save_row: writes only the columns of the table, logs the others', strpos($nc_save, '$not_columns = array_values(array_diff(array_keys($db_values), $table_columns));') !== false
 	&& strpos($nc_save, "'Fields of the display that are not columns of the table: not written.'") !== false);
 check('row shown: a missing column gives an empty field, no warning', strpos(file_get_contents($root . '/modules/inc/constructor_swap_functions.php'), "array_key_exists(\$format_value['column_name'], \$row) ? \$row[\$format_value['column_name']] : null") !== false);
+
+section('Date of the content');
+$vd_saved = isset($_SESSION['labo_view_date']) ? $_SESSION['labo_view_date'] : null;
+unset($_SESSION['labo_view_date']);
+check('view date: today by default, not read only', labo_view_date() === date('Y-m-d') && !labo_view_date_read_only());
+check('view date: only a real date (Y-m-d, 1900-2199)', labo_view_date_valid('2027-02-28') && !labo_view_date_valid('2027-02-30') && !labo_view_date_valid('27-02-28')
+	&& !labo_view_date_valid('1899-12-31') && !labo_view_date_valid(array()) && !labo_view_date_valid('2027-02-28 '));
+$_SESSION['labo_view_date'] = date('Y-m-d', strtotime('-1 year'));
+check('view date: a past date is read only', labo_view_date() === $_SESSION['labo_view_date'] && labo_view_date_read_only());
+$_SESSION['labo_view_date'] = date('Y-m-d', strtotime('+6 months'));
+check('view date: a future date can be edited', !labo_view_date_read_only());
+$_SESSION['labo_view_date'] = 'bad';
+check('view date: a bad value in the session gives today', labo_view_date() === date('Y-m-d'));
+unset($_SESSION['labo_view_date']);
+if ($vd_saved !== null) { $_SESSION['labo_view_date'] = $vd_saved; }
+$vd_csf = file_get_contents($root . '/modules/inc/constructor_swap_functions.php');
+check('view date: "VIEW_DATE=>" request value, past date without edit / add / delete', strpos($vd_csf, "\$v === 'VIEW_DATE=>'") !== false
+	&& substr_count($vd_csf, 'if (labo_view_date_read_only()) {') === 3);
+check('view date: writes refused on a past date (actions and audit)', strpos(file_get_contents($root . '/modules/labo_actions.php'), "exit('ko-view_date.refused');") !== false
+	&& strpos(file_get_contents($root . '/inc/audit_functions.php'), "labo_view_date_read_only()") !== false);
+$vd_def = labo_plugin_definition('school', $root);
+check('view date: the school modules with dates follow it', count(array_filter($vd_def['rows'], function ($r) { return strpos((string) $r['request_values'], 'VIEW_DATE=>') !== false; })) === 13
+	&& strpos($vd_def['rows']['school_child']['request_where'], ':vd BETWEEN') === 0);
 
 // ---------------------------------------------------------------------------
 echo "\n$labo_tests_count tests, $labo_tests_failed failed\n";

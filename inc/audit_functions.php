@@ -81,6 +81,11 @@ function labo_audit ($db, $action, array $context = array()) {
 		labo_log('security', 'Audit: unknown action.', array('action' => (string) $action));
 		return false;
 	}
+	// a past view date is read only (inc/basis_functions.php labo_view_date): no data write
+	if (in_array($action, array('insert', 'update', 'delete', 'restore'), true) && function_exists('labo_view_date_read_only') && labo_view_date_read_only()) {
+		labo_log('security', 'Write refused: past view date.', array('action' => $action, 'table' => isset($context['table']) ? (string) $context['table'] : ''));
+		return false;
+	}
 	$int = function ($v) { return $v === null || $v === '' || !is_numeric($v) ? null : (int) $v; };
 	$columns = isset($context['columns']) && is_array($context['columns']) ? array_values(array_map('strval', $context['columns'])) : array();
 	$line = array(
