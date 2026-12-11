@@ -130,9 +130,6 @@
 	background: var(--light);
 	text-align: center;
 }
-.school-schedule-readonly-block small {
-	font-variant-numeric: tabular-nums;
-}
 .school-schedule-lesson-block {
 	flex-direction: column;
 	align-items: stretch;
@@ -188,48 +185,70 @@
 	background: #e4edf6;
 	font-weight: 700;
 }
-.school-schedule-lesson-form {
-	display: flex;
-	flex-direction: column;
-	gap: 0.6rem;
-	max-width: 40rem;
-	padding: 0.75rem;
-	border: 0.0625rem solid var(--second);
-	border-left: 0.3rem solid #4b7ca8;
-	border-radius: var(--pad);
-	background: var(--light);
-}
-.school-schedule-lesson-form[hidden] {
-	display: none;
-}
-.school-schedule-lesson-form h3,
-.school-schedule-lesson-form p {
-	margin: 0;
-}
-.school-schedule-lesson-form select[multiple] {
-	min-height: 6rem;
-}
 .school-schedule-lesson {
 	display: flex;
 	flex-direction: column;
 	gap: 0.15rem;
-	padding: 0.35rem;
-	border: 0.0625rem solid var(--second);
-	border-radius: var(--pad);
-	background: var(--bg);
 	font-size: 0.9rem;
 }
 .school-schedule-lesson.is-from-class {
-	background: var(--light);
 	color: var(--second);
 }
 .school-schedule-lesson small {
 	font-style: italic;
 }
-.school-schedule-lesson button {
-	align-self: flex-start;
+.school-schedule-lesson .school-schedule-edit {
+	align-self: flex-end;
 	margin-top: 0.2rem;
 }
-.school-schedule-add-lesson {
-	width: 100%;
+.school-schedule-edit-cell {
+	align-self: flex-end;
+	margin-top: auto;
+}
+.school-schedule-lesson-splash .lab_opener_box {
+	width: min(90vw, 34rem);
+}
+.school-schedule-lesson-splash .lab_opener_remove {
+	background-size: 45%;
+}
+.school-schedule-line {
+	display: flex;
+	align-items: center;
+	gap: 0.8rem;
+	margin: 0.4rem 0;
+}
+.school-schedule-line > span {
+	flex: 0 0 6rem;
+	font-weight: bold;
+	color: var(--second);
+}
+.school-schedule-line > input,
+.school-schedule-line > select {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 0.3rem;
+	font-size: 1.1rem;
+}
+.school-schedule-group {
+	margin: 0.6rem 0;
+}
+.school-schedule-group > strong {
+	display: block;
+	margin-bottom: 0.3rem;
+	color: var(--second);
+}
+.school-schedule-checks {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	max-height: 11rem;
+	overflow-y: auto;
+}
+.school-schedule-check {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+.school-schedule-check input:disabled {
+	opacity: 0.7;
 }

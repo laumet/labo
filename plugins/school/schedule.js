@@ -7,7 +7,7 @@
 	};
 
 	function status(root, value) {
-		const element = root.querySelector('[data-schedule-status]');
+		const element = root.scheduleStatusTarget || root.querySelector('[data-schedule-status]');
 		if (element) { element.textContent = value ? text(value) : ''; }
 	}
 
@@ -92,10 +92,6 @@
 		});
 	}
 
-	function selectedValues(select) {
-		return Array.from(select.selectedOptions).map(option => Number(option.value));
-	}
-
 	function siteOf(root) {
 		return root.querySelector('[data-schedule-site]').value;
 	}
@@ -105,7 +101,7 @@
 		entity.replaceChildren(placeholderOption(text('choose_schedule')));
 		entity.disabled = true;
 		root.querySelector('[data-schedule-classes]').replaceChildren();
-		hideEditor(root);
+		closeEditor(root);
 		const week = root.querySelector('[data-schedule-week]');
 		week.replaceChildren();
 		week.classList.add('school-schedule-board');
@@ -236,7 +232,7 @@
 			root.dataset.scheduleEntity = data.entityId;
 			renderLists(root, data.lists, kind, data.entityId);
 			renderWeek(root, kind ? data : null);
-			hideEditor(root);
+			closeEditor(root);
 			status(root, successMessage);
 		});
 	}
@@ -285,6 +281,8 @@
 		}
 	}
 
+	// a lesson cell shows its lessons, the presence button of a student and, when the schedule can be edited, an edit button
+	// that opens the splash of a new lesson in this period (no text, no time)
 	function periodCell(root, view, period) {
 		const cell = document.createElement('div');
 		cell.className = 'school-schedule-grid-cell';
@@ -303,21 +301,32 @@
 				slot.disabled = !view.editable;
 				cell.appendChild(slot);
 			}
-			if (view.editable) {
-				const add = button(text('add_lesson'), 'school-schedule-add-lesson');
-				add.dataset.lessonAdd = String(period.id);
-				cell.appendChild(add);
+			// an empty cell: its edit button (a new lesson); a cell with lessons: the edit button of each lesson
+			if (view.editable && !view.lessons.some(lesson => lesson.period_id === period.id)) {
+				cell.appendChild(lessonEditButton(root, period));
 			}
-		} else {
-			cell.classList.add('school-schedule-readonly-block', `is-${period.block_type}`);
-			const label = document.createElement('span');
-			label.textContent = text(`block.${period.block_type}`);
-			cell.appendChild(label);
+			return cell;
 		}
-		const time = document.createElement('small');
-		time.textContent = `${period.start_time}–${period.end_time}`;
-		cell.appendChild(time);
+		cell.classList.add('school-schedule-readonly-block', `is-${period.block_type}`);
 		return cell;
+	}
+
+	// the edit button of the application (an edit element: the pen and the size of modules/css/main.css)
+	function editButton(className) {
+		const element = document.createElement('edit');
+		element.className = className;
+		element.title = text('edit_lesson');
+		element.setAttribute('aria-label', text('edit_lesson'));
+		element.setAttribute('role', 'button');
+		element.tabIndex = 0;
+		return element;
+	}
+
+	// the edit button of a lesson cell: the splash of a new lesson in this period (a lesson already there: its Edit button)
+	function lessonEditButton(root, period) {
+		const element = editButton('school-schedule-edit-cell');
+		element.dataset.lessonNew = String(period.id);
+		return element;
 	}
 
 	function lessonCard(root, view, lesson) {
@@ -342,59 +351,190 @@
 			card.appendChild(note);
 		}
 		if (view.editable && lesson.direct) {
-			const edit = button(text('edit_lesson'));
+			const edit = editButton('school-schedule-edit');
 			edit.dataset.lessonEdit = String(lesson.id);
 			card.appendChild(edit);
 		}
 		return card;
 	}
 
-	// the editor: a lesson (edit) or a new one in a period; the schedule asked is linked to it (selected)
+	// the splash of a lesson, built like the splash of a field (modules/js/field_opener.js, the classes lab_opener_*: head with
+	// the tools, movable by its title bar, Escape closes, Ctrl+Enter validates). A new lesson of a period (edit button of
+	// the cell) or the lesson itself (edit). It holds all the content: the text, the class, and the teachers and students of
+	// the class (its members); the schedule asked stays linked to the lesson (checked and locked)
 	function openEditor(root, lesson, period) {
+		closeEditor(root);
 		const view = root.scheduleView;
-		const form = root.querySelector('[data-schedule-editor]');
+		const splash = document.createElement('div');
+		splash.className = 'lab_opener_splash school-schedule-lesson-splash';
+		splash.innerHTML = '<div class="lab_opener_bg"></div><div class="lab_opener_box" role="dialog" aria-modal="true">'
+			+ '<div class="lab_opener_head"><strong></strong><span class="lab_opener_tools">'
+			+ '<span class="lab_opener_remove" role="button"></span><span class="lab_opener_valid" role="button"></span><span class="lab_opener_close" role="button"></span></span></div>'
+			+ '<div class="lab_opener_body"></div><p class="lab_opener_status" role="alert"></p></div>';
+		splash.querySelector('.lab_opener_head strong').textContent = `${text(lesson ? 'edit_lesson' : 'new_lesson')} · ${text(`day.${days[period.weekday - 1]}`)} · ${period.start_time}–${period.end_time}`;
+		const removeButton = splash.querySelector('.lab_opener_tools .lab_opener_remove');
+		removeButton.hidden = !lesson;
+		removeButton.style.backgroundImage = `url('${root.dataset.iconRemove}')`;
+		labSetText(removeButton, 'school.schedule.remove_lesson', 'data-i18n-title');
+		labSetText(splash.querySelector('.lab_opener_valid'), 'opener.valid', 'data-i18n-title');
+		labSetText(splash.querySelector('.lab_opener_close'), 'opener.close', 'data-i18n-title');
+
+		const content = document.createElement('input');
+		content.type = 'text';
+		content.maxLength = 255;
+		content.value = lesson ? lesson.content : '';
+		const classSelect = document.createElement('select');
+		const teachers = document.createElement('div');
+		teachers.className = 'school-schedule-checks';
+		const students = document.createElement('div');
+		students.className = 'school-schedule-checks';
+		const body = splash.querySelector('.lab_opener_body');
+		body.append(line(text('lesson_text'), content), line(text('class'), classSelect),
+			group(text('teachers_of_class'), teachers), group(text('students_of_class'), students));
+
+		// the class of the lesson, else the class of the schedule (a class), else the first class of the student or teacher
+		const links = lesson ? { teachers: lesson.teachers, students: lesson.students } : { teachers: [], students: [] };
+		const classes = view.classes.slice();
+		if (lesson && lesson.class && !classes.some(item => item.id === lesson.class.id)) { classes.push(lesson.class); }
+		let classId = null;
+		if (lesson && lesson.class) {
+			classId = lesson.class.id;
+		} else if (view.kind === 'class') {
+			classId = Number(view.entityId);
+		} else if (classes.length > 0) {
+			classId = classes[0].id;
+		}
+		fillOptions(classSelect, classes, classId === null ? [] : [classId], text('no_class'));
+		const boxes = { classSelect, teachers, students };
+		renderMembers(root, boxes, links, {
+			teachers: links.teachers.map(teacher => teacher.id),
+			students: links.students.map(student => student.id)
+		});
+
+		const save = () => saveLesson(root, {
+			lessonId: lesson ? String(lesson.id) : '',
+			periodId: String(period.id),
+			content: content.value,
+			classId: classSelect.value,
+			studentIds: checkedIds(students),
+			teacherIds: checkedIds(teachers)
+		});
+		const keys = event => {
+			if (event.key === 'Escape') { event.preventDefault(); closeEditor(root); }
+			else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); save(); }
+		};
+		splash.querySelector('.lab_opener_close').addEventListener('click', () => closeEditor(root));
+		splash.querySelector('.lab_opener_bg').addEventListener('click', () => closeEditor(root));
+		splash.querySelector('.lab_opener_valid').addEventListener('click', save);
+		removeButton.addEventListener('click', () => removeLesson(root, lesson));
+		classSelect.addEventListener('change', () => renderMembers(root, boxes, links));
+		document.addEventListener('keydown', keys, true);
+		root.scheduleSplash = { element: splash, keys };
+		root.scheduleStatusTarget = splash.querySelector('.lab_opener_status');
+		document.body.appendChild(splash);
+		content.focus();
+	}
+
+	function line(label, control) {
+		const element = document.createElement('label');
+		element.className = 'school-schedule-line';
+		const name = document.createElement('span');
+		name.textContent = label;
+		element.append(name, control);
+		return element;
+	}
+
+	function group(label, container) {
+		const element = document.createElement('div');
+		element.className = 'school-schedule-group';
+		const title = document.createElement('strong');
+		title.textContent = label;
+		element.append(title, container);
+		return element;
+	}
+
+	function checkedIds(container) {
+		return Array.from(container.querySelectorAll('input:checked')).map(input => Number(input.value));
+	}
+
+	// the teachers and students of the class selected, plus those already on the lesson (even outside the class), with
+	// the one the schedule asked (checked and locked, so that the lesson stays in it). checked: the boxes to check (the
+	// first time), else those checked now
+	function renderMembers(root, boxes, links, checked = null) {
+		const view = root.scheduleView;
 		const lists = root.scheduleLists;
-		const linkedStudents = lesson ? lesson.students : [];
-		const linkedTeachers = lesson ? lesson.teachers : [];
-		const withLinked = (items, linked) => items.concat(linked.filter(item => !items.some(other => other.id === item.id)));
-		const kind = view.kind;
-		form.dataset.lessonId = lesson ? String(lesson.id) : '';
-		form.dataset.periodId = String(period.id);
-		form.querySelector('[data-schedule-editor-title]').textContent = text(lesson ? 'edit_lesson' : 'new_lesson');
-		form.querySelector('[data-schedule-editor-period]').textContent = `${text(`day.${days[period.weekday - 1]}`)} · ${period.start_time}–${period.end_time}`;
-		form.querySelector('[data-lesson-content]').value = lesson ? lesson.content : '';
-		const classId = lesson && lesson.class ? lesson.class.id : (kind === 'class' ? Number(view.entityId) : null);
-		fillOptions(form.querySelector('[data-lesson-class]'), lists.classes, classId === null ? [] : [classId], text('no_class'));
-		fillOptions(form.querySelector('[data-lesson-students]'), withLinked(lists.students, linkedStudents),
-			linkedStudents.map(student => student.id).concat(kind === 'student' ? [Number(view.entityId)] : []));
-		fillOptions(form.querySelector('[data-lesson-teachers]'), withLinked(lists.teachers, linkedTeachers),
-			linkedTeachers.map(teacher => teacher.id).concat(kind === 'teacher' ? [Number(view.entityId)] : []));
-		form.querySelector('[data-lesson-remove]').hidden = !lesson;
-		form.hidden = false;
-		form.querySelector('[data-lesson-content]').focus();
+		const classId = Number(boxes.classSelect.value) || null;
+		const member = (classId === null ? null : lists.members.find(item => item.class_id === classId)) || { teachers: [], students: [] };
+		const teacherRequired = view.kind === 'teacher' ? Number(view.entityId) : null;
+		const studentRequired = view.kind === 'student' ? Number(view.entityId) : null;
+		const offered = (members, all, linked, requiredId) => {
+			const items = members.slice();
+			linked.concat(all.filter(item => item.id === requiredId)).forEach(item => {
+				if (!items.some(other => other.id === item.id)) { items.push(item); }
+			});
+			return items;
+		};
+		const current = checked || { teachers: checkedIds(boxes.teachers), students: checkedIds(boxes.students) };
+		fillChecks(boxes.teachers, offered(member.teachers, lists.teachers, links.teachers, teacherRequired), current.teachers, teacherRequired);
+		fillChecks(boxes.students, offered(member.students, lists.students, links.students, studentRequired), current.students, studentRequired);
 	}
 
-	function hideEditor(root) {
-		const form = root.querySelector('[data-schedule-editor]');
-		form.hidden = true;
-		form.dataset.lessonId = '';
-		form.dataset.periodId = '';
+	function fillChecks(container, items, checked, requiredId) {
+		container.replaceChildren();
+		items.forEach(item => {
+			const label = document.createElement('label');
+			label.className = 'school-schedule-check';
+			const box = document.createElement('input');
+			box.type = 'checkbox';
+			box.value = String(item.id);
+			box.checked = checked.includes(item.id) || item.id === requiredId;
+			box.disabled = item.id === requiredId;
+			label.appendChild(box);
+			label.appendChild(document.createTextNode(` ${item.label}`));
+			container.appendChild(label);
+		});
 	}
 
-	function saveLesson(root, form) {
+	function closeEditor(root) {
+		const open = root.scheduleSplash;
+		if (!open) { return; }
+		document.removeEventListener('keydown', open.keys, true);
+		open.element.remove();
+		root.scheduleSplash = null;
+		root.scheduleStatusTarget = null;
+	}
+
+	// the lesson of the splash, with the schedule it is saved from; the page is loaded again when it is saved
+	function saveLesson(root, values) {
 		const kind = root.dataset.scheduleKind;
 		const entityId = root.dataset.scheduleEntity;
 		request(root, 'schedule_lesson_save', {
 			site_id: siteOf(root),
 			kind: kind,
 			entity_id: entityId,
-			lesson_id: form.dataset.lessonId,
-			period_id: form.dataset.periodId,
-			content: form.querySelector('[data-lesson-content]').value,
-			class_id: form.querySelector('[data-lesson-class]').value,
-			student_ids: selectedValues(form.querySelector('[data-lesson-students]')),
-			teacher_ids: selectedValues(form.querySelector('[data-lesson-teachers]'))
+			lesson_id: values.lessonId,
+			period_id: values.periodId,
+			content: values.content,
+			class_id: values.classId,
+			student_ids: values.studentIds,
+			teacher_ids: values.teacherIds
 		}, () => {
+			closeEditor(root);
+			loadSchedule(root, kind, entityId, 'saved');
+		});
+	}
+
+	function removeLesson(root, lesson) {
+		if (!window.confirm(text('confirm_remove_lesson'))) { return; }
+		const kind = root.dataset.scheduleKind;
+		const entityId = root.dataset.scheduleEntity;
+		request(root, 'schedule_lesson_delete', {
+			site_id: siteOf(root),
+			kind: kind,
+			entity_id: entityId,
+			lesson_id: String(lesson.id)
+		}, () => {
+			closeEditor(root);
 			loadSchedule(root, kind, entityId, 'saved');
 		});
 	}
@@ -431,11 +571,8 @@
 		}
 	});
 
-	document.addEventListener('submit', event => {
-		const root = event.target.closest('[data-school-schedule]');
-		if (!root || !event.target.matches('[data-schedule-editor]')) { return; }
-		event.preventDefault();
-		saveLesson(root, event.target);
+	document.addEventListener('keydown', event => {
+		if (event.key === 'Enter' && event.target.matches('edit[role="button"]')) { event.target.click(); }
 	});
 
 	document.addEventListener('click', event => {
@@ -487,24 +624,11 @@
 			});
 		} else if (event.target.matches('[data-schedule-class]')) {
 			loadSchedule(root, 'class', event.target.dataset.scheduleClass);
-		} else if (event.target.matches('[data-lesson-add]')) {
-			openEditor(root, null, root.scheduleView.periods.find(period => String(period.id) === event.target.dataset.lessonAdd));
+		} else if (event.target.matches('[data-lesson-new]')) {
+			openEditor(root, null, root.scheduleView.periods.find(period => String(period.id) === event.target.dataset.lessonNew));
 		} else if (event.target.matches('[data-lesson-edit]')) {
 			const lesson = root.scheduleView.lessons.find(item => String(item.id) === event.target.dataset.lessonEdit);
 			openEditor(root, lesson, root.scheduleView.periods.find(period => period.id === lesson.period_id));
-		} else if (event.target.matches('[data-lesson-cancel]')) {
-			hideEditor(root);
-		} else if (event.target.matches('[data-lesson-remove]')) {
-			const form = root.querySelector('[data-schedule-editor]');
-			if (!window.confirm(text('confirm_remove_lesson'))) { return; }
-			request(root, 'schedule_lesson_delete', {
-				site_id: siteOf(root),
-				kind: root.dataset.scheduleKind,
-				entity_id: root.dataset.scheduleEntity,
-				lesson_id: form.dataset.lessonId
-			}, () => {
-				loadSchedule(root, root.dataset.scheduleKind, root.dataset.scheduleEntity, 'saved');
-			});
 		}
 	});
 })();

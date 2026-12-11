@@ -230,13 +230,59 @@ function school_schedule_child_class_ids ($db, $child_id) {
 	return array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN));
 }
 
-// the lists a user sees on a site: classes, students (the students of their classes), teachers
+// the lists a user sees on a site: classes, students (the students of their classes), teachers, and the members of each
+// class (the teachers and students of the lists only: a student of another class is not sent to the browser)
 function school_schedule_scope ($db, $site_id, $admin) {
+	$students = school_schedule_labels(school_schedule_students($db, $site_id, $admin));
+	$teachers = school_schedule_teachers($db, $site_id);
 	return array(
 		'classes' => school_schedule_classes($db, $site_id),
-		'students' => school_schedule_labels(school_schedule_students($db, $site_id, $admin)),
-		'teachers' => school_schedule_teachers($db, $site_id)
+		'students' => $students,
+		'teachers' => $teachers,
+		'members' => school_schedule_members($db, $site_id, $students, $teachers)
 	);
+}
+
+// per class of the site (current year): the teachers assigned to it and the students enrolled in it, within the lists
+function school_schedule_members ($db, $site_id, array $students, array $teachers) {
+	$d = $db->prepare('SELECT a.class_id, sc_staff.id, sc_person.firstname, sc_person.lastname
+		FROM school_assignment a
+		JOIN school_staff sc_staff ON sc_staff.id = a.staff_id AND sc_staff.logical_delete = 0
+		JOIN person sc_person ON sc_person.id = sc_staff.person_id AND sc_person.logical_delete = 0
+		JOIN school_class sc_class ON sc_class.id = a.class_id AND sc_class.logical_delete = 0 AND sc_class.site_id = :site_id
+		JOIN school_year sc_year ON sc_year.id = sc_class.year_id AND sc_year.logical_delete = 0 AND sc_year.is_current = 1
+		WHERE a.logical_delete = 0
+		ORDER BY sc_person.lastname, sc_person.firstname, sc_staff.id');
+	$d->execute(array('site_id' => $site_id));
+	$members = array();
+	foreach ($d->fetchAll(PDO::FETCH_ASSOC) as $row) {
+		if (school_schedule_in_list($teachers, $row['id'])) {
+			$members[(int) $row['class_id']]['teachers'][] = school_schedule_labels(array($row))[0];
+		}
+	}
+	$d = $db->prepare('SELECT sc_enrolment.class_id, sc_child.id, sc_person.firstname, sc_person.lastname
+		FROM school_enrolment sc_enrolment
+		JOIN school_child sc_child ON sc_child.id = sc_enrolment.child_id AND sc_child.logical_delete = 0
+		JOIN person sc_person ON sc_person.id = sc_child.person_id AND sc_person.logical_delete = 0 AND sc_person.erased_on IS NULL
+		JOIN school_class sc_class ON sc_class.id = sc_enrolment.class_id AND sc_class.logical_delete = 0 AND sc_class.site_id = :site_id
+		JOIN school_year sc_year ON sc_year.id = sc_class.year_id AND sc_year.logical_delete = 0 AND sc_year.is_current = 1
+		WHERE sc_enrolment.logical_delete = 0
+		ORDER BY sc_person.lastname, sc_person.firstname, sc_child.id');
+	$d->execute(array('site_id' => $site_id));
+	foreach ($d->fetchAll(PDO::FETCH_ASSOC) as $row) {
+		if (school_schedule_in_list($students, $row['id'])) {
+			$members[(int) $row['class_id']]['students'][] = school_schedule_labels(array($row))[0];
+		}
+	}
+	$out = array();
+	foreach (school_schedule_classes($db, $site_id) as $class) {
+		$out[] = array(
+			'class_id' => $class['id'],
+			'teachers' => isset($members[$class['id']]['teachers']) ? $members[$class['id']]['teachers'] : array(),
+			'students' => isset($members[$class['id']]['students']) ? $members[$class['id']]['students'] : array()
+		);
+	}
+	return $out;
 }
 
 function school_schedule_in_list (array $list, $id) {

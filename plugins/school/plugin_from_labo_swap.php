@@ -370,8 +370,15 @@ function school_schedule_entity_context ($db, $site_id, $kind, $entity_id) {
 	if (!school_schedule_in_list($list, $entity_id)) {
 		school_schedule_fail('access');
 	}
+	// the classes the lessons of this schedule can be given (the class of the schedule, or the classes of the student or teacher)
+	$own = $kind === 'class' ? array((int) $entity_id)
+		: ($kind === 'student' ? school_schedule_child_class_ids($db, $entity_id) : school_schedule_staff_class_ids($db, $entity_id));
+	$classes = array_values(array_filter($scope['classes'], function ($class) use ($own) {
+		return in_array($class['id'], $own, true);
+	}));
 	return array(
 		'scope' => $scope,
+		'classes' => $classes,
 		'editable' => school_schedule_can_teach($db, true) && school_schedule_entity_editable($db, $kind, $entity_id, $scope),
 		'lessons' => school_schedule_lessons($db, $site_id, $kind, $entity_id)
 	);
@@ -420,7 +427,7 @@ function school_schedule_get ($db) {
 		$d->execute(array('site_id' => $site_id, 'child_id' => $entity_id));
 		$selected = array_map('intval', $d->fetchAll(PDO::FETCH_COLUMN));
 	}
-	school_schedule_reply(array('lists' => $context['scope'], 'editable' => $context['editable'], 'periods' => $periods,
+	school_schedule_reply(array('lists' => $context['scope'], 'classes' => $context['classes'], 'editable' => $context['editable'], 'periods' => $periods,
 		'lessons' => $context['lessons'], 'selected' => $selected));
 }
 

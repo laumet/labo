@@ -845,9 +845,9 @@ check('person: no longer in the core', !is_file($root . '/inc/person_functions.p
 
 $sc_tables = array_keys($pe_def['tables']);
 require_once $root . '/plugins/school/schedule_functions.php';
-check('school: 17 tables, 22 modules, 7 pages; schedule tables are managed by custom modules',
-	count($sc_tables) === 17 && count($pe_def['rows']) === 22 && count($pe_def['pages']) === 7
-	&& array_values(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === array('school_schedule_period', 'school_child_schedule'));
+check('school: 20 tables, 22 modules, 7 pages; schedule tables are managed by custom modules',
+	count($sc_tables) === 20 && count($pe_def['rows']) === 22 && count($pe_def['pages']) === 7
+	&& array_values(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === array('school_schedule_period', 'school_child_schedule', 'school_lesson', 'school_lesson_student', 'school_lesson_teacher'));
 check('school: school administration page is bottom-only and contains settings and daily timetable',
 	$pe_def['rows']['school_schedule_admin']['file_include'] === 'school:schedule_admin'
 	&& $pe_def['rows']['school_schedule_admin']['user_type'] === 'ad'

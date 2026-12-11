@@ -174,6 +174,16 @@ of the daily template and one column per weekday.
   one or more students and one or more teachers (tables school_lesson,
   school_lesson_student, school_lesson_teacher; a link removed is a logical
   delete). "Remove lesson" is a logical delete of the lesson.
+- An empty lesson cell has an edit button at its bottom right (no text, no
+  time). A lesson already in a cell has its own edit button, at the bottom right
+  of the lesson. Both open the splash of a field (modules/js/field_opener.js,
+  classes lab_opener_*, movable by its title bar; schedule.js openEditor) with
+  all the content of the lesson: the text (255 characters), the class (the class
+  of the schedule, or the classes of the student or teacher), and checkboxes of
+  the teachers and of the students of that class. The class members come from
+  the lists of the scope (school_schedule_members): a member outside the lists is
+  not sent to the browser. Ctrl+Enter or the validate icon saves; Escape or the
+  close icon leaves the lesson as it was.
 - A class, a student or a teacher shows the lessons linked to it; a student or
   a teacher also shows the lessons of their class of the current year, read only
   there ("From the class").
