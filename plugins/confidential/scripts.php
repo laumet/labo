@@ -16,7 +16,7 @@ if (empty($_SESSION['confidential_token'])) {
 	.cf_lock { position: absolute; top: 2px; right: 2px; z-index: 3; width: 1.4rem; height: 1.4rem; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
 		background: var(--light) url(icons/locked.svg) center / 0.9rem no-repeat; box-shadow: rgba(0, 0, 0, 0.3) 0 1px 4px; opacity: 0.85; }
 	.cf_lock:hover { opacity: 1; }
-	.cf_dialog { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(31, 31, 61, 0.45); }
+	.cf_dialog { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; background: rgba(31, 31, 61, 0.45); }
 	.cf_box { width: min(34rem, calc(100vw - 1rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: 1rem 1.2rem; background: var(--light); color: var(--dark);
 		border-radius: var(--pad); box-shadow: rgba(0, 0, 0, 0.3) 0 6px 18px; }
 	.cf_box h3 { margin: 0 0 0.3rem; } .cf_box h4 { margin: 0.9rem 0 0.3rem; }
