@@ -1,7 +1,7 @@
 <?php
 // plugin school, end of the page (runPlugins('scripts.php'), modules/labo_page.php): the directory of the persons
 // (module Persons, page_persons.php): a square or the select asks the page of the person (plugin_from_labo_swap.php,
-// job open_person) and opens it in a splash that can be reduced to the dock (modules/js/module_splash.js); the boxes
+// job open_person) and opens it in a splash; the + of a box opens the page empty to add a person (job new_person) that can be reduced to the dock (modules/js/module_splash.js); the boxes
 // open or closed stay so for the session
 ?>
 <style>
@@ -17,6 +17,10 @@
 	.school_dir_person.busy { opacity: 0.4; cursor: progress; }
 	.school_dir_last { font-weight: bolder; text-transform: uppercase; overflow-wrap: anywhere; }
 	.school_dir_first { overflow-wrap: anywhere; }
+	.school_dir_add { width: 1.8rem; height: 1.8rem; margin-left: 0.6rem; padding: 0; vertical-align: middle; border: none; border-radius: 50%;
+		background: var(--second) url("<?php echo labo_url('modules/icons/add.svg'); ?>") center / 60% no-repeat; cursor: pointer; }
+	.school_dir_add:hover, .school_dir_add:focus-visible { filter: brightness(1.2); }
+	.school_dir_add.busy { opacity: 0.4; cursor: progress; }
 </style>
 <script>
 (function () {
@@ -39,6 +43,49 @@
 			labPageSplashOpen(res);
 		}, false, done);
 	}
+	// + of a box: the page of the box, empty, with a new row (job new_person); once the row is saved, the splash shows the
+	// page of the new person (schoolNewPersonSaved, called by js/script.js saveRow through res.after_new)
+	labOn('click', '.school_dir_add', (el, e) => {
+		e.preventDefault();
+		if (el.classList.contains('busy')) { return; }
+		el.classList.add('busy');
+		let f = new FormData();
+		f.append('to_do', 'plugin_job');
+		f.append('plugin', 'school');
+		f.append('plugin_job', 'new_person');
+		f.append('box', el.dataset.box);
+		let done = () => { el.classList.remove('busy'); };
+		ajaxPost(labSwapUrl, f, function (r) {
+			done();
+			if (r == 'ko-not_logged') { window.location.href = ''; return; }
+			if (r.substr(0, 3) != 'ok-') { throwMessage(r.substr(3)); return; }
+			let res = null;
+			try { res = JSON.parse(r.substr(3)); } catch (err) { return; }
+			labPageSplashOpen(res);
+		}, false, done);
+	});
+	window.schoolNewPersonSaved = function (s, person) {
+		let box = s.labRes ? s.labRes.box : '';
+		let f = new FormData();
+		f.append('to_do', 'plugin_job');
+		f.append('plugin', 'school');
+		f.append('plugin_job', 'open_person');
+		f.append('person', person);
+		f.append('box', box);
+		ajaxPost(labSwapUrl, f, function (r) {
+			if (r.substr(0, 3) != 'ok-') { labModuleSplashClose(s); return; }
+			let res = null;
+			try { res = JSON.parse(r.substr(3)); } catch (err) { return; }
+			// a + of another module clicked before the person was saved: a new row there (js/module_splash.js add_in)
+			if (s.labThenAdd) { res.add_in = s.labThenAdd; }
+			labModuleSplashClose(s);
+			labPageSplashOpen(res);
+			// the directory of the page shows the new person
+			let dir = document.querySelector('editor .school_dir');
+			let m = dir ? dir.closest('module') : null;
+			if (m != null && m.hasAttribute('page')) { labReloadModule(m); } else if (dir != null) { setTable(generator); }
+		});
+	};
 	labOn('click', '.school_dir_person', (el) => { schoolOpenPerson(el.dataset.box, el.dataset.person, el); });
 	labOn('change', '.school_dir_select', (el) => {
 		let v = el.value.split(':');

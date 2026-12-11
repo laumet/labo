@@ -8,6 +8,8 @@
 // A box is there only if the user has one of its modules (session authorizations); the rows are those of the scope of
 // the module (row_scope.php labo_scope_ids, one query per module). A click opens the page of the person in a splash
 // (modules/js/module_splash.js labPageSplashOpen), with the targets and filters of the search (search.php).
+// The + of a box (labo_school_new_person) opens the same page empty, with a new row in its Identity module (Persons for
+// the externs); once saved, the splash shows the page of the new person.
 require_once __DIR__ . '/../../modules/inc/search_functions.php';
 require_once __DIR__ . '/search.php';
 
@@ -91,4 +93,38 @@ function labo_school_open_person ($db, $person_id, $box) {
 		}
 	}
 	return null;
+}
+
+// page splash to add a person to a box: the page of the box with its modules filtered on nothing (id 0) and a new row
+// in its first module (after_new: once saved, js shows the page of the new person, plugins/school/scripts.php); null
+// if the user can't add a row to that module
+function labo_school_new_person ($db, $box) {
+	$plans = array(
+		'students' => array('school_student_identity', labo_school_child_filters(0, 0)),
+		'team' => array('school_team_identity', labo_school_staff_filters(0, 0)),
+		'externs' => array('person', array('person' => array('id', 0)))
+	);
+	if (!isset($plans[$box])) {
+		return null;
+	}
+	$cache = array();
+	$g = labo_school_dir_module($db, $plans[$box][0], $cache);
+	if ($g === null || empty($_SESSION['authorized'][(int) $g['id']]['can_add'])) {
+		return null;
+	}
+	$index = labo_search_menu_index($g['id']);
+	if ($index === null) {
+		return null;
+	}
+	$filters = array();
+	foreach ($plans[$box][1] as $text_id => $filter) {
+		$fg = labo_school_dir_module($db, $text_id, $cache);
+		$column = $fg !== null ? labo_content_filter_column($fg['display'], $filter[0]) : null;
+		if ($column !== null) {
+			$filters[(int) $fg['id']] = array($column, (string) $filter[1]);
+		}
+	}
+	$labels = array('students' => 'school.dir_new_student', 'team' => 'school.dir_new_team', 'externs' => 'school.dir_new_extern');
+	return array('label' => labo_t($labels[$box]), 'detail' => '', 'index' => $index, 'module' => (int) $g['id'],
+		'filters' => (object) $filters, 'add' => true, 'after_new' => 'schoolNewPersonSaved', 'box' => $box);
 }

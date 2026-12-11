@@ -149,6 +149,18 @@ function labModuleSplashFill (s, html) {
         modules.forEach(m => setHeaderTabs(m));
     }
     runGeneratorScripts(s);
+    // page opened to add a row (res.add: in the module of res) or to add a row in another module (res.add_in: its key,
+    // asked from a page opened to add, plugins/school/scripts.php): a new row there, once
+    let addKey = s.labRes && s.labRes.add ? 'module_' + s.labRes.module : (s.labRes && s.labRes.add_in ? String(s.labRes.add_in) : null);
+    if (addKey != null && !s.labFilled) {
+        let section = body.querySelector('pagesection[key="' + CSS.escape(addKey) + '"]');
+        if (section != null && !section.hasAttribute('open')) { labSectionToggle(section, true); }
+        if (moduleTabs != null) { labModuleSplashShow(s, addKey); }
+        let m = body.querySelector('module[key="' + CSS.escape(addKey) + '"]');
+        let add = m != null ? m.querySelector('add[function="addRow"][index]') : null;
+        // page in sections: the section is still loading, the row is added once it is there (js/script.js labSectionLoad)
+        if (add != null) { addRow(add); } else if (m != null) { s.labAddPending = m.getAttribute('index'); }
+    }
     s.labFilled = true;
 }
 

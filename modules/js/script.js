@@ -119,8 +119,10 @@ function labMenuEntry (index) {
     return document.querySelector('menu bloc[index="' + CSS.escape(index) + '"]');
 }
 
-labOn('click', '#labo_home_tiles .home_tile', (el) => {
+labOn('click', '#labo_home_tiles .home_tile', (el, e) => {
     let b = labMenuEntry(el.dataset.index);
+    // ctrl / cmd + click: in a new tab (labOpenInTab, below)
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); e.stopPropagation(); labOpenInTab(b); return; }
     if (b != null) { b.click(); window.scrollTo(0, 0); }
 });
 labOn('click', '#labo_home_tiles .home_role', (el) => {
@@ -255,7 +257,15 @@ function setup() {
         }
     }
 
-    if (!existingSession) {
+    // menu entry opened in a new tab (labOpenInTab): its role and entry, then the address without it
+    let asked = labTabAsked();
+    if (asked != null) {
+        history.replaceState(null, '', location.pathname + location.search);
+        sessionStorage.setItem('sessid', sessid);
+        sessionStorage.setItem('role', asked.role);
+        sessionStorage.setItem('bloc', asked.index);
+        activeRole(asked.role, false);
+    } else if (!existingSession) {
         activeRole(tabList[0].getAttribute('role'));
         sessionStorage.setItem('sessid', sessid);
         sessionStorage.setItem('role', tabList[0].getAttribute('role'));
@@ -337,6 +347,17 @@ function getTabFormCheckboxes(c) {
 }
 
 function addRow (toAddButton) {
+    // page splash opened to add a row (js/module_splash.js res.add): the other modules need that row saved first; it is
+    // saved, then the page of the new row adds a row in this module (res.add_in, set by the res.after_new function)
+    let addSplash = typeof labSplashOf === 'function' ? labSplashOf(toAddButton) : null;
+    let addModule = toAddButton.closest('module');
+    if (addSplash != null && addSplash.labRes && addSplash.labRes.add && addModule != null && addModule.getAttribute('key') != 'module_' + addSplash.labRes.module) {
+        let first = addSplash.querySelector('module[key="module_' + CSS.escape(String(addSplash.labRes.module)) + '"] row[id*="new_row"] save:not([not])');
+        if (first == null) { throwMessage(labT('add_first.fill')); return; }
+        addSplash.labThenAdd = addModule.getAttribute('key');
+        first.click();
+        return;
+    }
     let t = toAddButton.getAttribute('index');
     let sp = toAddButton.getAttribute('splash');
     console.log('start add row', t, sp);
@@ -1202,7 +1223,15 @@ function saveRow (toSaveButton) {
                         // reload the open view: the splash of the row (js/module_splash.js), the module, or the whole page
                         // in page_with_modules
                         let savedSplash = typeof labSplashOf === 'function' ? labSplashOf(toSaveButton) : null;
-                        if (savedSplash != null) { labModuleSplashReload(savedSplash); } else { setTable(generator); }
+                        // a page splash opened to add a row (res.after_new, a function of a plugin): it shows the row saved
+                        let afterNew = savedSplash && savedSplash.labRes ? window[savedSplash.labRes.after_new] : null;
+                        let savedModule = toSaveButton.closest('module');
+                        let newId = req ? req.getResponseHeader('X-Labo-Row') : null;
+                        if (typeof afterNew == 'function' && newId && savedModule && savedModule.getAttribute('key') == 'module_' + savedSplash.labRes.module) {
+                            toSaveButton.setAttribute('not', '');
+                            checkGlobalSaving();
+                            afterNew(savedSplash, newId);
+                        } else if (savedSplash != null) { labModuleSplashReload(savedSplash); } else { setTable(generator); }
                      } else {
                         toSaveButton.setAttribute('not', '');
                         checkGlobalSaving();
@@ -1558,6 +1587,31 @@ labOn('click', ':is(add, save, edit, editrow, refresh, remove, restore, splashcl
 labOn('click', 'menu tab[role]', (el) => {
     if (el.getAttribute('activeRole') == null) { activeRole(el.getAttribute('role')); }
 });
+// a middle click, or ctrl / cmd + click, on a menu entry or a homepage tile: the page in a new tab, the address
+// ending with #bloc=<role>/<index> (read by setup, labTabAsked)
+function labOpenInTab (b) {
+    if (b == null || !b.hasAttribute('index')) { return; }
+    window.open(location.pathname + location.search + '#bloc=' + encodeURIComponent(b.getAttribute('role') || '') + '/' + encodeURIComponent(b.getAttribute('index')), '_blank', 'noopener');
+}
+function labTabAsked () {
+    let m = location.hash.match(/^#bloc=([^\/]*)\/(.+)$/);
+    if (m == null) { return null; }
+    let role, index;
+    try { role = decodeURIComponent(m[1]); index = decodeURIComponent(m[2]); } catch (e) { return null; }
+    let b = document.querySelector('menu bloc[role="' + CSS.escape(role) + '"][index="' + CSS.escape(index) + '"]');
+    return b != null && document.querySelector('menu tab[role="' + CSS.escape(role) + '"]') != null ? {'role': role, 'index': index} : null;
+}
+function labTabEntry (el) {
+    return el.matches('bloc') ? el : labMenuEntry(el.dataset.index);
+}
+labOn('auxclick', 'menu bloc[index], #labo_home_tiles .home_tile', (el, e) => {
+    if (e.button == 1) { e.preventDefault(); labOpenInTab(labTabEntry(el)); }
+});
+// no autoscroll of the middle button on the entries
+labOn('mousedown', 'menu bloc[index], #labo_home_tiles .home_tile', (el, e) => { if (e.button == 1) { e.preventDefault(); } });
+labOn('click', 'menu bloc[index]', (el, e) => {
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); e.stopPropagation(); labOpenInTab(labTabEntry(el)); }
+});
 labOn('click', 'menu bloc[index]', (el) => {
     if (el.getAttribute('activeTable') == null) {
         activeBloc(el.getAttribute('index'));
@@ -1815,6 +1869,12 @@ function labSectionLoad (m) {
         m.setAttribute('tabs_set', '');
         setHeaderTabs(m);
         runGeneratorScripts(m);
+        // page splash opened to add a row (js/module_splash.js labModuleSplashFill)
+        if (splash != null && splash.labAddPending == gid) {
+            splash.labAddPending = null;
+            let add = m.querySelector('add[function="addRow"][index]');
+            if (add != null) { addRow(add); }
+        }
     }, false, function () { m.classList.remove('loading'); m.setAttribute('unloaded', ''); });
 }
 

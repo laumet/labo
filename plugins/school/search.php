@@ -57,6 +57,17 @@ function labo_school_child_filters ($child_id, $person_id) {
 	);
 }
 
+function labo_school_staff_filters ($staff_id, $person_id) {
+	return array(
+		'school_team_identity' => array('id', $person_id),
+		'school_staff' => array('id', $staff_id),
+		'school_qualification' => array('staff_id', $staff_id),
+		'school_engagement' => array('staff_id', $staff_id),
+		'school_assignment' => array('staff_id', $staff_id),
+		'school_child_staff' => array('staff_id', $staff_id)
+	);
+}
+
 function labo_search_school ($db, $q) {
 	$words = labo_search_words($q);
 	if (count($words) === 0) {
@@ -110,14 +121,8 @@ function labo_school_person_results ($db, callable $cond) {
 		$sid = (int) $r['id'];
 		$results[] = array('kind' => 'staff', 'label' => $name($r) . ($r['visa'] !== null && $r['visa'] !== '' ? ' (' . $r['visa'] . ')' : ''),
 			'detail' => array('en' => 'Staff', 'fr' => 'Personnel', 'de' => 'Personal'),
-			'targets' => array(array('school_team_identity', (int) $r['person_id']), array('school_staff', $sid)), 'filters' => array(
-				'school_team_identity' => array('id', (int) $r['person_id']),
-				'school_staff' => array('id', $sid),
-				'school_qualification' => array('staff_id', $sid),
-				'school_engagement' => array('staff_id', $sid),
-				'school_assignment' => array('staff_id', $sid),
-				'school_child_staff' => array('staff_id', $sid)
-			));
+			'targets' => array(array('school_team_identity', (int) $r['person_id']), array('school_staff', $sid)),
+			'filters' => labo_school_staff_filters($sid, (int) $r['person_id']));
 	}
 
 	// guardians: the page of their child

@@ -296,6 +296,8 @@ if (is_countable($inputs) && count($inputs) > 0) {
 		// the other views of the row on the screen (save_related.php labo_modules_showing)
 		labo_written_table($generator['table_name']);
 		header('X-Labo-Modules: ' . implode(',', labo_modules_showing($db, labo_written_table())));
+		// id of the row written: a page splash opened to add a row (js/module_splash.js after_new) shows it after
+		header('X-Labo-Row: ' . (int) $written_id);
 		// the security save of the row is no longer needed (modules/inc/drafts.php)
 		require_once __DIR__ . '/drafts.php';
 		if (isset($_SESSION['labo_drafts']) && is_array($_SESSION['labo_drafts'])) {
