@@ -844,13 +844,55 @@ check('person: module (text_id person, logical delete, sa)', $pe_def['rows']['pe
 check('person: no longer in the core', !is_file($root . '/inc/person_functions.php') && strpos(file_get_contents($root . '/account/inc/first_setup.php'), 'labo_person') === false);
 
 $sc_tables = array_keys($pe_def['tables']);
-check('school: 15 tables, 19 modules (one for each table, Identity of the students and of the team, guardians and comments of the page Students, directory of the persons), 5 pages',
-	count($sc_tables) === 15 && count($pe_def['rows']) === 20 && count($pe_def['pages']) === 6
-	&& count(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === 0);
+require_once $root . '/plugins/school/schedule_functions.php';
+check('school: 17 tables, 22 modules, 7 pages; schedule tables are managed by custom modules',
+	count($sc_tables) === 17 && count($pe_def['rows']) === 22 && count($pe_def['pages']) === 7
+	&& array_values(array_diff($sc_tables, array_column($pe_def['rows'], 'table_name'))) === array('school_schedule_period', 'school_child_schedule'));
+check('school: school administration page is bottom-only and contains settings and daily timetable',
+	$pe_def['rows']['school_schedule_admin']['file_include'] === 'school:schedule_admin'
+	&& $pe_def['rows']['school_schedule_admin']['user_type'] === 'ad'
+	&& (int) $pe_def['rows']['school_schedule_admin']['section'] >= 999
+	&& $pe_def['rows']['school_schedule_teacher']['file_include'] === 'school:schedule_teacher'
+	&& $pe_def['rows']['school_schedule_teacher']['user_type'] === 'te'
+	&& $pe_def['pages']['schedule']['tab_order'] < 999
+	&& array_column($pe_def['pages']['schedule']['modules'], 0) === array('school_schedule_teacher')
+	&& json_decode($pe_def['pages']['school_settings']['title'], true)['en'] === 'School administration'
+	&& $pe_def['pages']['school_settings']['tab_order'] >= 999
+	&& array_column($pe_def['pages']['school_settings']['modules'], 0) === array('school_schedule_admin', 'school_year', 'school_site', 'school_class', 'school_function', 'school_position', 'school_enrolment', 'school_child', 'school_staff')
+	&& !isset($pe_def['pages']['schedule_admin'])
+	&& isset($pe_def['tables']['school_schedule_period']['site_id'], $pe_def['tables']['school_schedule_period']['block_type'], $pe_def['tables']['school_schedule_period']['template_slot'], $pe_def['tables']['school_child_schedule']['period_id'])
+	&& is_file($root . '/plugins/school/page_schedule_admin.php')
+	&& is_file($root . '/plugins/school/page_schedule_teacher.php'));
+$sc_teacher_page = file_get_contents($root . '/plugins/school/page_schedule_teacher.php');
+$sc_schedule_js = file_get_contents($root . '/plugins/school/schedule.js');
+check('school: teacher schedule starts blank and only shows schedule data after a student is selected',
+	strpos($sc_teacher_page, 'value="" selected') !== false
+	&& strpos($sc_schedule_js, 'if (!siteId) {') !== false
+	&& strpos($sc_schedule_js, 'if (!hasStudent) { return; }') !== false);
+$sc_template = school_schedule_default_blocks();
+$sc_minute = 7 * 60 + 45;
+$sc_template_lessons = array();
+$sc_template_meal = null;
+$sc_template_meal_start = null;
+$sc_template_types = array();
+foreach ($sc_template as $sc_block) {
+	$sc_start = $sc_minute;
+	$sc_minute += $sc_block['minutes'];
+	$sc_template_types[] = $sc_block['type'];
+	if ($sc_block['type'] === 'lesson') { $sc_template_lessons[] = $sc_start; }
+	if ($sc_block['type'] === 'meal_break') { $sc_template_meal = $sc_block['minutes']; $sc_template_meal_start = $sc_start; }
+}
+check('school: first-use daily template has the requested lesson, pause, meal and before/after durations',
+	count($sc_template) === 18 && count($sc_template_lessons) === 8 && $sc_template_lessons[0] === 8 * 60
+	&& $sc_template_lessons[4] === 13 * 60 + 25 && $sc_template_meal === 105 && $sc_template_meal_start === 11 * 60 + 40
+	&& $sc_minute === 17 * 60 + 5
+	&& $sc_template_types[0] === 'before_school' && $sc_template_types[8] === 'midday_break' && $sc_template_types[17] === 'after_school'
+	&& count(array_filter($sc_template, function ($block) { return $block['type'] === 'short_break' && $block['minutes'] === 5; })) === 4
+	&& count(array_filter($sc_template, function ($block) { return $block['type'] === 'long_break' && $block['minutes'] === 15; })) === 2);
 check('school: the directory of the persons is the page of the menu, the pages of a person are not in the menu (tab_order < 0)',
 	$pe_def['rows']['school_persons']['file_include'] === 'school:persons' && $pe_def['pages']['persons']['tab_order'] > 0
 	&& $pe_def['pages']['students']['tab_order'] < 0 && $pe_def['pages']['educational_team']['tab_order'] < 0 && $pe_def['pages']['person']['tab_order'] < 0
-	&& $pe_def['pages']['school_settings']['tab_order'] > 0);
+	&& $pe_def['pages']['school_settings']['tab_order'] >= 999);
 check('school: the page Students in sections, Identity open', $pe_def['pages']['students']['display'] === '2|first' && $pe_def['pages']['educational_team']['display'] === '');
 $sc_bad = array();
 foreach ($pe_def['rows'] as $sc_id => $sc_row) {

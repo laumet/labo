@@ -1,0 +1,173 @@
+.school-schedule {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	max-width: 90rem;
+}
+.school-schedule-selects {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+.school-schedule-select {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	width: min(100%, 24rem);
+}
+.school-schedule select,
+.school-schedule input,
+.school-schedule button {
+	max-width: 100%;
+}
+.school-schedule-admin-scroll,
+.school-schedule-week-scroll {
+	max-width: 100%;
+	overflow-x: auto;
+}
+.school-schedule-week {
+	display: grid;
+	grid-template-columns: minmax(5.5rem, 0.6fr) repeat(5, minmax(11rem, 1fr));
+	min-width: 64rem;
+	border-top: 0.0625rem solid var(--second);
+	border-left: 0.0625rem solid var(--second);
+	background: var(--bg);
+}
+.school-schedule-template {
+	display: grid;
+	grid-template-columns: minmax(7rem, 0.5fr) minmax(24rem, 2fr);
+	min-width: 34rem;
+	border-top: 0.0625rem solid var(--second);
+	border-left: 0.0625rem solid var(--second);
+	background: var(--bg);
+}
+.school-schedule-grid-heading,
+.school-schedule-grid-time,
+.school-schedule-grid-cell {
+	min-width: 0;
+	padding: 0.4rem;
+	border-right: 0.0625rem solid var(--second);
+	border-bottom: 0.0625rem solid var(--second);
+}
+.school-schedule-grid-heading {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--light);
+	font-weight: 700;
+	text-align: center;
+}
+.school-schedule-grid-time {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--light);
+	font-variant-numeric: tabular-nums;
+	font-size: 0.85rem;
+}
+.school-schedule-grid-cell {
+	display: flex;
+	align-items: stretch;
+	justify-content: center;
+	min-height: 5.5rem;
+	background: var(--bg);
+}
+.school-schedule-editor {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.4rem;
+	min-width: 0;
+	padding: 0.3rem;
+	border: 0.0625rem solid var(--second);
+	border-radius: var(--pad);
+	background: var(--light);
+}
+.school-schedule-editor select {
+	width: 100%;
+}
+.school-schedule-time-inputs,
+.school-schedule-cell-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+}
+.school-schedule-time-inputs input {
+	flex: 1 1 5rem;
+	min-width: 0;
+}
+.school-schedule-cell-actions button {
+	flex: 1 1 auto;
+}
+.school-schedule-editor.is-lesson {
+	border-left: 0.3rem solid #4b7ca8;
+}
+.school-schedule-editor.is-short_break,
+.school-schedule-readonly-block.is-short_break {
+	background: #fff3d4;
+}
+.school-schedule-editor.is-long_break,
+.school-schedule-readonly-block.is-long_break {
+	background: #fce4c5;
+}
+.school-schedule-editor.is-meal_break,
+.school-schedule-readonly-block.is-meal_break {
+	background: #e8e2f5;
+}
+.school-schedule-readonly-block {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.35rem;
+	padding: 0.5rem;
+	border-radius: var(--pad);
+	background: var(--light);
+	text-align: center;
+}
+.school-schedule-readonly-block small {
+	font-variant-numeric: tabular-nums;
+}
+.school-schedule-lesson-block {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 0.35rem;
+}
+.school-schedule-lesson-block small {
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.school-schedule-attendance {
+	width: 100%;
+	min-height: 3.25rem;
+	padding: 0.45rem;
+	border: 0.0625rem solid var(--second);
+	border-radius: var(--pad);
+	background: var(--light);
+	color: var(--dark);
+	text-align: left;
+	cursor: pointer;
+}
+.school-schedule-attendance[aria-pressed="true"] {
+	border-color: #31834a;
+	background: #e6f4e9;
+}
+.school-schedule-attendance:disabled {
+	cursor: not-allowed;
+	opacity: 0.65;
+}
+.school-schedule-add-cell {
+	align-items: center;
+}
+.school-schedule-empty {
+	grid-column: 1 / -1;
+	padding: 1rem;
+}
+.school-schedule-status:empty {
+	display: none;
+}

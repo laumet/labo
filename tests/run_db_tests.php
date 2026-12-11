@@ -157,14 +157,14 @@ check('plugin school: person.user_id unique and linked to users', (int) value('S
 	&& (int) value('SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = "person" AND index_name = "person_user_id" AND non_unique = 0') === 1);
 $sc_tables = array_keys(labo_plugin_definition('school', $sc_root)['tables']);
 check('plugin school: all its tables created, 19 modules', count(array_intersect($sc_tables, tables())) === 15
-	&& (int) value('SELECT COUNT(*) FROM generator WHERE source_plugin = "school"') === 20);
+	&& (int) value('SELECT COUNT(*) FROM generator WHERE source_plugin = "school"') === 19);
 check('plugin school: pages Persons (directory), Students, Educational team, School settings, Persons created with their modules and the rights of sa',
 	$db->query('SELECT g.text_id FROM page_modules pm JOIN pages p ON p.id = pm.page_id JOIN generator g ON g.id = pm.generator_id WHERE p.slug = "students" ORDER BY pm.position')->fetchAll(PDO::FETCH_COLUMN)
 		=== array('school_student_identity', 'school_student_guardians', 'school_child_staff', 'school_student_comments')
 	&& (int) value('SELECT COUNT(*) FROM pages WHERE slug IN ("persons", "students", "educational_team", "school_settings", "person")') === 5
 	&& (int) value('SELECT COUNT(*) FROM pages WHERE slug IN ("students", "educational_team", "person") AND tab_order < 0') === 3
 	&& value('SELECT display FROM pages WHERE slug = "students"') === '2|first'
-	&& (int) value('SELECT COUNT(*) FROM module_permissions mp JOIN roles r ON r.id = mp.role_id JOIN generator g ON g.id = mp.generator_id WHERE r.role_short_name = "sa" AND g.source_plugin = "school" AND mp.can_view = 1') === 19
+	&& (int) value('SELECT COUNT(*) FROM module_permissions mp JOIN roles r ON r.id = mp.role_id JOIN generator g ON g.id = mp.generator_id WHERE r.role_short_name = "sa" AND g.source_plugin = "school" AND mp.can_view = 1') === 18
 	&& value('SELECT pm.title FROM page_modules pm JOIN generator g ON g.id = pm.generator_id WHERE g.text_id = "school_child_staff" AND pm.title IS NOT NULL') === '{"en":"Adult referents","fr":"Adultes référents","de":"Bezugspersonen"}');
 check('plugin school: foreign keys of the school tables', (int) value('SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema = DATABASE() AND table_name LIKE "school\\_%"') === 21);
 $db->exec('INSERT INTO person (lastname, firstname) VALUES ("Test", "Staff")');

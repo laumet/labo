@@ -314,6 +314,43 @@
                     "on_delete": "SET NULL"
                 }
             ]
+        },
+        "school_schedule_period": {
+            "site_id": "INT NULL DEFAULT NULL",
+            "weekday": "INT NOT NULL",
+            "block_type": "VARCHAR(32) NOT NULL DEFAULT \"lesson\"",
+            "template_slot": "INT NULL DEFAULT NULL",
+            "start_time": "TIME NOT NULL",
+            "end_time": "TIME NOT NULL",
+            "@keys": [
+                {
+                    "foreign": "site_id",
+                    "references": "school_site",
+                    "on_delete": "RESTRICT"
+                }
+            ]
+        },
+        "school_child_schedule": {
+            "child_id": "INT NULL DEFAULT NULL",
+            "period_id": "INT NULL DEFAULT NULL",
+            "@keys": [
+                {
+                    "unique": [
+                        "child_id",
+                        "period_id"
+                    ]
+                },
+                {
+                    "foreign": "child_id",
+                    "references": "school_child",
+                    "on_delete": "RESTRICT"
+                },
+                {
+                    "foreign": "period_id",
+                    "references": "school_schedule_period",
+                    "on_delete": "RESTRICT"
+                }
+            ]
         }
     },
     "rows": {
@@ -2829,6 +2866,27 @@
             "can_edit": 1,
             "can_add": 1,
             "can_delete": 1
+        },
+        "school_schedule_admin": {
+            "text_id": "school_schedule_admin",
+            "title": "{\"en\":\"Daily timetable\",\"fr\":\"Horaire journalier\",\"de\":\"Tagesstundenplan\"}",
+            "file_include": "school:schedule_admin",
+            "user_type": "ad",
+            "can_edit": 1,
+            "can_add": 1,
+            "can_delete": 1,
+            "section": 999,
+            "position_in_section": 14
+        },
+        "school_schedule_teacher": {
+            "text_id": "school_schedule_teacher",
+            "title": "{\"en\":\"Student schedule\",\"fr\":\"Horaire des élèves\",\"de\":\"Schülerstundenplan\"}",
+            "file_include": "school:schedule_teacher",
+            "user_type": "te",
+            "can_edit": 1,
+            "can_add": 1,
+            "section": 10,
+            "position_in_section": 1
         }
     },
     "pages": {
@@ -2921,12 +2979,13 @@
         },
         "school_settings": {
             "title": {
-                "en": "School settings",
-                "fr": "Réglages de l'école",
-                "de": "Schuleinstellungen"
+                "en": "School administration",
+                "fr": "Administration de l'école",
+                "de": "Schulverwaltung"
             },
-            "tab_order": 30,
+            "tab_order": 999,
             "modules": [
+                "school_schedule_admin",
                 "school_year",
                 "school_site",
                 "school_class",
@@ -2935,6 +2994,17 @@
                 "school_enrolment",
                 "school_child",
                 "school_staff"
+            ]
+        },
+        "schedule": {
+            "title": {
+                "en": "Schedule",
+                "fr": "Horaires",
+                "de": "Stundenplan"
+            },
+            "tab_order": 20,
+            "modules": [
+                "school_schedule_teacher"
             ]
         },
         "person": {

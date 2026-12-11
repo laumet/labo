@@ -8,10 +8,11 @@ columns ("Encryption"), audit log, content history, columns per role and
 ROLE=> values ("Columns per role").
 
 Files: generator_rows.json (tables, modules and pages of the plugin), search.php
-(search of the top bar), directory.php, page_persons.php, scripts.php and
-plugin_from_labo_swap.php (directory of the persons), save_*.php (save actions
-of the modules showing two tables), .htaccess (folder closed to the web), this
-readme.
+(search of the top bar), directory.php, page_persons.php, page_schedule_*.php,
+schedule_functions.php, schedule.css, schedule.js, scripts.php and
+plugin_from_labo_swap.php (directory and schedule actions), save_*.php (save
+actions of the modules showing two tables), .htaccess (folder closed to the
+web), this readme.
 
 Installation
 ------------
@@ -25,6 +26,8 @@ Module "Plugins" (super-admins): the plan of the plugin school, Install.
   a line of the plugin. Its page and its rights are kept;
 - the school_* tables (with their keys), their modules and the pages
   Students, Educational team, School settings and Persons are added;
+- the recurring lesson periods, student schedules and Schedule page are
+  added;
 - page_with_modules: put a new module on a page and give its rights on the
   page "Modules and rights".
 
@@ -111,9 +114,12 @@ In the menu:
   (school_enrolment), each with a search field in its title to add someone.
   Rights of the module: edit (name, site, function), add (class, member),
   delete (class without members, member removed = logical delete);
-- School settings (school_settings): years, sites, classes, functions,
-  posts, enrolments, and the plain modules children, staff (the guardians
-  are edited on the page of each pupil, module school_student_guardians).
+- Bottom menu, School administration (school_settings): the daily timetable,
+  years, sites, classes, functions, posts, enrolments, and the plain modules
+  children and staff (guardians are edited on each pupil's page, module
+  school_student_guardians).
+- Schedule (schedule): teachers select a student and mark their weekly lesson
+  periods.
 Not in the menu (tab_order below 0), opened over the directory or by the
 search, for one person:
 - Students (students): Identity, Parents and legal guardians, Adult
@@ -132,6 +138,42 @@ educational_team and person below 0 (e.g. -20, -21, -31) in the module Pages,
 choose "Sections, the first open" in the display of the page students,
 and give the roles the module "Persons" (school_persons) on "Modules and
 rights".
+
+Schedule
+--------
+
+The Schedule page is recurring weekly, not a calendar of dated attendance.
+The bottom-menu page "School administration" contains the school settings
+(including sites) and the daily timetable. The daily timetable module is for
+administrators (role "ad") and super-admins, subject to module rights. It
+defines one daily template per school site; edits are synchronized across
+Monday to Friday, so the administrator does not have to enter the same times
+five times. On the first opening for a site with no schedule history, the
+plugin creates this template: 15 minutes before lessons, eight 45-minute
+lessons starting at 08:00, four 5-minute breaks, two 15-minute breaks,
+15 minutes after the morning lessons, a 105-minute meal break, and 15 minutes
+after school. Blocks on the same day and site cannot overlap. The schedule
+type and template-slot columns are added automatically the first time a
+schedule page is opened; existing periods remain lessons. On an existing
+page-with-modules installation, opening the existing Daily timetable entry
+once moves its admin module into School administration; reload the app to see
+the combined bottom-menu page. Removing a block leaves its history in place.
+
+Teachers use the role code "te" (the plugin does not create that role). Link
+the teacher's user account to their person, create their staff record and
+assign them to classes in the current school year. The teacher page then lists
+only students enrolled in those assigned classes. The standard Schedule page
+shows the daily template across the weekdays. Select a student and toggle
+each recurring lesson block for the days they should be at school; breaks are
+shown but are not attendance periods. This is a weekly student-specific
+schedule, not a record of actual daily attendance.
+
+In page_with_modules mode, grant the "ad" role view, edit, add and delete
+rights for "School administration" (school_schedule_admin), and grant the
+"te" role view, edit and add rights for "Student schedule"
+(school_schedule_teacher) in Modules and rights. The Schedule page is created
+by the plugin update; if it already exists, add the modules to it and set
+those rights manually. The "te" role is not created by this plugin.
 
 Directory of the persons
 ------------------------
