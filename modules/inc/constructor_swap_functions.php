@@ -1833,7 +1833,7 @@ function defineContent($generator_index) {
                     if ($selector['in_case_of_null'] != '' && $selector['in_case_of_null'] != null) {
                         $content .= $selector['in_case_of_null'];
                     } else {
-                        $content .= "<h3>Aucune donnée n'a été trouvée pour cet onglet.</h3>";
+                        $content .= '<h3 data-i18n="content.no_data">' . labo_t('content.no_data') . '</h3>';
                     }
                 } else {
                     // if format exists and if rows exists => create formulars
@@ -1861,7 +1861,7 @@ function defineContent($generator_index) {
         if ($selector['in_case_of_null'] != '' && $selector['in_case_of_null'] != null) {
             $content .= $selector['in_case_of_null'];
         } else {
-            $content .= "<h3>Aucune donnée n'a été trouvée pour cet onglet.</h3>";
+            $content .= '<h3 data-i18n="content.no_data">' . labo_t('content.no_data') . '</h3>';
         }
     }    
         

@@ -115,6 +115,7 @@
     "module_splash.full": "Ganze Seite",
     "module_splash.full_exit": "Zurück zur normalen Grösse",
     "add_first.fill": "Füllen Sie zuerst den ersten Teil (Identität) aus, bevor Sie hier hinzufügen: Er wird gespeichert, dann wird die Zeile hinzugefügt.",
+    "content.no_data": "Für diesen Reiter wurden keine Daten gefunden.",
     "stale.text": "Diese Daten wurden anderswo auf dem Bildschirm geändert.",
     "stale.reload": "Neu laden",
     "stale.confirm": "Ihre nicht gespeicherten Änderungen in diesem Modul gehen verloren. Neu laden?",

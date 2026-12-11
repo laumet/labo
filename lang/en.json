@@ -115,6 +115,7 @@
     "module_splash.full": "Full page",
     "module_splash.full_exit": "Back to the usual size",
     "add_first.fill": "Fill in the first part (identity) before adding here: it is saved, then the row is added.",
+    "content.no_data": "No data was found for this tab.",
     "stale.text": "These data were changed elsewhere on the screen.",
     "stale.reload": "Load again",
     "stale.confirm": "Your unsaved changes in this module will be lost. Load it again?",

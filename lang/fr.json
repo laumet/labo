@@ -115,6 +115,7 @@
     "module_splash.full": "Pleine page",
     "module_splash.full_exit": "Retour à la taille habituelle",
     "add_first.fill": "Remplissez d'abord la première partie (identité) avant d'ajouter ici : elle est enregistrée, puis la ligne est ajoutée.",
+    "content.no_data": "Aucune donnée n'a été trouvée pour cet onglet.",
     "stale.text": "Ces données ont été modifiées ailleurs à l’écran.",
     "stale.reload": "Recharger",
     "stale.confirm": "Vos modifications non enregistrées dans ce module seront perdues. Le recharger ?",
